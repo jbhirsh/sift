@@ -1,4 +1,3 @@
-import React from 'react';
 import { render } from '@testing-library/react-native';
 import GlassBackground from '../../src/components/GlassBackground';
 import { ThemeProvider } from '../../src/theme/ThemeContext';

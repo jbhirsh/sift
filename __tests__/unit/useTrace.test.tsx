@@ -1,4 +1,3 @@
-import React from 'react';
 import { Text, View } from 'react-native';
 import { act, fireEvent, render, renderHook } from '@testing-library/react-native';
 

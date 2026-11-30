@@ -1,4 +1,3 @@
-import React from 'react';
 import { FlatList, Modal, Switch, TouchableOpacity, View } from 'react-native';
 import { render, fireEvent, act } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
