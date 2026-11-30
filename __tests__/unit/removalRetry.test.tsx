@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { render, act } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 import * as Sentry from '@sentry/react-native';

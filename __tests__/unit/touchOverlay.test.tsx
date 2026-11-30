@@ -1,4 +1,3 @@
-import React from 'react';
 import { act, render } from '@testing-library/react-native';
 import TouchOverlay from '../../src/components/TouchOverlay';
 import { createTouchMarkStore, touchMarks } from '../../src/services/touchOverlay';

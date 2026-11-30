@@ -1,4 +1,3 @@
-import React from 'react';
 import { Pressable, Switch, Text } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import SwitchRow from '../../src/components/SwitchRow';

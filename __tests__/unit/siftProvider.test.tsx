@@ -1,4 +1,3 @@
-import React from 'react';
 import { AppState, Text, TouchableOpacity, type AppStateStatus } from 'react-native';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { SiftProvider, useSift } from '../../src/context/SiftContext';

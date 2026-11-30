@@ -1,4 +1,3 @@
-import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { fireEvent, act } from '@testing-library/react-native';
 import SiftScreen from '../../src/screens/SiftScreen';
