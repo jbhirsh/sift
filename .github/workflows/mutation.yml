@@ -23,7 +23,6 @@ on:
   # No trigger-level `paths:` filter: a filtered-out workflow never reports,
   # and the required check hangs at "Expected".
   pull_request:
-    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
