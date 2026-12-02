@@ -1,44 +1,41 @@
-# Visual review (jbhirsh/ci#64): each PR's Simulator screenshots against
-# main's of the commit the PR is built on, as a before/after table in the
-# PR's description and the `Visual changes` status. CI's Screenshots and
-# GIFs job uploads the shots (jbhirsh/ci's visual-shots); this runs once
-# that run finishes, from main's copy of this file, and never checks out or
-# runs a PR's code. Its settings are `visual-review` in .github/ci.json, and
-# how it works is in jbhirsh/ci's .github/workflows/visual-review.yml.
-#
-# Triggers, each an event that can change a result:
-#   - CI finished: on a PR, its review; on a push to main, every PR and
-#     mockup waiting for main's shots of that commit; a mockup run by hand,
-#     its issue's table;
-#   - the PR's description was edited (the pictures a UI change shows), or
-#     auto-merge was turned on or off (which decides whether a changed
-#     screen blocks the merge). A pull_request_target run is main's code,
-#     so it's exempt from autofix's triggers (.github/ci.json).
 name: Visual review
 
+# Visual review (ci#64) after a screenshot run: when its CI or the GIF bot
+# finishes, each PR's screenshots are compared with main's, the `Visual
+# changes` status is set and the before/after table goes into the PR's
+# description. Runs from the default branch's copy of this file, on events
+# GitHub starts there, so a PR can't change it, and never checks out or runs
+# a PR's code. sift's screenshots come from its CI, and its GIF bot is the
+# by-hand PR GIFs workflow.
+#
+# A run here belongs to main, so it shows no row on a PR; the row a PR shows
+# is pr-screens.yml's "PR / Screens Check". Both run the same action, and
+# take turns on a PR's description.
+#
+# This is the canonical copy every app holds (sync/manifest.json); change it
+# in jbhirsh/ci, never in an app.
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, PR GIFs]
     types: [completed]
-  pull_request_target:
-    types: [edited, auto_merge_enabled, auto_merge_disabled]
 
 permissions: {}
 
 jobs:
-  review:
-    # What the reusable workflow's jobs ask for; it can't be given more.
+  screens:
+    name: Screens Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       actions: read
-      # dependabot-merge's enable.mjs turns Dependabot's auto-merge on once
-      # no screen changed.
-      contents: write
+      contents: read
       statuses: write
       pull-requests: write
       issues: write
-    uses: jbhirsh/ci/.github/workflows/visual-review.yml@main
-    secrets:
-      # The pictures go up in a comment with it: GitHub refuses attachments
-      # from the Actions token. It needs Contents, Pull requests and Issues
-      # write (CONTRIBUTING.md).
-      bot-pr-token: ${{ secrets.BOT_PR_TOKEN }}
+    concurrency:
+      group: visual-review-${{ github.repository }}-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id }}
+      cancel-in-progress: false
+    steps:
+      - uses: jbhirsh/ci/visual-review/all@main
+        with:
+          upload-token: ${{ secrets.BOT_PR_TOKEN }}
