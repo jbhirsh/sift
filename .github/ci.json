@@ -79,10 +79,10 @@
     ],
     "cannotRun": ["E2E (Maestro, on macOS)", "the iOS simulator build", "mutation testing"],
     "exempt": {
-      "PR description": "A description is text, not code, so there is nothing for autofix to change.",
       "README screenshots": "Runs as a PR closes, when there's nothing left for autofix to do.",
-      "Visual review": "Runs from main after CI and on description and auto-merge events, and fails only on what a person decides (a changed screen on a PR that merges itself), which no code change gives.",
-      "PR changes": "PR changes: reads the PR as data, runs none of its code."
+      "Visual review": "Runs on workflow_run from main's code; a picture changing is the owner's to look at, not a fix to make.",
+      "PR": "The PR workflows (description, revision and screens checks, the GIFs) share the name PR: a description is text, a picture is the owner's to look at, a recording is a scenario or the app to look at, and PR changes reads the PR as data. None is a change autofix can make.",
+      "Code Security": "A leaked secret needs rotating, not a code change, and a Semgrep finding is fixed or allowlisted in jbhirsh/ci's semgrep/scan.ts: neither is a change autofix can make."
     }
   }
 }

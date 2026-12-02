@@ -86,9 +86,9 @@ The `main` branch rule requires these jobs by name, and each reports on every PR
 | `Accessibility audit`         | `ci.yml`           | Xcode's accessibility audit                                                                                        |
 | `Mutation Tests (Stryker)`    | `mutation.yml`     | mutation testing of the lines a PR changed                                                                         |
 | `Claude Review`               | `claude-review.yml` | jbhirsh/ci's AI review; this repo's guide is `.github/claude-review.md`                                           |
-| `PR description`              | `pr-description.yml` | the PR's description in the shared shape (headings, the goal's issue, each change's commit, Revisions naming the head) |
-| `Visual changes`              | `visual-review.yml` | a status, not a job: no screen changed, or a changed screen is there for a person to look at and merge            |
-| `Secret scan`, `SAST scan`    | `gitleaks.yml`, `semgrep.yml` | gitleaks and Semgrep, also swept weekly                                                                 |
+| `Description Check`           | `pr-description.yml` | the PR's description in the shared shape (headings, the goal's issue, each change's commit, Revisions naming the head) |
+| `Visual changes`              | `pr-screens.yml`, `visual-review.yml` | a status, not a job: no screen changed, or a changed screen is there for a person to look at and merge            |
+| `Gitleaks`, `Semgrep`         | `code-security.yml` | gitleaks and Semgrep's free CLI, also swept weekly (rows `Code Security / Gitleaks` and `Code Security / Semgrep`) |
 
 `Screenshots and GIFs` makes pictures and never gates. The CI tooling is shared with fog-and-frontier and BoardGames from
 [jbhirsh/ci](https://github.com/jbhirsh/ci), run from its `main`; this repo's settings for each
@@ -137,7 +137,7 @@ iOS asks for on the first launch.
   review threads. A bot PR merges as soon as the rule lets it, so a check missing from the rule
   doesn't gate it.
 - **Pages:** Settings, Pages: Deploy from a branch, `job-reports`, `/ (root)`, for each simulator
-  job's report.
+  job's report. `job-reports.yml` publishes them when CI finishes, so a PR's checks list shows no row for it.
 - **ShazamKit:** Start at chorus falls back to ShazamKit, which needs the ShazamKit App Service on
   the App ID (Apple Developer, Identifiers, `com.jessicahirsh.sift`, App Services). Without it the
   setting still works, from lyrics and the estimate.
