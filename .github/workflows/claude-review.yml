@@ -1,32 +1,53 @@
-# Claude Code PR review: jbhirsh/ci's review action (review/action.yml there
+# The AI code review: jbhirsh/ci's review action (review/action.yml there
 # says what it does, how it checks the review read every changed file, and
 # what it leaves to this repo's other checks). This repo's part is in
 # .github/ci.json ("review") and the guide it names,
 # .github/claude-review.md, both read from main.
 #
-# Its own workflow, not a job in ci.yml, so it doesn't wait for CI: a red PR
-# is reviewed too; claude-autofix still works review threads only once CI is
-# green as well. The job's `name:` is a required status check.
+# Its own workflow rather than a job in ci.yml, so it doesn't wait for CI: a
+# red PR is reviewed too. The job's `name:` is a required status check on
+# main, and claude-autofix.yml reacts to this workflow by its `name:`; keep
+# both. Fork PRs get no OIDC token and a read-only token, so the review only
+# posts on same-repo PRs.
+#
+# pull_request only: the review needs PR context for inline comments, which
+# dispatched runs don't have, and robot-dispatched CI shouldn't spawn further
+# robot activity.
+#
+# A draft isn't reviewed until the `claude-review` label is added to it, and
+# a ready PR is reviewed when marked ready and on every push after (the
+# action decides, review/draft.ts in jbhirsh/ci; jbhirsh/ci#228). Every
+# event this trigger lists still starts the workflow, with the review
+# skipped: the job's name is a required check, and a skipped run reports it
+# as passed where a workflow that never started leaves it pending. So no
+# `paths:` or `branches:` filter here.
+#
+# This is the canonical copy every app holds (sync/manifest.json); change it in
+# jbhirsh/ci, never in an app.
 name: Claude Review
 
 on:
   pull_request:
+    types: [opened, reopened, ready_for_review, synchronize, labeled]
 
+# A new push supersedes the review of the previous head. A run that will skip
+# (a push to a draft, another label) has a group of its own, so it can't
+# cancel a review the label just started. This repeats review/draft.ts's test.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: claude-review-${{ github.event.pull_request.number }}-${{ ((github.event.action == 'labeled' && github.event.label.name == 'claude-review') || (github.event.action != 'labeled' && !github.event.pull_request.draft)) && 'review' || github.run_id }}
   cancel-in-progress: true
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+permissions:
+  contents: read
+
 jobs:
   review:
     name: Claude Review
-    # Fork PRs get no OIDC token and a read-only token, so the review only
-    # posts on same-repo PRs. No paths filter: this is a required check and must report on
-    # every PR.
     runs-on: ubuntu-latest
-    # A full read of a big PR takes minutes, not hours; the default cap is 6 h.
+    # Two passes over a big PR take minutes, not hours; the default cap is 6 h.
     timeout-minutes: 45
     permissions:
       contents: read
