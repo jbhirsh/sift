@@ -1,0 +1,13 @@
+{
+  "id": 46759561009,
+  "number": 805,
+  "workflow": "CI",
+  "branch": "claude/project-thread-iwtkms",
+  "sha": "9d41f5036594460741bda837c3def922b0c8d512",
+  "created": "2026-12-01T22:25:32Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/46759561009",
+  "jobs": [
+    "accessibility-audit",
+    "screenshots-and-gifs"
+  ]
+}

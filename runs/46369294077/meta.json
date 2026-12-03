@@ -1,0 +1,14 @@
+{
+  "id": 46369294077,
+  "number": 792,
+  "workflow": "CI",
+  "branch": "dependabot/npm_and_yarn/all-updates-6dd91a2bfe",
+  "sha": "84317cb4c51384cad1313189942e1d914561308a",
+  "created": "2026-11-30T06:50:55Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/46369294077",
+  "jobs": [
+    "accessibility-audit",
+    "e2e-tests-maestro",
+    "screenshots-and-gifs"
+  ]
+}
