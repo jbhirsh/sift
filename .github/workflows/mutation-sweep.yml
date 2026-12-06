@@ -29,4 +29,8 @@ permissions:
 jobs:
   sweep:
     name: Mutation sweep
+    # issues: write lets the sweep's last job open an issue when the sweep fails
+    permissions:
+      contents: read
+      issues: write
     uses: jbhirsh/ci/.github/workflows/mutation-sweep.yml@main
