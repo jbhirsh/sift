@@ -48,9 +48,8 @@ export function loadFailureMessage(source: SiftSource, error: unknown): string {
       return `${ACCESS_REQUIRED} Allow it in Settings, under Privacy & Security, Media & Apple Music.`;
     case 'offline':
       return `Couldn\u2019t load ${what}: Music can\u2019t be reached. Check your connection, then try again.`;
-    case 'other':
-      break;
   }
+  // 'other', and a library that is 'gone' (a library can't be).
   return `Couldn\u2019t load ${what}. Try again in a moment.`;
 }
 
