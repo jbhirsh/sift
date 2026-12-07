@@ -31,6 +31,8 @@ describe('reviewedLedger', () => {
     expect(parseLedger('[1,2]')).toEqual({});
     expect(parseLedger('null')).toEqual({});
     expect(parseLedger('"text"')).toEqual({});
+    expect(parseLedger('5')).toEqual({});
+    expect(parseLedger('true')).toEqual({});
   });
 
   test('an unparseable blob throws for the caller to report', () => {
