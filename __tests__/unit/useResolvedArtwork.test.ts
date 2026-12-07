@@ -166,4 +166,39 @@ describe('useResolvedArtwork', () => {
     await waitFor(() => expect(result.current).toBe('file:///art.jpg'));
     expect(mockResolveArtworkURL).toHaveBeenCalledTimes(2);
   });
+
+  it('clearing the cache makes the next mount look again', async () => {
+    mockResolveArtworkURL.mockResolvedValue('file:///caches/track-c.jpg');
+    const first = await renderHook(() => useResolvedArtwork('track-c', undefined));
+    await waitFor(() => expect(first.result.current).toBe('file:///caches/track-c.jpg'));
+    await first.unmount();
+    clearArtworkCache();
+    const seen: (string | undefined)[] = [];
+    const second = await renderHook(() => {
+      const url = useResolvedArtwork('track-c', undefined);
+      seen.push(url);
+      return url;
+    });
+    await waitFor(() => expect(second.result.current).toBe('file:///caches/track-c.jpg'));
+    expect(seen[0]).toBeUndefined();
+    expect(mockResolveArtworkURL).toHaveBeenCalledTimes(2);
+  });
+
+  it("an empty answer isn't cached: the next mount looks again", async () => {
+    mockResolveArtworkURL.mockResolvedValue('');
+    const first = await renderHook(() => useResolvedArtwork('track-e', undefined));
+    await waitFor(() => expect(mockResolveArtworkURL).toHaveBeenCalledTimes(1));
+    // Let the first answer land before leaving.
+    await act(async () => {});
+    await first.unmount();
+    const seen: (string | undefined)[] = [];
+    await renderHook(() => {
+      const url = useResolvedArtwork('track-e', undefined);
+      seen.push(url);
+      return url;
+    });
+    await waitFor(() => expect(mockResolveArtworkURL).toHaveBeenCalledTimes(2));
+    // Nothing until the second look answers.
+    expect(seen[0]).toBeUndefined();
+  });
 });
