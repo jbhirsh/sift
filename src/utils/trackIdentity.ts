@@ -37,8 +37,8 @@ export class TrackIndex {
   private readonly ids = new Set<string>();
   private readonly durations = new Map<string, number[]>();
 
-  constructor(tracks: readonly Track[] = []) {
-    tracks.forEach((t) => this.add(t));
+  constructor(tracks?: readonly Track[]) {
+    tracks?.forEach((t) => this.add(t));
   }
 
   add(track: Track): void {
