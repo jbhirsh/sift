@@ -233,3 +233,72 @@ describe('Artist and Album sorts (#176)', () => {
     expect(tracks).toEqual(copy);
   });
 });
+
+describe('sort orders that hold for any input order', () => {
+  /** Every ordering of a list, so a comparator that isn't consistent shows. */
+  function permutations<T>(items: T[]): T[][] {
+    if (items.length <= 1) return [items];
+    return items.flatMap((item, i) =>
+      permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest]),
+    );
+  }
+  const track = (id: string, fields: Partial<Track> = {}): Track => ({
+    id,
+    name: id,
+    artist: 'A',
+    album: 'Album',
+    duration: 200,
+    playCount: 0,
+    dateAdded: '',
+    ...fields,
+  });
+  const ids = (tracks: Track[]) => tracks.map((t) => t.id);
+
+  test('oldest and newest: undated tracks last, keeping their own order', () => {
+    const early = track('early', { dateAdded: '2020-01-01T00:00:00.000Z' });
+    const late = track('late', { dateAdded: '2021-01-01T00:00:00.000Z' });
+    const blank = track('blank');
+    const junk = track('junk', { dateAdded: 'not a date' });
+    for (const input of permutations([early, late, blank, junk])) {
+      const undated = ids(input.filter((t) => t === blank || t === junk));
+      expect(ids(sortTracks(input, 'oldest'))).toEqual(['early', 'late', ...undated]);
+      expect(ids(sortTracks(input, 'newest'))).toEqual(['late', 'early', ...undated]);
+    }
+  });
+
+  test('album order: an unnumbered song comes after numbered ones whatever its title', () => {
+    const first = track('Zulu', { trackNumber: 1 });
+    const second = track('Yankee', { trackNumber: 2 });
+    const unnumbered = track('Alpha');
+    for (const input of permutations([first, second, unnumbered])) {
+      expect(ids(sortTracks(input, 'album'))).toEqual(['Zulu', 'Yankee', 'Alpha']);
+    }
+  });
+});
+
+describe('primaryArtist spellings', () => {
+  test.each([
+    ['Doja Cat  feat. SZA', 'Doja Cat'],
+    ['Doja Cat feat SZA', 'Doja Cat'],
+    ['Dua Lipa(feat. DaBaby)', 'Dua Lipa'],
+    ['Artist (ft Guest)', 'Artist'],
+    ['Artist (feat Guest)', 'Artist'],
+  ])('primaryArtist(%p) is %p', (credit, main) => {
+    expect(primaryArtist(credit)).toBe(main);
+  });
+});
+
+describe('random order', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test('is a Fisher–Yates shuffle driven by Math.random', () => {
+    const random = jest
+      .spyOn(Math, 'random')
+      .mockReturnValueOnce(0) // i = 3: j = 0
+      .mockReturnValueOnce(0.5) // i = 2: j = 1
+      .mockReturnValueOnce(0); // i = 1: j = 0
+    const tracks = ['a', 'b', 'c', 'd'].map((id) => ({ ...MOCK_TRACKS[0], id }));
+    expect(sortTracks(tracks, 'random').map((t) => t.id)).toEqual(['c', 'd', 'b', 'a']);
+    expect(random).toHaveBeenCalledTimes(3);
+  });
+});
