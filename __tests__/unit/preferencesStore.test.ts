@@ -65,8 +65,10 @@ describe('PreferencesStore', () => {
     await expect(loadPreferences()).resolves.toEqual(DEFAULTS);
     mockGetItem.mockResolvedValue('null');
     await expect(loadPreferences()).resolves.toEqual(DEFAULTS);
-    mockGetItem.mockResolvedValue('42');
-    await expect(loadPreferences()).resolves.toEqual(DEFAULTS);
+    for (const bare of ['42', '"text"', 'true', '[1]']) {
+      mockGetItem.mockResolvedValue(bare);
+      await expect(loadPreferences()).resolves.toEqual(DEFAULTS);
+    }
     // Odd but parseable values are handled, not errors.
     expect(Sentry.captureException).not.toHaveBeenCalled();
   });
