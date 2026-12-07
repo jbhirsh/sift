@@ -158,3 +158,68 @@ describe('scrubEvent', () => {
     expect(scrubEvent({ level: 'error' })).toEqual({ level: 'error' });
   });
 });
+
+describe('scrubbing data of any shape', () => {
+  test('keeps nulls, numbers and non-string url values as they are', () => {
+    const crumb = scrubBreadcrumb({
+      data: { note: null, count: 3, url: 42, 'http.url': { href: 'x' } },
+    });
+    expect(crumb.data).toStrictEqual({
+      note: null,
+      count: 3,
+      url: 42,
+      'http.url': { href: 'x' },
+    });
+  });
+
+  test("strips a relative url's query, and only a url key's", () => {
+    const crumb = scrubBreadcrumb({
+      data: { url: '/api/get?track_name=Peaches', note: 'Why? Because' },
+    });
+    expect(crumb.data).toStrictEqual({ url: '/api/get', note: 'Why? Because' });
+  });
+
+  test('copies five levels of a cyclic object, then stops', () => {
+    const data: Record<string, unknown> = { note: '"Peaches"' };
+    data.self = data;
+    let node = scrubBreadcrumb({ data }).data as Record<string, unknown>;
+    for (let level = 0; level < 5; level++) {
+      expect(node).not.toBe(data);
+      expect(node.note).toBe(`"${REDACTED}"`);
+      node = node.self as Record<string, unknown>;
+    }
+    expect(node.note).toBe(`"${REDACTED}"`);
+    expect(node.self).toBe(data);
+  });
+
+  test('copies five levels of a cyclic array, then stops', () => {
+    const args: unknown[] = ['"Peaches"'];
+    args.push(args);
+    let node = scrubBreadcrumb({ data: { args } }).data?.args as unknown[];
+    for (let level = 0; level < 4; level++) {
+      expect(node).not.toBe(args);
+      expect(node[0]).toBe(`"${REDACTED}"`);
+      node = node[1] as unknown[];
+    }
+    expect(node[0]).toBe(`"${REDACTED}"`);
+    expect(node[1]).toBe(args);
+  });
+});
+
+describe('scrubEvent parts that may be missing', () => {
+  test("scrubs a transaction's name", () => {
+    expect(scrubEvent({ transaction: 'Load "Road Trip"' }).transaction).toBe(`Load "${REDACTED}"`);
+  });
+
+  test('drops the query string of a request without a url', () => {
+    expect(scrubEvent({ request: { query_string: 'track_name=Peaches' } }).request).toStrictEqual(
+      {},
+    );
+  });
+
+  test('adds no description to a span without one', () => {
+    expect(scrubEvent({ spans: [{ data: { count: 1 } }] }).spans).toStrictEqual([
+      { data: { count: 1 } },
+    ]);
+  });
+});
