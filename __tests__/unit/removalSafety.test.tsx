@@ -272,26 +272,6 @@ describe('Restore after a collected removal that failed', () => {
     expect(sift.state.failedRemovalIds).toEqual([]);
     expect(sift.state.removalErrors).toEqual([]);
   });
-
-  test('without a way to restore or ask, the Restore only forgets the removal', async () => {
-    const { restoreRemoved, removalLanded } = mockProvider;
-    (mockProvider as Partial<typeof mockProvider>).restoreRemoved = undefined;
-    (mockProvider as Partial<typeof mockProvider>).removalLanded = undefined;
-    try {
-      await renderSift(mix);
-      await act(async () => {
-        sift.decide('remove');
-      });
-      await act(async () => {
-        await api.restoreTrack(trackA);
-      });
-      expect(forgetRemovals).toHaveBeenCalledWith('a', 'apple-music');
-      expect(sift.state.kept).toEqual([trackA]);
-    } finally {
-      mockProvider.restoreRemoved = restoreRemoved;
-      mockProvider.removalLanded = removalLanded;
-    }
-  });
 });
 
 describe('Restore after a removal that failed, with a provider that edits playlists', () => {
@@ -353,23 +333,6 @@ describe('Restore after a removal that failed, with a provider that edits playli
     });
     expect(mockProvider.addToPlaylist).not.toHaveBeenCalled();
     expect(sift.state.kept).toEqual([trackA]);
-  });
-
-  test('without a way to ask, the playlist Restore adds it back as before', async () => {
-    const landed = mockProvider.removalLanded;
-    (mockProvider as Partial<typeof mockProvider>).removalLanded = undefined;
-    try {
-      await renderSift(mix, editing);
-      await act(async () => {
-        sift.decide('remove');
-      });
-      await act(async () => {
-        await api.restoreTrack(trackA);
-      });
-      expect(mockProvider.addToPlaylist).toHaveBeenCalledWith('p1', ['a']);
-    } finally {
-      mockProvider.removalLanded = landed;
-    }
   });
 });
 

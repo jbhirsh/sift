@@ -538,19 +538,13 @@ export function useMusicProvider() {
     if (removalRetryInFlight) return;
     const { failedRemovalIds, removed, source, provider } = removalStateRef.current;
     const service = providerRef.current;
-    const { removeFromPlaylist, removeFromLibrary } = service;
     const collecting = collectsRemovals(provider);
-    // Nothing to retry with: a missing call must not count as a removal.
-    let remove: ((id: string) => Promise<void>) | undefined;
-    if (source.type === 'playlist' && !collecting) {
-      if (removeFromPlaylist)
-        remove = async (id) => {
-          await removeFromPlaylist.call(service, source.playlist.id, [id]);
-        };
-    } else if (removeFromLibrary) {
-      remove = (id) => removeFromLibrary.call(service, [id]);
-    }
-    if (!remove) return;
+    const remove =
+      source.type === 'playlist' && !collecting
+        ? async (id: string) => {
+            await service.removeFromPlaylist(source.playlist.id, [id]);
+          }
+        : (id: string) => service.removeFromLibrary([id]);
     const due = removed.filter(
       (track) =>
         failedRemovalIds.includes(track.id) &&
@@ -571,7 +565,7 @@ export function useMusicProvider() {
         const attempt = (removalRetryAttempts.get(track.id) ?? 0) + 1;
         removalRetryAttempts.set(track.id, attempt);
         try {
-          const landed = (await service.removalLanded?.(source, track.id)) ?? false;
+          const landed = await service.removalLanded(source, track.id);
           if (!landed) await remove(track.id);
           // The failed collected removal dropped its history record; now
           // it has landed, record it again so later sifts leave it out.
@@ -622,9 +616,9 @@ export function useMusicProvider() {
       });
       try {
         if (source.type === 'playlist' && !collecting) {
-          await providerRef.current.removeFromPlaylist?.(source.playlist.id, [track.id]);
+          await providerRef.current.removeFromPlaylist(source.playlist.id, [track.id]);
         } else {
-          await providerRef.current.removeFromLibrary?.([track.id]);
+          await providerRef.current.removeFromLibrary([track.id]);
         }
       } catch (err) {
         Sentry.captureException(err, { tags: { flow: 'remove-track' } });
@@ -680,8 +674,8 @@ export function useMusicProvider() {
           // there (filed under an id the take-out didn't match): then the
           // Restore failed, and says so rather than forget a song the user
           // would later delete.
-          const out = (await service.restoreRemoved?.([track.id])) ?? 0;
-          if (out === 0 && (await service.removalLanded?.(source, track.id))) {
+          const out = await service.restoreRemoved([track.id]);
+          if (out === 0 && (await service.removalLanded(source, track.id))) {
             throw new Error(`Couldn\u2019t take it out of "${APPLE_REMOVED_PLAYLIST}". Try again.`);
           }
           // Removed in any sift, it's restored for every sift.
@@ -694,11 +688,10 @@ export function useMusicProvider() {
           // taking effect, and a failure that just came in may not be in
           // this screen's state yet.
           if (source.type === 'playlist') {
-            const stillThere =
-              service.removalLanded != null && !(await service.removalLanded(source, track.id));
-            if (!stillThere) await service.addToPlaylist?.(source.playlist.id, [track.id]);
+            const stillThere = !(await service.removalLanded(source, track.id));
+            if (!stillThere) await service.addToPlaylist(source.playlist.id, [track.id]);
           } else {
-            await service.addToLibrary?.([track.id]);
+            await service.addToLibrary([track.id]);
           }
           // Purge the removal-history record so the restored track is no
           // longer filtered out as removed (a Restore on Done then records
@@ -781,8 +774,7 @@ export function useMusicProvider() {
         const leftOut = remembered.length - kept.length;
         if (kept.length === 0)
           return { playlistName, sourceName, kept: 0, added: 0, notAdded: 0, leftOut };
-        const addToPlaylist = service.addToPlaylist?.bind(service);
-        if (!addToPlaylist) throw new Error('This provider does not support adding to playlists');
+        const addToPlaylist = service.addToPlaylist.bind(service);
 
         const listed = service.findPlaylists
           ? await service.findPlaylists(playlistName)
