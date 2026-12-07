@@ -69,12 +69,15 @@ interface CacheEntry extends ChorusStart {
   duration: number;
 }
 
+/** A finite number: Number.isFinite is false for anything not a number. */
+const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
+
 /** A stored row as [trackID, entry], or null when the row is malformed. */
 function toEntry(row: unknown): [string, CacheEntry] | null {
   if (!Array.isArray(row) || row.length !== 4) return null;
   const [id, position, code, duration] = row as unknown[];
   const source = CODE_SOURCES.get(String(code));
-  if (typeof position !== 'number' || !Number.isFinite(position)) return null;
+  if (!isFiniteNumber(position)) return null;
   if (!source || typeof duration !== 'number') return null;
   return [String(id), { position, source, duration }];
 }
