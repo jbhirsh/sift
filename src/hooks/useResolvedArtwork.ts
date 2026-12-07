@@ -42,7 +42,8 @@ export function useResolvedArtwork(
     return cache.get(trackID);
   }, [trackID, artworkURL]);
 
-  const needsNativeResolve = !syncURL && resolveNative != null;
+  // Without the native module the effect below does nothing.
+  const needsNativeResolve = !syncURL;
   const [nativeURL, setNativeURL] = useState<string | undefined>(undefined);
 
   useEffect(() => {
