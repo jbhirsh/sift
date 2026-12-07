@@ -85,3 +85,12 @@ describe('stallGap', () => {
 test('breadcrumbs carry only a turned-away tap', () => {
   expect([...BREADCRUMB_EVENTS]).toEqual(['guard-busy']);
 });
+
+test('as the module loads, breadcrumb mode records only the guard turning a tap away', () => {
+  // Loaded afresh inside this test, so what runs at load is this test's to check.
+  let fresh!: typeof import('../../src/utils/trace');
+  jest.isolateModules(() => {
+    fresh = jest.requireActual('../../src/utils/trace');
+  });
+  expect([...fresh.BREADCRUMB_EVENTS]).toStrictEqual(['guard-busy']);
+});
