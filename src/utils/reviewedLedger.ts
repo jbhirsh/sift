@@ -24,7 +24,9 @@ export function ledgerKey(provider: MusicProvider, source: SiftSource): string {
  */
 export function parseLedger(json: string | null): ReviewedLedger {
   const parsed: unknown = JSON.parse(json ?? '{}');
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+  // JSON.parse builds plain objects, so this leaves out null, strings,
+  // numbers and booleans in one test.
+  if (!(parsed instanceof Object) || Array.isArray(parsed)) return {};
   const ledger: ReviewedLedger = {};
   const entries: [string, unknown][] = Object.entries(parsed);
   for (const [key, value] of entries) {
