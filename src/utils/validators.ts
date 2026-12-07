@@ -28,7 +28,8 @@ function isObject(value: unknown): value is UnknownRecord {
 }
 
 function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
+  // Number.isFinite is false for anything that isn't a number (it never coerces).
+  return Number.isFinite(value);
 }
 
 function isOptionalString(value: unknown): value is string | undefined {

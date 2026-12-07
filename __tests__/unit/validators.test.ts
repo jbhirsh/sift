@@ -1,4 +1,7 @@
 import {
+  isCompactSession,
+  isSortOrder,
+  isStoredTracks,
   isTrack,
   isSiftSource,
   isRemovalRecord,
@@ -321,5 +324,94 @@ describe('migrateLegacySession', () => {
     const snapshot = JSON.stringify(legacy);
     migrateLegacySession(legacy);
     expect(JSON.stringify(legacy)).toBe(snapshot);
+  });
+});
+
+/** An array carrying an object's fields: JSON can't make one, but only plain objects count. */
+function arrayWith(fields: Record<string, unknown>): unknown {
+  return Object.assign([], fields);
+}
+
+describe('numbers that are not finite', () => {
+  test.each([
+    ['NaN', Number.NaN],
+    ['Infinity', Number.POSITIVE_INFINITY],
+  ])('a track with a %s duration is rejected', (_label, duration) => {
+    expect(isTrack({ ...track, duration })).toBe(false);
+  });
+});
+
+describe('isSortOrder', () => {
+  test('accepts each sort order by name only', () => {
+    expect(isSortOrder('least-played')).toBe(true);
+    expect(isSortOrder('alphabetical')).toBe(false);
+    // Object.hasOwn would read a one-item array as its string.
+    expect(isSortOrder(['least-played'])).toBe(false);
+  });
+});
+
+describe('isSiftSession: provider, source and pending shapes', () => {
+  test('rejects a provider that only stringifies as one', () => {
+    expect(isSiftSession({ ...session, provider: ['apple-music'] })).toBe(false);
+    expect(isSiftSession({ ...session, provider: 'apple-music' })).toBe(true);
+  });
+
+  test('rejects a source of another type, even one carrying a playlist', () => {
+    expect(isSiftSource({ type: 'album', playlist: playlistSource.playlist })).toBe(false);
+  });
+
+  test('accepts each kind of pending decision, and none', () => {
+    for (const decision of ['keep', 'remove', 'skip']) {
+      expect(isSiftSession({ ...session, pending: { trackId: 't1', decision, at: 5 } })).toBe(true);
+    }
+    expect(isSiftSession({ ...session, pending: null })).toBe(true);
+  });
+
+  test.each([
+    ['a string', 'keep'],
+    ['an array with its fields', arrayWith({ trackId: 't1', decision: 'keep', at: 5 })],
+    ['no trackId', { decision: 'keep', at: 5 }],
+    ['a numeric trackId', { trackId: 1, decision: 'keep', at: 5 }],
+    ['an unknown decision', { trackId: 't1', decision: 'maybe', at: 5 }],
+    ['a string at', { trackId: 't1', decision: 'keep', at: '5' }],
+  ])('rejects a pending decision that is %s', (_label, pending) => {
+    expect(isSiftSession({ ...session, pending })).toBe(false);
+  });
+});
+
+describe('isRemovalRecord source types', () => {
+  test('rejects a source of another type, even one carrying a playlist id', () => {
+    expect(isRemovalRecord({ ...record, source: { type: 'album', playlist: { id: 'p1' } } })).toBe(
+      false,
+    );
+  });
+});
+
+describe('isCompactSession and isStoredTracks', () => {
+  const compact = {
+    v: 2,
+    tracksSlot: 'a',
+    tracksVersion: 'v1',
+    cursor: 0,
+    keptIds: [],
+    removedIds: [],
+    skippedIds: [],
+    sortOrder: 'least-played',
+    savedAt: '2026-04-03T12:00:00Z',
+  };
+
+  test('a compact session needs a string tracksVersion', () => {
+    expect(isCompactSession(compact)).toBe(true);
+    expect(isCompactSession({ ...compact, tracksVersion: 1 })).toBe(false);
+  });
+
+  test('a stored track list needs an object with a string version and tracks', () => {
+    expect(isStoredTracks({ version: 'v1', tracks: [track] })).toBe(true);
+    expect(isStoredTracks(null)).toBe(false);
+    expect(isStoredTracks(arrayWith({ version: 'v1', tracks: [track] }))).toBe(false);
+    expect(isStoredTracks({ version: 1, tracks: [track] })).toBe(false);
+    expect(isStoredTracks({ tracks: [track] })).toBe(false);
+    expect(isStoredTracks({ version: 'v1', tracks: [{ id: 't1' }] })).toBe(false);
+    expect(isStoredTracks({ version: 'v1' })).toBe(false);
   });
 });
