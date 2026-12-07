@@ -105,7 +105,7 @@ async function loadQueued(): Promise<SiftSession | null> {
   let tracksJson: string | null;
   try {
     stateJson = await AsyncStorage.getItem(STATE_KEY);
-    const slot = stateJson === null ? null : slotOf(stateJson);
+    const slot = slotOf(stateJson);
     tracksJson = slot === null ? null : await AsyncStorage.getItem(tracksKey(slot));
   } catch (err) {
     Sentry.captureException(err, { tags: { flow: 'session-load' } });
@@ -170,10 +170,11 @@ function rememberLegacyKeeps(
   for (const track of [...legacyPendingKeeps(stored), ...sent]) void markReviewed(key, track.id);
 }
 
-/** The slot a stored record names, or null when it can't be read. */
-function slotOf(stateJson: string): TracksSlot | null {
+/** The slot a stored record names, or null when there is none or it can't be read. */
+function slotOf(stateJson: string | null): TracksSlot | null {
   try {
-    const slot: unknown = (JSON.parse(stateJson) as { tracksSlot?: unknown } | null)?.tracksSlot;
+    // No record parses as JSON null, and reading a field of null throws: no slot.
+    const slot: unknown = (JSON.parse(String(stateJson)) as { tracksSlot?: unknown }).tracksSlot;
     return slot === 'a' || slot === 'b' ? slot : null;
   } catch {
     return null;
