@@ -246,7 +246,8 @@ const NOT_AUTHORIZED = 'Music library access not authorized';
 export type LoadFailure = 'gone' | 'denied' | 'offline' | 'other';
 
 export function loadFailureKind(error: unknown): LoadFailure {
-  const text = error instanceof Error ? error.message : '';
+  if (!(error instanceof Error)) return 'other';
+  const text = error.message;
   if (text.includes(NO_TRACKS_FOUND)) return 'gone';
   if (text.includes(NOT_AUTHORIZED)) return 'denied';
   if (
