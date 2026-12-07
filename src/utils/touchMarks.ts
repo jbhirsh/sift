@@ -74,8 +74,9 @@ export function touchUp(marks: TouchMarks, x: number, y: number, now: number): T
 export function touchFollow(marks: TouchMarks, x: number, y: number, now: number): TouchMarks {
   const { press } = marks;
   if (!press) return touchDown(marks, x, y, now);
-  const held = press.upAt === null ? marks : { ...marks, press: { ...press, upAt: null } };
-  return touchMove(held, x, y, now);
+  // Held or let go, the move goes on from a held press: touchMove returns a
+  // new object for a held press either way.
+  return touchMove({ ...marks, press: { ...press, upAt: null } }, x, y, now);
 }
 
 /** Drops what has finished fading by `now`. */
