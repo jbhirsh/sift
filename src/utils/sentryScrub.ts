@@ -39,7 +39,10 @@ const MAX_DEPTH = 5;
 
 function scrubValue(value: unknown, depth: number): unknown {
   if (typeof value === 'string') return scrubText(value);
-  if (depth >= MAX_DEPTH || value == null || typeof value !== 'object') return value;
+  if (value == null || typeof value !== 'object') return value;
+  // Deeper than it copies, it can't vouch for what's inside: an object or
+  // list there could quote a name, so none of it goes.
+  if (depth >= MAX_DEPTH) return REDACTED;
   if (Array.isArray(value)) {
     const items: unknown[] = value;
     return items.map((v) => scrubValue(v, depth + 1));
