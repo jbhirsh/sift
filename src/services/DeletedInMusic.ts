@@ -64,8 +64,9 @@ async function lookNow(service: MusicProviderService, provider: MusicProvider): 
     // Silent without library access: this never asks for it.
     if (!(await service.isAuthorized())) return nothing;
     const history = await loadHistory();
+    // A provider with no list yet has none reported (new Set(undefined) is empty).
     const reported = new Set(
-      (await storedReported().catch((): Record<string, string[]> => ({})))[provider] ?? [],
+      (await storedReported().catch((): Record<string, string[]> => ({})))[provider],
     );
     const candidates = deletionCandidates(history, provider).filter((t) => !reported.has(t.id));
     if (candidates.length === 0) return nothing;
@@ -107,9 +108,9 @@ export async function markDeletedInMusicShown(): Promise<void> {
   try {
     const lists = await storedReported().catch((): Record<string, string[]> => ({}));
     // Only songs still collected: a restored one's records are gone.
-    const ids = [...new Set([...(lists[provider] ?? []), ...deleted])].filter((id) =>
-      collected.has(id),
-    );
+    const reported = new Set(lists[provider]);
+    for (const id of deleted) reported.add(id);
+    const ids = [...reported].filter((id) => collected.has(id));
     await AsyncStorage.setItem(REPORTED_KEY, JSON.stringify({ ...lists, [provider]: ids }));
   } catch (err) {
     Sentry.captureException(err, { tags: { flow: 'deleted-in-music' } });
