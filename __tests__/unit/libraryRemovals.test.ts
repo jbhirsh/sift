@@ -137,3 +137,13 @@ describe('deletedInMusicNote (#183)', () => {
     expect(deletedInMusicNote(12)).toBe('You deleted 12 songs from your library in Music.');
   });
 });
+
+test('as the module loads: the playlist Remove collects in, and the link that opens Music', () => {
+  // Loaded afresh inside this test, so what runs at load is this test's to check.
+  let fresh!: typeof import('../../src/utils/libraryRemovals');
+  jest.isolateModules(() => {
+    fresh = jest.requireActual('../../src/utils/libraryRemovals');
+  });
+  expect(fresh.APPLE_REMOVED_PLAYLIST).toBe('Sift — Removed');
+  expect(fresh.MUSIC_APP_URL).toBe('music://');
+});
