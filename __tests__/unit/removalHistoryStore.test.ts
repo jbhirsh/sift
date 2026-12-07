@@ -771,3 +771,100 @@ describe('rewrites the app is killed during', () => {
     });
   });
 });
+
+describe('what is reported, and what is read', () => {
+  const recordB: RemovalRecord = { ...record, track: { ...record.track, id: 'track-2' } };
+  const inPlaylist: RemovalRecord = {
+    ...record,
+    source: { type: 'playlist', playlist: { id: 'p1', name: 'Mix', trackCount: 1 } },
+  };
+
+  test('with no rewrite left behind, only the history is read', async () => {
+    mockExists.mockReturnValue(true);
+    mockText.mockResolvedValue(JSON.stringify([record]));
+    await expect(loadHistory()).resolves.toEqual([record]);
+    expect(mockNextText).not.toHaveBeenCalled();
+  });
+
+  test('a history that is not JSON is reported with the parse error', async () => {
+    mockExists.mockReturnValue(true);
+    mockText.mockResolvedValue('{not valid json');
+    await loadHistory();
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+    const [err] = Sentry.captureException.mock.calls[0];
+    expect(err).toBeInstanceOf(SyntaxError);
+  });
+
+  test('a history that is not a list is reported as such', async () => {
+    mockExists.mockReturnValue(true);
+    mockText.mockResolvedValue('{}');
+    await loadHistory();
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+    const [err] = Sentry.captureException.mock.calls[0];
+    expect(err.constructor).toBe(Error);
+    expect(err.message).toBe('Removal history is not an array');
+  });
+
+  test('a failed read is reported, as itself, under the load flow', async () => {
+    const error = new Error('disk error');
+    mockExists.mockImplementation(() => {
+      throw error;
+    });
+    await expect(loadHistory()).resolves.toEqual([]);
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+    expect(Sentry.captureException).toHaveBeenCalledWith(error, {
+      tags: { flow: 'removal-history-load' },
+    });
+  });
+
+  test('dropping legacy records leaves an info breadcrumb naming the backup', async () => {
+    const legacyRecord = { ...record, track: { ...record.track, id: null } };
+    mockExists.mockReturnValue(true);
+    mockText.mockResolvedValue(JSON.stringify([legacyRecord, legacyRecord, recordB]));
+    mockCopy.mockResolvedValue(undefined);
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1234);
+    try {
+      await logRemoval(record);
+    } finally {
+      now.mockRestore();
+    }
+
+    expect(Sentry.addBreadcrumb).toHaveBeenCalledTimes(1);
+    expect(Sentry.addBreadcrumb).toHaveBeenCalledWith({
+      category: 'removal-history',
+      message: 'Dropped 2 legacy local-file record(s); backup removal-history.corrupt-1234.json',
+      level: 'info',
+    });
+  });
+
+  test('a Restore that matches nothing still rewrites a history it dropped records from', async () => {
+    const legacyRecord = { ...record, track: { ...record.track, id: null } };
+    mockExists.mockReturnValue(true);
+    mockText.mockResolvedValue(JSON.stringify([legacyRecord, recordB]));
+    mockCopy.mockResolvedValue(undefined);
+
+    await removeFromHistory('track-9', { type: 'library' });
+
+    expect(mockWrite).toHaveBeenCalledTimes(1);
+    expect(mockWrite).toHaveBeenCalledWith(JSON.stringify([recordB]));
+  });
+
+  test("a Restore drops only that song's records, not the source's others", async () => {
+    mockExists.mockReturnValue(true);
+    mockText.mockResolvedValue(JSON.stringify([record, recordB]));
+
+    await removeFromHistory('track-1', { type: 'library' });
+
+    expect(mockWrite).toHaveBeenCalledWith(JSON.stringify([recordB]));
+  });
+
+  test("a library Restore leaves the song's playlist records, without an error", async () => {
+    mockExists.mockReturnValue(true);
+    mockText.mockResolvedValue(JSON.stringify([inPlaylist]));
+
+    await removeFromHistory('track-1', { type: 'library' });
+
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+    expect(mockWrite).not.toHaveBeenCalled();
+  });
+});

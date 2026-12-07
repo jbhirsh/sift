@@ -28,10 +28,11 @@ async function interruptedRewrite(): Promise<unknown[] | null> {
   if (!next.exists) return null;
   try {
     const parsed: unknown = JSON.parse(await next.text());
-    return Array.isArray(parsed) ? parsed : null;
+    if (Array.isArray(parsed)) return parsed;
   } catch {
-    return null; // cut short: the history itself is still the latest
+    // Cut short: the history itself is still the latest.
   }
+  return null;
 }
 
 type HistoryRead =
@@ -68,7 +69,8 @@ async function readHistory(): Promise<HistoryRead> {
   }
   const records = parsed.filter(isRemovalRecord);
   const dropped = parsed.length - records.length;
-  const legacy = dropped === 0 ? 0 : parsed.filter(isLegacyLocalFileRecord).length;
+  // Never more than `dropped`: a legacy record (null id) is never a valid one.
+  const legacy = parsed.filter(isLegacyLocalFileRecord).length;
   return { readable: true, records, dropped, legacy };
 }
 
