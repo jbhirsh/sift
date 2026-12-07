@@ -25,9 +25,9 @@ export function loadPlaylistTracksOnce(
   let load = loads.get(playlistId);
   if (!load) {
     const started = service.loadPlaylistTracks(playlistId);
-    const forget = () => {
-      if (loads.get(playlistId) === started) loads.delete(playlistId);
-    };
+    // Nothing else replaces or removes this entry while it runs, so it is
+    // still `started` when it settles.
+    const forget = () => loads.delete(playlistId);
     started.then(forget, forget);
     loads.set(playlistId, started);
     load = started;
