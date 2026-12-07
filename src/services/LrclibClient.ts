@@ -51,7 +51,7 @@ interface Job {
 export function searchTitle(name: string): string {
   return name
     .replace(/\s*[([][^)\]]*[)\]]/g, '')
-    .replace(/\s-\s+.*$/, '')
+    .replace(/\s-\s.*/s, '')
     .trim();
 }
 
