@@ -1,4 +1,5 @@
 import { AppState } from 'react-native';
+import { useLayoutEffect } from 'react';
 import { renderHook, act } from '@testing-library/react-native';
 import type { PendingDecision, SiftSource, Track } from '../../src/types';
 
@@ -264,5 +265,98 @@ describe('useSendSavedPending', () => {
     });
     expect(mockProvider.removeTrack).not.toHaveBeenCalled();
     expect(markReviewed).not.toHaveBeenCalled();
+  });
+});
+
+describe('the latest callbacks', () => {
+  test('a send before the first effects ran still finds the tracks', async () => {
+    const pending = held('a', 'remove');
+    await renderHook(() => {
+      const send = useSendPending();
+      // Layout effects run before the hook's own effect has run.
+      useLayoutEffect(() => send(pending), [send]);
+    });
+    expect(mockProvider.removeTrack).toHaveBeenCalledWith(track('a'));
+  });
+
+  test("useSendPending dispatches and saves through the latest render's functions", async () => {
+    const { result, rerender } = await renderHook(() => useSendPending());
+    const first = { dispatch: mockSift.dispatch, flushPendingSave: mockSift.flushPendingSave };
+    const dispatch = jest.fn();
+    const flushPendingSave = jest.fn();
+    Object.assign(mockSift, { dispatch, flushPendingSave });
+    try {
+      await rerender({});
+      const pending = held('a', 'skip');
+      await act(async () => result.current(pending));
+      expect(flushPendingSave).toHaveBeenCalledTimes(1);
+      expect(dispatch).toHaveBeenCalledWith({ type: 'PENDING_SENT', trackId: 'a', at: pending.at });
+      expect(first.dispatch).not.toHaveBeenCalled();
+    } finally {
+      Object.assign(mockSift, first);
+    }
+  });
+
+  test("useSendSavedPending removes through the latest render's removeTrack", async () => {
+    const { result, rerender } = await renderHook(() => useSendSavedPending());
+    const first = mockProvider.removeTrack;
+    const removeTrack = jest.fn(() => Promise.resolve());
+    mockProvider.removeTrack = removeTrack;
+    try {
+      await rerender({});
+      const pending = held('a', 'remove');
+      await act(async () =>
+        result.current({
+          tracks: [track('a')],
+          cursor: 0,
+          kept: [],
+          removed: [],
+          skipped: [],
+          sortOrder: 'random',
+          savedAt: '2026-01-01T00:00:00.000Z',
+          provider: 'apple-music',
+          source: { type: 'library' },
+          pending,
+        }),
+      );
+      expect(removeTrack).toHaveBeenCalledWith(track('a'), {
+        source: { type: 'library' },
+        provider: 'apple-music',
+      });
+      expect(first).not.toHaveBeenCalled();
+    } finally {
+      mockProvider.removeTrack = first;
+    }
+  });
+
+  test('useHoldPendingDecision unsubscribes, and sends with the latest send function', async () => {
+    const remove = jest.fn();
+    const listeners: ((state: string) => void)[] = [];
+    const add = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      listeners.push(listener as (state: string) => void);
+      return { remove } as unknown as ReturnType<typeof AppState.addEventListener>;
+    });
+    try {
+      const pending = { ...held('a', 'remove'), at: Date.now() };
+      mockSift.state.pending = pending;
+      const firstSend = jest.fn();
+      const nextSend = jest.fn();
+      const { rerender, unmount } = await renderHook(
+        ({ send }: { send: (p: PendingDecision | null) => void }) => useHoldPendingDecision(send),
+        { initialProps: { send: firstSend } },
+      );
+      await rerender({ send: nextSend });
+      // The old subscription went with the old send.
+      expect(remove).toHaveBeenCalledTimes(1);
+      expect(add).toHaveBeenCalledTimes(2);
+      await act(async () => listeners.at(-1)?.('background'));
+      expect(nextSend).toHaveBeenCalledWith(pending);
+      nextSend.mockClear();
+      await unmount();
+      expect(remove).toHaveBeenCalledTimes(2);
+      expect(nextSend).toHaveBeenCalledWith(pending);
+    } finally {
+      add.mockRestore();
+    }
   });
 });
