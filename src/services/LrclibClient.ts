@@ -51,7 +51,7 @@ interface Job {
 export function searchTitle(name: string): string {
   return name
     .replace(/\s*[([][^)\]]*[)\]]/g, '')
-    .replace(/\s+-\s+.*$/, '')
+    .replace(/\s-\s+.*$/, '')
     .trim();
 }
 
@@ -104,7 +104,8 @@ export function createLrclibClient(options: LrclibClientOptions = {}): LrclibCli
     });
   }
 
-  async function get(key: string, path: string): Promise<{ status: number; body: unknown }> {
+  /** The response body, or null for a 404. */
+  async function get(key: string, path: string): Promise<unknown> {
     return enqueue(key, async () => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -113,10 +114,10 @@ export function createLrclibClient(options: LrclibClientOptions = {}): LrclibCli
           headers: { 'User-Agent': USER_AGENT, 'Lrclib-Client': USER_AGENT },
           signal: controller.signal,
         });
-        if (response.status === 404) return { status: 404, body: null };
+        if (response.status === 404) return null;
         if (!response.ok) throw new Error(`lrclib_error_${response.status}`);
         const body: unknown = await response.json();
-        return { status: response.status, body };
+        return body;
       } catch (err) {
         if (controller.signal.aborted) throw new Error('lrclib_timeout', { cause: err });
         throw err;
@@ -133,11 +134,12 @@ export function createLrclibClient(options: LrclibClientOptions = {}): LrclibCli
   }
 
   async function search(track: Track): Promise<LyricsLookup> {
-    const { body } = await get(
+    const body = await get(
       track.id,
       `/search?${query({ track_name: searchTitle(track.name), artist_name: track.artist })}`,
     );
-    const candidates = (Array.isArray(body) ? body : [])
+    if (!Array.isArray(body)) return { status: 'not-found' };
+    const candidates = body
       .filter(isRecord)
       .filter((r) => Math.abs(r.duration - track.duration) <= DURATION_TOLERANCE_SECONDS)
       .sort(
@@ -156,7 +158,7 @@ export function createLrclibClient(options: LrclibClientOptions = {}): LrclibCli
       duration: String(Math.round(track.duration)),
     };
     if (track.album) params.album_name = track.album;
-    const { body } = await get(track.id, `/get?${query(params)}`);
+    const body = await get(track.id, `/get?${query(params)}`);
     // A 404's body is null, which isn't a record either.
     if (isRecord(body)) {
       const exact = fromRecord(body);
@@ -174,7 +176,6 @@ export function createLrclibClient(options: LrclibClientOptions = {}): LrclibCli
     prioritize(trackID) {
       urgent.add(trackID);
       const mine = jobs.filter((j) => j.key === trackID);
-      if (mine.length === 0) return;
       const rest = jobs.filter((j) => j.key !== trackID);
       jobs.splice(0, jobs.length, ...mine, ...rest);
     },

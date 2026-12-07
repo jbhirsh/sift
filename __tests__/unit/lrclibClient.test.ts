@@ -284,3 +284,131 @@ describe('LrclibClient.lookup', () => {
     }
   });
 });
+
+describe('searchTitle edge cases', () => {
+  it('drops a bracketed tag with no space before it, and the space left at either end', () => {
+    expect(searchTitle('Song(Live)')).toBe('Song');
+    expect(searchTitle('(Intro) Song')).toBe('Song');
+  });
+
+  it('drops a dash suffix after a run of spaces or a line break', () => {
+    expect(searchTitle('Song  -  Remastered')).toBe('Song');
+    expect(searchTitle('Song - \nRemastered')).toBe('Song');
+  });
+});
+
+describe('LrclibClient record shapes', () => {
+  it('treats a /get answer with a non-numeric duration as no record', async () => {
+    const { client, fetch } = setup(
+      response(200, record({ duration: '222' as unknown as number, syncedLyrics: 'bad' })),
+      response(200, []),
+    );
+    await expect(client.lookup(track)).resolves.toEqual({ status: 'not-found' });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('treats a /get answer with a non-boolean instrumental as no record', async () => {
+    const { client, fetch } = setup(
+      response(200, record({ instrumental: 'true' as unknown as boolean, syncedLyrics: null })),
+      response(200, []),
+    );
+    await expect(client.lookup(track)).resolves.toEqual({ status: 'not-found' });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('treats a /get answer with non-string synced lyrics as no record', async () => {
+    const { client, fetch } = setup(
+      response(200, record({ syncedLyrics: 5 as unknown as string })),
+      response(200, []),
+    );
+    await expect(client.lookup(track)).resolves.toEqual({ status: 'not-found' });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('accepts a record with no syncedLyrics field at all', async () => {
+    const { client, fetch } = setup(response(200, { duration: 222, instrumental: true }));
+    await expect(client.lookup(track)).resolves.toEqual({ status: 'instrumental' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a search candidate that is not a plain object', async () => {
+    const fn = Object.assign(() => undefined, {
+      duration: 222,
+      instrumental: false,
+      syncedLyrics: 'from a function',
+    });
+    const { client } = setup(response(404), response(200, [fn]));
+    await expect(client.lookup(track)).resolves.toEqual({ status: 'not-found' });
+  });
+
+  it('ranks search candidates by distance whatever order they come in', async () => {
+    const { client } = setup(
+      response(404),
+      response(200, [
+        record({ duration: 223, syncedLyrics: 'nearest' }),
+        record({ duration: 225, syncedLyrics: 'far' }),
+      ]),
+    );
+    await expect(client.lookup(track)).resolves.toEqual({ status: 'synced', lyrics: 'nearest' });
+  });
+});
+
+describe('LrclibClient timing', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('waits 250 ms between requests by default', async () => {
+    jest.useFakeTimers();
+    const fetch = jest.fn().mockResolvedValue(response(200, record()));
+    const client = createLrclibClient({ fetch });
+    const both = Promise.all([client.lookup(track), client.lookup({ ...track, id: 't2' })]);
+    await jest.advanceTimersByTimeAsync(249);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await both;
+  });
+
+  it('honours a gap shorter than the default', async () => {
+    jest.useFakeTimers();
+    const fetch = jest.fn().mockResolvedValue(response(200, record()));
+    const client = createLrclibClient({ fetch, gapMs: 100 });
+    const both = Promise.all([client.lookup(track), client.lookup({ ...track, id: 't2' })]);
+    await jest.advanceTimersByTimeAsync(100);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await both;
+  });
+
+  it('keeps the abort error as the timeout error’s cause', async () => {
+    jest.useFakeTimers();
+    const aborted = new Error('aborted');
+    const fetch = jest.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_, reject) => {
+          init.signal?.addEventListener('abort', () => reject(aborted));
+        }),
+    );
+    const client = createLrclibClient({
+      fetch: fetch as unknown as typeof globalThis.fetch,
+      gapMs: 0,
+      timeoutMs: 50,
+    });
+    const assertion = expect(client.lookup(track)).rejects.toMatchObject({
+      message: 'lrclib_timeout',
+      cause: aborted,
+    });
+    await jest.advanceTimersByTimeAsync(50);
+    await assertion;
+  });
+
+  it('never aborts a request that already answered', async () => {
+    jest.useFakeTimers();
+    const fetch = jest.fn().mockResolvedValue(response(200, record()));
+    const client = createLrclibClient({ fetch, gapMs: 0, timeoutMs: 50 });
+    await client.lookup(track);
+    await jest.advanceTimersByTimeAsync(100);
+    const init = fetch.mock.calls[0][1] as RequestInit;
+    expect(init.signal?.aborted).toBe(false);
+  });
+});
