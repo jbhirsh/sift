@@ -179,7 +179,7 @@ describe('scrubbing data of any shape', () => {
     expect(crumb.data).toStrictEqual({ url: '/api/get', note: 'Why? Because' });
   });
 
-  test('copies five levels of a cyclic object, then stops', () => {
+  test('copies five levels of a cyclic object, then redacts what is deeper', () => {
     const data: Record<string, unknown> = { note: '"Peaches"' };
     data.self = data;
     let node = scrubBreadcrumb({ data }).data as Record<string, unknown>;
@@ -189,10 +189,10 @@ describe('scrubbing data of any shape', () => {
       node = node.self as Record<string, unknown>;
     }
     expect(node.note).toBe(`"${REDACTED}"`);
-    expect(node.self).toBe(data);
+    expect(node.self).toBe(REDACTED);
   });
 
-  test('copies five levels of a cyclic array, then stops', () => {
+  test('copies five levels of a cyclic array, then redacts what is deeper', () => {
     const args: unknown[] = ['"Peaches"'];
     args.push(args);
     let node = scrubBreadcrumb({ data: { args } }).data?.args as unknown[];
@@ -202,7 +202,19 @@ describe('scrubbing data of any shape', () => {
       node = node[1] as unknown[];
     }
     expect(node[0]).toBe(`"${REDACTED}"`);
-    expect(node[1]).toBe(args);
+    expect(node[1]).toBe(REDACTED);
+  });
+
+  test('never sends a quoted name nested past the depth it copies', () => {
+    const deep = { a: { b: { c: { d: { e: { f: { title: 'Played "Peaches"' } } } } } } };
+    const scrubbed = scrubBreadcrumb({ data: deep });
+    expect(JSON.stringify(scrubbed)).not.toContain('Peaches');
+    // Shallow values still come through.
+    expect(scrubBreadcrumb({ data: { n: 3, flag: true, none: null } }).data).toStrictEqual({
+      n: 3,
+      flag: true,
+      none: null,
+    });
   });
 });
 
