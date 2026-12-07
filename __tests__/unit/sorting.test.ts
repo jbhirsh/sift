@@ -200,6 +200,17 @@ describe('Artist and Album sorts (#176)', () => {
     ['Doja Cat Ft SZA', 'Doja Cat'],
     ['Drake featuring Rihanna', 'Drake'],
     ['Dua Lipa (feat. DaBaby)', 'Dua Lipa'],
+    ['Doja Cat feat SZA', 'Doja Cat'],
+    ['Doja Cat ft SZA', 'Doja Cat'],
+    ['Doja  Cat  feat. SZA', 'Doja  Cat'],
+    ['Doja Cat  ft. SZA', 'Doja Cat'],
+    ['Doja Cat  featuring SZA', 'Doja Cat'],
+    ['Artist(feat. Guest)', 'Artist'],
+    ['Artist(ft. Guest)', 'Artist'],
+    ['Artist (ft Guest)', 'Artist'],
+    ['Artist (feat Guest)', 'Artist'],
+    ['Artist [featuring Guest]', 'Artist'],
+    ['Artist (FEAT. Guest)', 'Artist'],
     ['Artist [ft. Guest]', 'Artist'],
     ['The Kid LAROI & Justin Bieber', 'The Kid LAROI & Justin Bieber'],
     ['Daft Punk', 'Daft Punk'],
@@ -231,5 +242,63 @@ describe('Artist and Album sorts (#176)', () => {
     sortTracks(tracks, 'artist');
     sortTracks(tracks, 'album');
     expect(tracks).toEqual(copy);
+  });
+});
+
+describe('sortTracks edge cases', () => {
+  const t = (id: string, dateAdded: string): Track => ({ ...MOCK_TRACKS[0], id, dateAdded });
+
+  test('tracks without dates keep their order and sort after dated ones, in both directions', () => {
+    const tracks = [
+      t('x1', ''),
+      t('x2', ''),
+      t('x3', ''),
+      t('late', '2022-01-01'),
+      t('early', '2020-01-01'),
+    ];
+    expect(sortTracks(tracks, 'oldest').map((x) => x.id)).toEqual([
+      'early',
+      'late',
+      'x1',
+      'x2',
+      'x3',
+    ]);
+    expect(sortTracks(tracks, 'newest').map((x) => x.id)).toEqual([
+      'late',
+      'early',
+      'x1',
+      'x2',
+      'x3',
+    ]);
+    const undatedFirst = [t('d', '2021-01-01'), t('x1', ''), t('x2', ''), t('x3', '')];
+    expect(sortTracks(undatedFirst, 'oldest').map((x) => x.id)).toEqual(['d', 'x1', 'x2', 'x3']);
+  });
+
+  test('a dated track sorts before an undated one whichever comes first', () => {
+    expect(sortTracks([t('x', ''), t('d', '2021-01-01')], 'oldest').map((x) => x.id)).toEqual([
+      'd',
+      'x',
+    ]);
+    expect(sortTracks([t('d', '2021-01-01'), t('x', '')], 'oldest').map((x) => x.id)).toEqual([
+      'd',
+      'x',
+    ]);
+  });
+
+  describe('random', () => {
+    afterEach(() => jest.restoreAllMocks());
+    const ids = (r: number[]) => {
+      const spy = jest.spyOn(Math, 'random');
+      r.forEach((v) => spy.mockReturnValueOnce(v));
+      const four = ['a', 'b', 'c', 'd'].map((id) => t(id, ''));
+      return sortTracks(four, 'random')
+        .map((x) => x.id)
+        .join('');
+    };
+    test('swaps each position with a random earlier-or-same one (Fisher-Yates)', () => {
+      expect(ids([0, 0, 0])).toBe('bcda');
+      expect(ids([0.99, 0.5, 0.1])).toBe('cabd');
+      expect(ids([0.6, 0.6, 0.6])).toBe('adbc');
+    });
   });
 });

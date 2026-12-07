@@ -8,7 +8,6 @@ import { Track, SortOrder } from '../types';
  * sort order undefined.
  */
 function dateAddedMs(track: Track): number | null {
-  if (!track.dateAdded) return null;
   const ms = new Date(track.dateAdded).getTime();
   return Number.isNaN(ms) ? null : ms;
 }
@@ -23,7 +22,7 @@ function compareByDateAdded(a: Track, b: Track, direction: 1 | -1): number {
   if (aMs === null && bMs === null) return 0;
   if (aMs === null) return 1;
   if (bMs === null) return -1;
-  return (aMs - bMs) * direction;
+  return direction === 1 ? aMs - bMs : bMs - aMs;
 }
 
 /**
@@ -100,7 +99,7 @@ export function sortTracks(tracks: Track[], order: SortOrder): Track[] {
         (a, b) => compareNames(a.album, b.album) || compareArtists(a, b) || compareTrackOrder(a, b),
       );
     case 'random':
-      for (let i = copy.length - 1; i > 0; i--) {
+      for (let i = copy.length - 1; i >= 1; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [copy[i], copy[j]] = [copy[j], copy[i]];
       }
