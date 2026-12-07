@@ -435,11 +435,9 @@ export class AppleMusicProvider implements MusicProviderService {
       const batchKinds = this.native.cachedKinds(batch);
       const unanswered = batch.filter((_, i) => batchKinds[i] == null);
       const unmatched = answers.filter((answer) => !requested.has(answer.id)).map(toCandidate);
-      const pairing = canonicalPairing(
-        unanswered,
-        unmatched,
-        unanswered.length === 1 ? known?.get(unanswered[0]) : undefined,
-      );
+      // canonicalPairing pairs only a lone unanswered id, so the metadata
+      // looked up for the first is used only then.
+      const pairing = canonicalPairing(unanswered, unmatched, known?.get(unanswered[0]));
       if (pairing) this.native.aliasCachedItem(pairing.response.id, pairing.requestID);
     }
   }
