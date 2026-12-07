@@ -41,6 +41,11 @@ async function storedKeys(): Promise<string[]> {
   return keys.filter((key): key is string => typeof key === 'string');
 }
 
+/** The playlists already looked at; an unreadable list counts as none (looking again is harmless). */
+function lookedAtKeys(): Promise<string[]> {
+  return storedKeys().catch((): string[] => []);
+}
+
 /** Runs a storage write after the ones before it. */
 function inTurn(write: () => Promise<void>): Promise<void> {
   const run = flagWrites.then(write);
@@ -50,7 +55,7 @@ function inTurn(write: () => Promise<void>): Promise<void> {
 
 function rememberImported(key: string): Promise<void> {
   return inTurn(async () => {
-    const keys = await storedKeys().catch((): string[] => []);
+    const keys = await lookedAtKeys();
     if (!keys.includes(key))
       await AsyncStorage.setItem(IMPORTED_KEY, JSON.stringify([...keys, key]));
   });
@@ -91,7 +96,7 @@ export function rememberSiftedPlaylist(
       JSON.stringify({ ...lists, [key]: [...ids, siftedId] }),
     );
     // Looked at before by name only: look again, with this one.
-    const keys = await storedKeys().catch((): string[] => []);
+    const keys = await lookedAtKeys();
     if (keys.includes(key))
       await AsyncStorage.setItem(IMPORTED_KEY, JSON.stringify(keys.filter((k) => k !== key)));
   }).catch((err: unknown) => {
@@ -111,7 +116,7 @@ async function siftedPlaylistIds(
 ): Promise<string[]> {
   const byName = service.findPlaylists
     ? await service.findPlaylists(name)
-    : ((await service.loadPlaylists?.()) ?? []).filter((p) => p.name === name).map((p) => p.id);
+    : ((await service.loadPlaylists?.())?.filter((p) => p.name === name).map((p) => p.id) ?? []);
   const remembered = (await storedIdLists().catch((): Record<string, string[]> => ({})))[key] ?? [];
   const extra = remembered.filter((id) => !byName.includes(id));
   if (extra.length === 0 || !service.loadPlaylists) return byName;
@@ -129,25 +134,23 @@ async function importNow(
     // After any flag or id write under way: an old session's "- Sifted"
     // remembered at launch reopens a playlist already looked at.
     await flagWrites;
-    // An unreadable flag list counts as empty: looking again is harmless.
-    if ((await storedKeys().catch((): string[] => [])).includes(key)) return;
+    if ((await lookedAtKeys()).includes(key)) return;
     // Not yet allowed to ask (Setup before sign-in): look next time.
     if (!(await service.isAuthorized())) return;
     const ids = await siftedPlaylistIds(service, key, siftedPlaylistName(source.playlist.name));
     if (ids.length > 0) {
       const saved = new TrackIndex();
       for (const id of ids) {
-        for (const track of (await service.loadPlaylistTracks?.(id)) ?? []) saved.add(track);
+        (await service.loadPlaylistTracks?.(id))?.forEach((track) => saved.add(track));
       }
       // By song: Apple Music files a song under a new id in each playlist.
       // The ledger takes the id the playlist's own load gives it, shared
       // with a sift's load of it under way (#179).
-      const tracks =
-        sourceTracks ?? (await loadPlaylistTracksOnce(service, source.playlist.id)) ?? [];
+      const tracks = sourceTracks ?? (await loadPlaylistTracksOnce(service, source.playlist.id));
       // Not a keep the user took back this launch (a resumed old session's
       // keep changed while this ran): that change stands.
       const undone = takenBack(key);
-      const kept = tracks.filter((t) => saved.has(t) && !undone.has(t.id)).map((t) => t.id);
+      const kept = tracks?.filter((t) => saved.has(t) && !undone.has(t.id)).map((t) => t.id) ?? [];
       await Promise.all(kept.map((id) => markReviewed(key, id)));
       // A ledger write reports its own failure and resolves: check they
       // landed, or look again next time rather than lose them.

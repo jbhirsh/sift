@@ -232,6 +232,53 @@ describe('importSiftedKeeps', () => {
     expect(music.findPlaylists).toHaveBeenCalledTimes(1);
   });
 
+  test("a flag list that isn't a list is written fresh, holding only this playlist", async () => {
+    await AsyncStorage.setItem('sift_sifted_imported', JSON.stringify({ other: true }));
+    await importSiftedKeeps(service({ p1: roadTrip }), 'apple-music', ROAD_TRIP);
+    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([
+      KEY,
+    ]);
+  });
+
+  test("entries of the flag list that aren't keys are dropped when it is written", async () => {
+    await AsyncStorage.setItem('sift_sifted_imported', JSON.stringify([7, 'other']));
+    await importSiftedKeeps(service({ p1: roadTrip }), 'apple-music', ROAD_TRIP);
+    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([
+      'other',
+      KEY,
+    ]);
+  });
+
+  test('a service that can list no playlists finds no "- Sifted" and looks no further', async () => {
+    const music = service({ p1: roadTrip }, { findPlaylists: undefined });
+    await importSiftedKeeps(music, 'apple-music', ROAD_TRIP);
+    expect(music.loadPlaylistTracks).not.toHaveBeenCalled();
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([
+      KEY,
+    ]);
+  });
+
+  test.each([
+    ['', undefined],
+    [' and the caller passes the playlist', [peaches, stay]],
+  ])(
+    "a service that cannot load a playlist's songs remembers no keeps%s",
+    async (_case, sourceTracks) => {
+      const music = service(
+        { p1: roadTrip, s1: { name: 'Road Trip - Sifted', tracks: [peaches] } },
+        { loadPlaylistTracks: undefined },
+      );
+      await importSiftedKeeps(music, 'apple-music', ROAD_TRIP, sourceTracks);
+      expect(music.findPlaylists).toHaveBeenCalledWith('Road Trip - Sifted');
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+      await expect(loadReviewedIds(KEY)).resolves.toEqual(new Set());
+      expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([
+        KEY,
+      ]);
+    },
+  );
+
   test('a keep taken back this launch stays taken back', async () => {
     // A resumed old session's keep, changed in the decisions list before
     // the look finished.
@@ -427,6 +474,37 @@ describe('importSiftedKeeps', () => {
       ).resolves.toBeUndefined();
       expect(Sentry.captureException).toHaveBeenCalledWith(expect.any(Error), {
         tags: { flow: 'sifted-import' },
+      });
+    });
+
+    test('a playlist not looked at yet stays not looked at, and writes no flag list', async () => {
+      await rememberSiftedPlaylist('apple-music', ROAD_TRIP, 's9');
+      expect(await AsyncStorage.getItem('sift_sifted_imported')).toBeNull();
+    });
+
+    test("reopening a playlist leaves the others' flags alone", async () => {
+      await AsyncStorage.setItem('sift_sifted_imported', JSON.stringify(['other', KEY]));
+      await rememberSiftedPlaylist('apple-music', ROAD_TRIP, 's9');
+      expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([
+        'other',
+      ]);
+    });
+
+    test('an unreadable flag list reopens nothing and reports nothing', async () => {
+      await AsyncStorage.setItem('sift_sifted_imported', '{not json');
+      await rememberSiftedPlaylist('apple-music', ROAD_TRIP, 's9');
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+      expect(await AsyncStorage.getItem('sift_sifted_imported')).toBe('{not json');
+      expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_ids')) ?? 'null')).toEqual({
+        [KEY]: ['s9'],
+      });
+    });
+
+    test("ids that aren't strings are dropped when the list is written", async () => {
+      await AsyncStorage.setItem('sift_sifted_ids', JSON.stringify({ [KEY]: ['s9', 7] }));
+      await rememberSiftedPlaylist('apple-music', ROAD_TRIP, 's10');
+      expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_ids')) ?? 'null')).toEqual({
+        [KEY]: ['s9', 's10'],
       });
     });
 
