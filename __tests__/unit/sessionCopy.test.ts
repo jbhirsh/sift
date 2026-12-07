@@ -442,3 +442,44 @@ describe('undoMessage (#152)', () => {
     expect(undoMessage('Peaches', 'skip')).toBe('Skipped Peaches');
   });
 });
+
+describe('decisionCounts with skips', () => {
+  test('adds the skipped songs to the total', () => {
+    expect(decisionCounts({ kept: [1], removed: [2], skipped: [3, 4] })).toStrictEqual({
+      kept: 1,
+      removed: 1,
+      skipped: 2,
+      total: 4,
+    });
+  });
+});
+
+describe('discardConfirmation for a library whose removals are not collected', () => {
+  const few = { kept: 2, removed: 1, skipped: 0, total: 3 };
+
+  test('starting over a library sift clears no history: removed songs stay removed', () => {
+    expect(discardConfirmation(deleting, library, few, 'start-over').message).toBe(
+      'You have 3 decisions so far (2 kept, 1 removed, 0 skipped) in your sift of your library. ' +
+        `Songs you removed stay removed. ${RESUME}`,
+    );
+  });
+
+  test('leaving its Done clears only the summary and Restore', () => {
+    expect(discardConfirmation(deleting, library, few, 'done').message).toBe(
+      'You made 3 decisions (2 kept, 1 removed, 0 skipped) in your sift of your library. ' +
+        'Songs you removed stay removed. Starting over clears this summary and its Restore buttons.',
+    );
+  });
+});
+
+describe('discardConfirmation and unfinished', () => {
+  test('only Done adds the line about the cards left: Start Over says it once', () => {
+    const counts = { kept: 1, removed: 0, skipped: 0, total: 1 };
+    expect(
+      discardConfirmation('apple-music', library, counts, 'start-over', { unfinished: true })
+        .message,
+    ).toBe(
+      `You have 1 decision so far (1 kept, 0 removed, 0 skipped) in your sift of your library. ${RESUME}`,
+    );
+  });
+});
