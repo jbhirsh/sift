@@ -4,26 +4,28 @@ import { Track, SortOrder } from '../types';
  * Parse a track's dateAdded into epoch ms, or null when it is missing or
  * unparseable. Non-library playlist tracks have no date added, which
  * toTrack (utils/musicKit) turns into `dateAdded: ""`, and
- * `new Date('').getTime()` is NaN — a NaN-returning comparator makes the
- * sort order undefined.
+ * `Date.parse('')` is NaN (as it is for a missing value) — a NaN-returning
+ * comparator makes the sort order undefined.
  */
 function dateAddedMs(track: Track): number | null {
-  if (!track.dateAdded) return null;
-  const ms = new Date(track.dateAdded).getTime();
+  const ms = Date.parse(track.dateAdded);
   return Number.isNaN(ms) ? null : ms;
 }
 
 /**
- * Compare two tracks by dateAdded. Tracks without a usable date sort after
- * tracks with one (stable fallback), regardless of direction.
+ * Sort tracks by dateAdded. Tracks without a usable date come after tracks
+ * with one, in the order they were given, regardless of direction.
  */
-function compareByDateAdded(a: Track, b: Track, direction: 1 | -1): number {
-  const aMs = dateAddedMs(a);
-  const bMs = dateAddedMs(b);
-  if (aMs === null && bMs === null) return 0;
-  if (aMs === null) return 1;
-  if (bMs === null) return -1;
-  return (aMs - bMs) * direction;
+function sortByDateAdded(tracks: Track[], direction: 1 | -1): Track[] {
+  const dated: { track: Track; ms: number }[] = [];
+  const undated: Track[] = [];
+  for (const track of tracks) {
+    const ms = dateAddedMs(track);
+    if (ms === null) undated.push(track);
+    else dated.push({ track, ms });
+  }
+  dated.sort((a, b) => (direction === 1 ? a.ms - b.ms : b.ms - a.ms));
+  return [...dated.map((d) => d.track), ...undated];
 }
 
 /**
@@ -46,7 +48,7 @@ const collator = new Intl.Collator('en-US', { sensitivity: 'base', numeric: true
  * stays one run and those songs sit with the artist's others.
  */
 export function primaryArtist(artist: string): string {
-  return artist.split(/\s+(?:feat\.?|ft\.?|featuring)\s+|\s*[([](?:feat\.?|ft\.?|featuring)\s/i)[0];
+  return artist.split(/\s+(?:feat\.?|ft\.?|featuring)\s|\s*[([](?:feat\.?|ft\.?|featuring)\s/i)[0];
 }
 
 /** Two names, a missing one after any other. */
@@ -85,9 +87,9 @@ export function sortTracks(tracks: Track[], order: SortOrder): Track[] {
     case 'most-played':
       return copy.sort((a, b) => (b.playCount || 0) - (a.playCount || 0));
     case 'oldest':
-      return copy.sort((a, b) => compareByDateAdded(a, b, 1));
+      return sortByDateAdded(copy, 1);
     case 'newest':
-      return copy.sort((a, b) => compareByDateAdded(a, b, -1));
+      return sortByDateAdded(copy, -1);
     // An artist's songs together, album by album, each in album order.
     case 'artist':
       return copy.sort(
@@ -100,7 +102,7 @@ export function sortTracks(tracks: Track[], order: SortOrder): Track[] {
         (a, b) => compareNames(a.album, b.album) || compareArtists(a, b) || compareTrackOrder(a, b),
       );
     case 'random':
-      for (let i = copy.length - 1; i > 0; i--) {
+      for (let i = copy.length - 1; i >= 1; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [copy[i], copy[j]] = [copy[j], copy[i]];
       }
