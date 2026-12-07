@@ -429,3 +429,216 @@ describe('start positions', () => {
     expect(isUsablePreviewOffset(30, 59)).toBe(false);
   });
 });
+
+describe('edge cases', () => {
+  const duration = 200; // window 20 s – 120 s
+
+  it('parseSyncedLyrics: a ♪ line before the first line opens no section', () => {
+    expect(parseSyncedLyrics('[00:01.00]♪\n[00:02.00]A')).toStrictEqual([{ time: 2, text: 'A' }]);
+  });
+
+  it('parseSyncedLyrics: an untimed line keeps a pending section break', () => {
+    expect(parseSyncedLyrics('[00:01.00]A\n\n[ar:Artist]\n[00:02.00]B')).toStrictEqual([
+      { time: 1, text: 'A' },
+      { time: 2, text: 'B', sectionStart: true },
+    ]);
+  });
+
+  it('parseSyncedLyrics: trims and collapses the whitespace in a line', () => {
+    expect(parseSyncedLyrics('[00:01.00]  A   B  ')).toStrictEqual([{ time: 1, text: 'A B' }]);
+  });
+
+  it('normalizeLyric: a bracketed aside still separates the words around it', () => {
+    expect(normalizeLyric('love(oh)you')).toBe('love you');
+  });
+
+  it('singsTitle: five-letter title words match by stem', () => {
+    expect(singsTitle('nights lights', 'night light')).toBe(true);
+  });
+
+  it('singsTitle: each title word must come after the one before', () => {
+    expect(singsTitle('sun red', 'red sun')).toBe(false);
+  });
+
+  it('findChorusStart: a track just under a minute gets no match, one of a minute does', () => {
+    const lines = parseSyncedLyrics(
+      lrc([
+        [10, 'hey'],
+        [20, 'hey'],
+        [30, 'hey'],
+      ]),
+    );
+    expect(findChorusStart(lines, { title: 'unsung', duration: 59 })).toBeNull();
+    expect(findChorusStart(lines, { title: 'unsung', duration: 60 })).toEqual({
+      time: 10,
+      method: 'line',
+    });
+  });
+
+  it('findChorusStart: the window includes both of its ends', () => {
+    const atStart = parseSyncedLyrics(
+      lrc([
+        [20, 'hey'],
+        [40, 'x'],
+        [60, 'hey'],
+        [80, 'y'],
+        [100, 'hey'],
+      ]),
+    );
+    expect(findChorusStart(atStart, { title: 'unsung', duration })).toEqual({
+      time: 20,
+      method: 'line',
+    });
+    const atEnd = parseSyncedLyrics(
+      lrc([
+        [5, 'hey'],
+        [8, 'x'],
+        [10, 'hey'],
+        [12, 'y'],
+        [120, 'hey'],
+      ]),
+    );
+    expect(findChorusStart(atEnd, { title: 'unsung', duration })).toEqual({
+      time: 120,
+      method: 'line',
+    });
+  });
+
+  it('findChorusStart: a three-letter title is enough for the title rule', () => {
+    const lines = parseSyncedLyrics(
+      lrc([
+        [40, 'hey'],
+        [50, 'x'],
+        [60, 'hey'],
+      ]),
+    );
+    expect(findChorusStart(lines, { title: 'Hey', duration })).toEqual({
+      time: 40,
+      method: 'title',
+    });
+  });
+
+  it('block rule: a later four-line block beats an earlier three-line one', () => {
+    const lines = parseSyncedLyrics(
+      lrc([
+        [30, 'p'],
+        [32, 'q'],
+        [34, 'r'],
+        [40, 'a'],
+        [42, 'b'],
+        [44, 'c'],
+        [46, 'd'],
+        [60, 'p'],
+        [62, 'q'],
+        [64, 'r'],
+        [66, 'x'],
+        [80, 'a'],
+        [82, 'b'],
+        [84, 'c'],
+        [86, 'd'],
+        [90, 'z'],
+      ]),
+    );
+    // a-b-c-d scores 4 × 2 = 8 against p-q-r's 3 × 2 = 6.
+    expect(findChorusStart(lines, { title: 'unsung', duration })).toEqual({
+      time: 40,
+      method: 'block',
+    });
+  });
+
+  it('block rule: counts a block that repeats straight after itself', () => {
+    const lines = parseSyncedLyrics(
+      lrc([
+        [30, 'a'],
+        [32, 'b'],
+        [34, 'a'],
+        [36, 'b'],
+        [38, 'a'],
+        [40, 'b'],
+        [50, 'z'],
+        [60, 'p'],
+        [62, 'q'],
+        [64, 'r'],
+        [70, 'w'],
+        [80, 'p'],
+        [82, 'q'],
+        [84, 'r'],
+      ]),
+    );
+    // a-b sung three times in a row (2 × 3 = 6) ties p-q-r (3 × 2), and the
+    // earlier one wins the tie.
+    expect(findChorusStart(lines, { title: 'unsung', duration })).toEqual({
+      time: 30,
+      method: 'block',
+    });
+  });
+
+  it('line rule: a line that repeats with different lines after it is no block', () => {
+    const lines = parseSyncedLyrics(
+      lrc([
+        [30, 'x'],
+        [35, 'w'],
+        [40, 'hey'],
+        [60, 'y'],
+        [70, 'hey'],
+        [90, 'z'],
+        [100, 'hey'],
+      ]),
+    );
+    expect(findChorusStart(lines, { title: 'unsung', duration })).toEqual({
+      time: 40,
+      method: 'line',
+    });
+  });
+
+  it('title rule: walks back to a line exactly 30 s before the anchor', () => {
+    const lines = parseSyncedLyrics(
+      lrc([
+        [26, 'a'],
+        [56, 'my song'],
+        [80, 'a'],
+        [110, 'my song'],
+      ]),
+    );
+    expect(findChorusStart(lines, { title: 'my song', duration })?.time).toBe(26);
+  });
+
+  it('title rule: walks back to a line exactly at the start of the window', () => {
+    const lines = parseSyncedLyrics(
+      lrc([
+        [20, 'a'],
+        [30, 'my song'],
+        [80, 'a'],
+        [90, 'my song'],
+      ]),
+    );
+    expect(findChorusStart(lines, { title: 'my song', duration })?.time).toBe(20);
+  });
+
+  it('title rule: compares with an earlier occurrence outside the window', () => {
+    const preceded = parseSyncedLyrics(
+      lrc([
+        [5, 'a'],
+        [10, 'my song'],
+        [40, 'a'],
+        [50, 'my song'],
+      ]),
+    );
+    expect(findChorusStart(preceded, { title: 'my song', duration })?.time).toBe(40);
+    // An occurrence on the first line has nothing before it to compare.
+    const first = parseSyncedLyrics(
+      lrc([
+        [10, 'my song'],
+        [40, 'a'],
+        [50, 'my song'],
+      ]),
+    );
+    expect(findChorusStart(first, { title: 'my song', duration })?.time).toBe(50);
+  });
+
+  it('isUsablePreviewOffset: a track of exactly a minute, and infinite values', () => {
+    expect(isUsablePreviewOffset(30, 60)).toBe(true);
+    expect(isUsablePreviewOffset(Number.POSITIVE_INFINITY, 200)).toBe(false);
+    expect(isUsablePreviewOffset(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY)).toBe(false);
+  });
+});

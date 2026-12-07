@@ -75,8 +75,9 @@ export function parseSyncedLyrics(lrc: string): LyricLine[] {
   let pendingBreak = false;
   for (const raw of lrc.split(/\r?\n/)) {
     const line = raw.trim();
+    // A break before the first line opens nothing, so it isn't recorded.
     if (line === '') {
-      pendingBreak = true;
+      pendingBreak = lines.length > 0;
       continue;
     }
     const times: number[] = [];
@@ -91,14 +92,14 @@ export function parseSyncedLyrics(lrc: string): LyricLine[] {
     if (times.length === 0) continue;
     const text = line.slice(consumed).replace(WORD_TAG, '').replace(/\s+/g, ' ').trim();
     if (!HAS_WORD.test(text)) {
-      pendingBreak = true;
+      pendingBreak = lines.length > 0;
       continue;
     }
     for (const time of times) {
       const entry: LyricLine = { time: Math.max(0, time - offset), text };
       // Stacked timestamps reuse one line at several points; a break only
       // describes where it sits in the file, so it applies to single ones.
-      if (pendingBreak && times.length === 1 && lines.length > 0) entry.sectionStart = true;
+      if (pendingBreak && times.length === 1) entry.sectionStart = true;
       lines.push(entry);
     }
     pendingBreak = false;
@@ -122,7 +123,8 @@ export function normalizeLyric(text: string): string {
  * and " - Remastered 2011" style suffixes.
  */
 export function normalizeTitle(title: string): string {
-  return normalizeLyric(title.replace(/\s+-\s+.*$/, ''));
+  // Whitespace left before the dash is trimmed by normalizeLyric.
+  return normalizeLyric(title.replace(/\s-\s+.*$/, ''));
 }
 
 /**
@@ -171,7 +173,6 @@ export function findChorusStart(
 ): ChorusMatch | null {
   if (!(duration >= MIN_DURATION_SECONDS)) return null;
   const lines = withoutAdLibs(allLines);
-  if (lines.length === 0) return null;
   const minTime = duration * WINDOW_START;
   const maxTime = duration * WINDOW_END;
   const inWindow = (t: number) => t >= minTime && t <= maxTime;
@@ -202,8 +203,10 @@ export function findChorusStart(
   // Rule 2: the most-repeated block of 2–4 lines.
   let best: { index: number; score: number } | null = null;
   for (let i = 0; i < norm.length; i++) {
-    if (!inWindow(lines[i].time) || count(i) < 2) continue;
-    for (let len = 2; len <= 4 && i + len <= norm.length; len++) {
+    if (!inWindow(lines[i].time)) continue;
+    // A block repeats only if its first line does, and one reaching the last
+    // line can't repeat after itself: blockRepeats gives 1 and the loop ends.
+    for (let len = 2; len <= 4; len++) {
       const repeats = blockRepeats(norm, i, len);
       if (repeats < 2) break;
       const score = len * repeats;
@@ -278,7 +281,7 @@ function walkBack(
     const i = anchor - back;
     if (lines[i].time < limit || lines[i].time < minTime) break;
     if (positions[i].length * 2 < anchorOccurrences.length) break;
-    if (!others.some((o) => o - back >= 0 && norm[o - back] === norm[i])) break;
+    if (!others.some((o) => norm[o - back] === norm[i])) break;
     start = i;
   }
   return start;
@@ -290,7 +293,6 @@ function walkBack(
  * average (Hit Songs Deconstructed, 2021–2024).
  */
 export function estimateChorusStart(duration: number): number {
-  if (!(duration >= MIN_DURATION_SECONDS)) return 0;
   return clampStart(Math.min(60, Math.max(30, duration * 0.2)), duration);
 }
 
@@ -316,11 +318,12 @@ export function isUsablePreviewOffset(
   offset: number | null | undefined,
   duration: number,
 ): offset is number {
+  // A missing offset becomes NaN, which Number.isFinite rejects.
+  const value = offset ?? Number.NaN;
   return (
-    typeof offset === 'number' &&
-    Number.isFinite(offset) &&
+    Number.isFinite(value) &&
     duration >= MIN_DURATION_SECONDS &&
-    offset >= 1 &&
-    offset <= duration - END_MARGIN_SECONDS
+    value >= 1 &&
+    value <= duration - END_MARGIN_SECONDS
   );
 }
