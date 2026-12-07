@@ -10,8 +10,8 @@ export const DEFAULT_UNDO_WINDOW_MS = 5000;
  * than 5 s to make one. Anything but a positive whole number is ignored.
  */
 export function undoWindowMs(override: string | undefined): number {
-  const value = override?.trim() ?? '';
-  if (!/^\d+$/.test(value)) return DEFAULT_UNDO_WINDOW_MS;
-  const ms = Number(value);
+  // Number(undefined) is NaN: no override, or one that isn't all digits,
+  // falls back like zero does.
+  const ms = Number(override?.trim().match(/^\d+$/)?.[0]);
   return ms > 0 ? ms : DEFAULT_UNDO_WINDOW_MS;
 }
