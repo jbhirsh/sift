@@ -1,6 +1,11 @@
 import { act, render } from '@testing-library/react-native';
 import TouchOverlay from '../../src/components/TouchOverlay';
-import { createTouchMarkStore, touchMarks } from '../../src/services/touchOverlay';
+import {
+  createTouchMarkStore,
+  followTouch,
+  liftTouch,
+  touchMarks,
+} from '../../src/services/touchOverlay';
 import { PRESS_OUT_MS } from '../../src/utils/touchMarks';
 import { a11yViolations } from '../helpers/a11yScan';
 
@@ -42,6 +47,23 @@ describe('the touch mark store', () => {
     store.up(0, 0, 10);
     store.follow(30, 0, 20);
     expect(store.get().press).toMatchObject({ x: 30, upAt: null });
+  });
+
+  it("a gesture handler's callbacks feed the one store, stamped now", () => {
+    jest.useFakeTimers({ now: 50_000 });
+    try {
+      // Whatever an earlier test left: lifted, then faded.
+      touchMarks.up(0, 0, 0);
+      touchMarks.tick(Number.MAX_SAFE_INTEGER);
+      followTouch(12, 34);
+      expect(touchMarks.get().press).toMatchObject({ x: 12, y: 34, downAt: 50_000, upAt: null });
+      jest.advanceTimersByTime(40);
+      liftTouch(56, 78);
+      expect(touchMarks.get().press).toMatchObject({ x: 56, y: 78, downAt: 50_000, upAt: 50_040 });
+    } finally {
+      touchMarks.tick(Number.MAX_SAFE_INTEGER);
+      jest.useRealTimers();
+    }
   });
 
   it('the newest Modal layer draws; giving it back hands drawing to the one before, then the root', () => {
