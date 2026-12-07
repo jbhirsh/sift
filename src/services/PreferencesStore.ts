@@ -28,8 +28,10 @@ function readFilter(value: unknown): TrackFilter {
 function readPreferences(json: string | null): Preferences {
   // Nothing saved reads as JSON null, which falls through to the defaults.
   const parsed: unknown = JSON.parse(json ?? 'null');
-  const saved =
-    typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
+  // Object() makes null an empty object and a bare number, string or boolean
+  // its wrapper, which has none of the keys read below: each falls back to
+  // its default.
+  const saved: Record<string, unknown> = Object(parsed);
   return {
     startAtChorus:
       typeof saved.startAtChorus === 'boolean'
