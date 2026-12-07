@@ -136,3 +136,49 @@ describe('touch marks for PR GIFs', () => {
     expect(hasMarks(gone)).toBe(false);
   });
 });
+
+describe('touch marks, the edges', () => {
+  it('a drag measures its distance in both directions from the last dot', () => {
+    // Landing away from the origin: 7 pt straight down is under the spacing.
+    let marks = touchDown(NO_MARKS, 0, 10, 0);
+    marks = touchMove(marks, 0, 10 + TRAIL_SPACING - 1, 10);
+    expect(marks.trail).toEqual([]);
+    expect(marks.press).toStrictEqual({ x: 0, y: 17, fromX: 0, fromY: 10, downAt: 0, upAt: null });
+    marks = touchMove(marks, 0, 10 + TRAIL_SPACING, 20);
+    expect(marks.trail).toStrictEqual([{ x: 0, y: 18, at: 20 }]);
+  });
+
+  it('a trail alone, with the ring gone, is still something on screen', () => {
+    expect(hasMarks({ press: null, trail: [{ x: 1, y: 2, at: 3 }] })).toBe(true);
+    expect(hasMarks({ press: null, trail: [] })).toBe(false);
+  });
+
+  it('a held ring grows from when the finger went down, not from time zero', () => {
+    const press = { x: 0, y: 0, fromX: 0, fromY: 0, downAt: 5000, upAt: null };
+    expect(pressLook(press, 5000)).toEqual({ scale: 0.8, opacity: 1 });
+    expect(pressLook(press, 5000 + PRESS_IN_MS / 2)).toEqual({ scale: 0.9, opacity: 1 });
+  });
+
+  it('a gesture following a held press carries it on without lifting it', () => {
+    const held = touchDown(NO_MARKS, 0, 0, 0);
+    const followed = touchFollow(held, 1, 2, 10);
+    expect(followed).toStrictEqual({
+      press: { x: 1, y: 2, fromX: 0, fromY: 0, downAt: 0, upAt: null },
+      trail: [],
+    });
+    expect(held.press).toStrictEqual({ x: 0, y: 0, fromX: 0, fromY: 0, downAt: 0, upAt: null });
+  });
+
+  it('as the module loads: nothing marked, and the ring clamped between its ends', () => {
+    // Loaded afresh inside this test, so what runs at load is this test's to check.
+    let fresh!: typeof import('../../src/utils/touchMarks');
+    jest.isolateModules(() => {
+      fresh = jest.requireActual('../../src/utils/touchMarks');
+    });
+    expect(fresh.NO_MARKS).toStrictEqual({ press: null, trail: [] });
+    const press = { x: 0, y: 0, fromX: 0, fromY: 0, downAt: 100, upAt: null };
+    expect(fresh.pressLook(press, 0)).toEqual({ scale: 0.8, opacity: 1 });
+    expect(fresh.pressLook(press, 100 + PRESS_IN_MS * 2)).toEqual({ scale: 1, opacity: 1 });
+    expect(fresh.dotOpacity({ x: 0, y: 0, at: 0 }, TRAIL_FADE_MS / 4)).toBe(0.75);
+  });
+});
