@@ -88,6 +88,7 @@ describe('swipeDecision', () => {
     expect(swipeDecision(FLING_MIN_DISTANCE + 10, -FLING_VELOCITY * 3)).toBeNull();
     expect(swipeDecision(-FLING_MIN_DISTANCE - 10, FLING_VELOCITY * 3)).toBeNull();
     expect(swipeDecision(FLING_MIN_DISTANCE + 10, FLING_VELOCITY)).toBeNull();
+    expect(swipeDecision(-FLING_MIN_DISTANCE - 10, -FLING_VELOCITY)).toBeNull();
   });
 
   test('the numbers', () => {
