@@ -236,6 +236,11 @@ describe('songMetadataMatches', () => {
     expect(songMetadataMatches(a, song('2', 'Peaches', 'Someone Else', 198))).toBe(false);
   });
 
+  test('case folding lowers: the Kelvin sign (U+212A) folds to a plain k', () => {
+    const kids = song('1', 'Kids', 'MGMT', 300);
+    expect(songMetadataMatches(kids, song('2', '\u212Aids', 'MGMT', 300))).toBe(true);
+  });
+
   test('durations within a second, inclusive, when both are known', () => {
     expect(songMetadataMatches(a, song('2', 'Peaches', 'Justin Bieber', 199))).toBe(true);
     expect(songMetadataMatches(a, song('2', 'Peaches', 'Justin Bieber', 197))).toBe(true);
@@ -369,5 +374,20 @@ describe('loadFailureKind (#174)', () => {
   test('not an Error at all', () => {
     expect(loadFailureKind('offline')).toBe('other');
     expect(loadFailureKind(undefined)).toBe('other');
+  });
+});
+
+describe('loadFailureKind, as the module loads', () => {
+  // Loaded afresh inside the test, so the descriptions it compares with are
+  // the ones this test checks.
+  test('matches the native descriptions, and only them', () => {
+    let fresh!: typeof import('../../src/utils/musicKit');
+    jest.isolateModules(() => {
+      fresh = jest.requireActual('../../src/utils/musicKit');
+    });
+    expect(fresh.NO_TRACKS_FOUND).toBe('No tracks found for the given IDs.');
+    expect(fresh.loadFailureKind(new Error('No tracks found for the given IDs.'))).toBe('gone');
+    expect(fresh.loadFailureKind(new Error('Music library access not authorized'))).toBe('denied');
+    expect(fresh.loadFailureKind(new Error('Something else went wrong'))).toBe('other');
   });
 });
