@@ -4,11 +4,11 @@ import covers from '../../src/services/mockCovers.json';
 
 type CoversModule = typeof import('../../src/services/mockCovers');
 
-function loadWith(tracing: boolean): CoversModule {
+function loadWith(tracing: boolean, bundleURI = 'file:///x/Sift.app/'): CoversModule {
   let mod: CoversModule | undefined;
   jest.isolateModules(() => {
     jest.doMock('../../src/services/trace', () => ({ tracing }));
-    jest.doMock('expo-file-system', () => ({ Paths: { bundle: { uri: 'file:///x/Sift.app/' } } }));
+    jest.doMock('expo-file-system', () => ({ Paths: { bundle: { uri: bundleURI } } }));
     mod = jest.requireActual<CoversModule>('../../src/services/mockCovers');
   });
   return mod as CoversModule;
@@ -29,6 +29,12 @@ describe('mockCoverSource', () => {
     );
   });
 
+  test('every slash ending the bundle URI is dropped, so the path has one', () => {
+    expect(loadWith(true, 'file:///x/Sift.app///').mockCoverSource('mock-cover:sour')).toBe(
+      'file:///x/Sift.app/mock-covers/sour.jpg',
+    );
+  });
+
   test('mockCoverURL makes what mockCoverSource reads', () => {
     const { mockCoverURL, mockCoverSource } = loadWith(true);
     for (const { slug } of covers) {
@@ -38,13 +44,17 @@ describe('mockCoverSource', () => {
     }
   });
 
-  test.each(['https://example.com/a.jpg', 'file:///a/b.jpg', 'musicKit://1', ''])(
-    'any other URL (%p) comes back unchanged',
-    (url) => {
-      expect(loadWith(true).mockCoverSource(url)).toBe(url);
-      expect(loadWith(false).mockCoverSource(url)).toBe(url);
-    },
-  );
+  test.each([
+    'https://example.com/a.jpg',
+    'file:///a/b.jpg',
+    'musicKit://1',
+    '',
+    // The prefix's length, but not the prefix, before a slug the list has.
+    'MOCK-COVER:sour',
+  ])('any other URL (%p) comes back unchanged', (url) => {
+    expect(loadWith(true).mockCoverSource(url)).toBe(url);
+    expect(loadWith(false).mockCoverSource(url)).toBe(url);
+  });
 
   test.each([
     'mock-cover:',
