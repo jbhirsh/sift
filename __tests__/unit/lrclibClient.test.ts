@@ -47,6 +47,8 @@ describe('searchTitle', () => {
     expect(searchTitle('Uptown Funk (feat. Bruno Mars)')).toBe('Uptown Funk');
     expect(searchTitle('Song [Live] (Remix)')).toBe('Song');
     expect(searchTitle('Hotel California - 2013 Remaster')).toBe('Hotel California');
+    // The suffix runs to the end, line breaks and all.
+    expect(searchTitle('Song - Live\nTwo')).toBe('Song');
     expect(searchTitle('Plain')).toBe('Plain');
   });
 });

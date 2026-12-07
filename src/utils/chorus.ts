@@ -124,7 +124,7 @@ export function normalizeLyric(text: string): string {
  */
 export function normalizeTitle(title: string): string {
   // Whitespace left before the dash is trimmed by normalizeLyric.
-  return normalizeLyric(title.replace(/\s-\s+.*$/, ''));
+  return normalizeLyric(title.replace(/\s-\s.*/s, ''));
 }
 
 /**

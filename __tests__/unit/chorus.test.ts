@@ -100,6 +100,8 @@ describe('normalizeLyric / normalizeTitle', () => {
     expect(normalizeTitle('Mr. Brightside')).toBe('mr brightside');
     expect(normalizeTitle('Uptown Funk (feat. Bruno Mars)')).toBe('uptown funk');
     expect(normalizeTitle('Hotel California - 2013 Remaster')).toBe('hotel california');
+    // The suffix runs to the end, line breaks and all.
+    expect(normalizeTitle('Song - Live\nTwo')).toBe('song');
     expect(normalizeTitle('Song [Live]')).toBe('song');
   });
 });
