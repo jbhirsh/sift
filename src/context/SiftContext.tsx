@@ -262,7 +262,8 @@ export function siftReducer(state: SiftState, action: SiftAction): SiftState {
       return { ...state, provider: action.provider };
 
     case 'SET_SORT_ORDER': {
-      const hasActiveSift = state.tracks.length > 0 && state.cursor < state.tracks.length;
+      // (A card left means there are tracks.)
+      const hasActiveSift = state.cursor < state.tracks.length;
       if (!hasActiveSift) {
         return { ...state, sortOrder: action.sortOrder };
       }
@@ -362,10 +363,8 @@ export function siftReducer(state: SiftState, action: SiftAction): SiftState {
         failedRemovalIds: wasFailed
           ? state.failedRemovalIds.filter((id) => id !== track.id)
           : state.failedRemovalIds,
-        removalErrors:
-          errorIndex < 0
-            ? state.removalErrors
-            : state.removalErrors.filter((_, i) => i !== errorIndex),
+        // (errorIndex -1 leaves them all.)
+        removalErrors: state.removalErrors.filter((_, i) => i !== errorIndex),
       };
     }
 
@@ -392,10 +391,8 @@ export function siftReducer(state: SiftState, action: SiftAction): SiftState {
       return {
         ...state,
         failedRemovalIds: state.failedRemovalIds.filter((id) => id !== action.trackId),
-        removalErrors:
-          errorIndex < 0
-            ? state.removalErrors
-            : state.removalErrors.filter((_, i) => i !== errorIndex),
+        // (errorIndex -1 leaves them all.)
+        removalErrors: state.removalErrors.filter((_, i) => i !== errorIndex),
       };
     }
 
@@ -630,7 +627,7 @@ export function SiftProvider({
       pending: state.pending,
     };
 
-    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    // (The previous run's cleanup cleared its timer.)
     // A finished sift is written at once, not after the debounce: the app is
     // often left (or, in E2E, stopped) on Done, and a session saved a card
     // short would offer to resume it. Flow 15 waits for its E2E mark.
@@ -643,14 +640,13 @@ export function SiftProvider({
       return;
     }
     pendingSessionRef.current = session;
-    saveTimeoutRef.current = setTimeout(() => {
+    const timer = setTimeout(() => {
       pendingSessionRef.current = null;
       saveSession(session);
     }, 500);
+    saveTimeoutRef.current = timer;
 
-    return () => {
-      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-    };
+    return () => clearTimeout(timer);
   }, [
     state.cursor,
     state.kept,

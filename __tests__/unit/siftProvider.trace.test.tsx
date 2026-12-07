@@ -1,5 +1,5 @@
 import { TouchableOpacity } from 'react-native';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 
 // The E2E build's tracer, recorded rather than written.
 const mockTrace = jest.fn();
@@ -17,6 +17,12 @@ jest.mock('../../src/services/SessionStore', () => ({
   ),
   saveSession: jest.fn(() => Promise.resolve()),
 }));
+// Preferences load at once, unless a test holds them back.
+const mockLoadPreferences = jest.fn();
+jest.mock('../../src/services/PreferencesStore', () => ({
+  loadPreferences: () => mockLoadPreferences(),
+  updatePreferences: jest.fn(() => Promise.resolve()),
+}));
 jest.mock('@sentry/react-native', () => ({
   setTag: jest.fn(),
   setContext: jest.fn(),
@@ -24,6 +30,11 @@ jest.mock('@sentry/react-native', () => ({
 }));
 
 import { SiftProvider, useSift } from '../../src/context/SiftContext';
+import { DEFAULT_PREFERENCES } from '../../src/types';
+
+beforeEach(() => {
+  mockLoadPreferences.mockResolvedValue(DEFAULT_PREFERENCES);
+});
 
 // React Native's index loads each component the first time it's read, and the
 // music provider tries to load expo-musickit on the first render, which first
@@ -80,4 +91,22 @@ test("every action the app dispatches is a trace line, but for the poller's tick
   expect(actions).toEqual([{ type: 'DECIDE', decision: 'skip' }, { type: 'FINISH' }]);
   // The same dispatch across those renders, as React's own is.
   expect(seenDispatches.size).toBe(1);
+});
+
+test('preferences that load after the provider is gone are dropped', async () => {
+  let loaded!: (preferences: typeof DEFAULT_PREFERENCES) => void;
+  mockLoadPreferences.mockReturnValueOnce(
+    new Promise((resolve) => {
+      loaded = resolve;
+    }),
+  );
+  const { unmount } = await render(
+    <SiftProvider>
+      <Buttons />
+    </SiftProvider>,
+  );
+  await unmount();
+  mockTrace.mockClear();
+  await act(async () => loaded(DEFAULT_PREFERENCES));
+  expect(mockTrace).not.toHaveBeenCalled();
 });

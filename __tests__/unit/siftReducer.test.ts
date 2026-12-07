@@ -860,3 +860,161 @@ describe('REVISE (changing a decided card)', () => {
     expect(next.removalErrors).toEqual(['x']);
   });
 });
+
+describe('siftReducer edge cases', () => {
+  const pendingOf = (track: Track, decision: 'keep' | 'remove' | 'skip') => ({
+    trackId: track.id,
+    decision,
+    at: 1,
+  });
+
+  it('Undo with no card decided changes nothing', () => {
+    const state = makeState({ tracks: [trackA], cursor: 0, pending: pendingOf(trackA, 'keep') });
+    expect(siftReducer(state, { type: 'UNDO_LAST' })).toBe(state);
+  });
+
+  it('Undo takes the song out of its own list only', () => {
+    const state = makeState({
+      tracks: [trackA, trackC, trackB],
+      cursor: 3,
+      removed: [trackA, trackC],
+      kept: [trackB],
+      pending: pendingOf(trackB, 'keep'),
+    });
+    const next = siftReducer(state, { type: 'UNDO_LAST' });
+    expect(next.kept).toEqual([]);
+    expect(next.removed).toEqual([trackA, trackC]);
+    expect(next.cursor).toBe(2);
+  });
+
+  it("Undo changes nothing when the held decision isn't the last card's", () => {
+    const state = makeState({
+      tracks: [trackA, trackB],
+      cursor: 2,
+      kept: [trackA, trackB],
+      pending: pendingOf(trackA, 'keep'),
+    });
+    expect(siftReducer(state, { type: 'UNDO_LAST' })).toBe(state);
+  });
+
+  it('a failure with a song id records the id', () => {
+    const next = siftReducer(makeState({ failedRemovalIds: ['9'] }), {
+      type: 'ADD_REMOVAL_ERROR',
+      error: 'Track A',
+      failedRemovalId: '1',
+    });
+    expect(next.failedRemovalIds).toEqual(['9', '1']);
+  });
+
+  it('Undo from Setup (a sift backed out of) stays on Setup', () => {
+    const state = makeState({
+      phase: 'setup',
+      tracks: [trackA, trackB],
+      cursor: 1,
+      kept: [trackA],
+      pending: pendingOf(trackA, 'keep'),
+    });
+    expect(siftReducer(state, { type: 'UNDO_LAST' }).phase).toBe('setup');
+  });
+
+  it('a new sort with no sift, or a finished one, leaves the tracks as they are', () => {
+    const empty = makeState();
+    expect(siftReducer(empty, { type: 'SET_SORT_ORDER', sortOrder: 'artist' }).tracks).toBe(
+      empty.tracks,
+    );
+    const finished = makeState({ tracks: [trackB, trackA], cursor: 2 });
+    const next = siftReducer(finished, { type: 'SET_SORT_ORDER', sortOrder: 'artist' });
+    expect(next.tracks).toBe(finished.tracks);
+    expect(next.sortOrder).toBe('artist');
+  });
+
+  it('a new sort mid-sift reorders only the cards still to come', () => {
+    const state = makeState({ tracks: [trackA, trackB, trackC], cursor: 1 });
+    const next = siftReducer(state, { type: 'SET_SORT_ORDER', sortOrder: 'least-played' });
+    expect(next.tracks.map((t) => t.id)).toEqual(['1', '3', '2']);
+  });
+
+  it('a failure without a song id adds a message only', () => {
+    const state = makeState({ failedRemovalIds: ['9'] });
+    const next = siftReducer(state, { type: 'ADD_REMOVAL_ERROR', error: 'oops' });
+    expect(next.removalErrors).toEqual(['oops']);
+    expect(next.failedRemovalIds).toStrictEqual(['9']);
+  });
+
+  it('a Plays or Added preference arriving with a sift backed out to Setup leaves it alone', () => {
+    const state = makeState({ phase: 'setup', tracks: [trackA], sortOrder: 'artist' });
+    const next = siftReducer(state, {
+      type: 'APPLY_PREFERENCES',
+      preferences: {
+        startAtChorus: true,
+        sortOrder: 'newest',
+        filter: { maxPlays: 5, addedYearsAgo: 1 },
+      },
+      skip: [],
+    });
+    expect(next.sortOrder).toBe('artist');
+    expect(next.filter).toEqual(state.filter);
+    expect(next.startAtChorus).toBe(true);
+  });
+
+  it.each([
+    [{ type: 'library' } as SiftSource, 'Loading library…'],
+    [
+      { type: 'playlist', playlist: { id: 'p', name: 'P', trackCount: 1 } } as SiftSource,
+      'Loading playlist…',
+    ],
+  ])('a fresh start says what it loads (%j)', (source, message) => {
+    expect(siftReducer(makeState({ source }), { type: 'START_FRESH' }).loadMessage).toBe(message);
+  });
+
+  it('going back to Setup forgets failed removals', () => {
+    const next = siftReducer(makeState({ failedRemovalIds: ['1'], removalErrors: ['Track A'] }), {
+      type: 'RESET_TO_SETUP',
+    });
+    expect(next.failedRemovalIds).toEqual([]);
+    expect(next.removalErrors).toEqual([]);
+  });
+
+  describe('REVISE and failed removals', () => {
+    it('revising a failed removal clears that failure, and one message by its name', () => {
+      const state = makeState({
+        tracks: [trackA, trackB],
+        cursor: 2,
+        removed: [trackA, trackB],
+        failedRemovalIds: ['1', '2'],
+        removalErrors: ['Track B', 'Track A'],
+      });
+      const next = siftReducer(state, { type: 'REVISE', trackId: '1', decision: 'keep' });
+      expect(next.failedRemovalIds).toEqual(['2']);
+      expect(next.removalErrors).toEqual(['Track B']);
+    });
+
+    it("revising a song that didn't fail leaves the failures, even one under the same name", () => {
+      const state = makeState({
+        tracks: [trackA, trackB],
+        cursor: 2,
+        kept: [trackA],
+        removed: [trackB],
+        failedRemovalIds: ['2'],
+        removalErrors: ['Track B', 'Track A'],
+      });
+      const next = siftReducer(state, { type: 'REVISE', trackId: '1', decision: 'skip' });
+      expect(next.failedRemovalIds).toEqual(['2']);
+      expect(next.removalErrors).toEqual(['Track B', 'Track A']);
+    });
+
+    it('revising a song to Remove keeps a failure it carries', () => {
+      const state = makeState({
+        tracks: [trackA],
+        cursor: 1,
+        kept: [trackA],
+        failedRemovalIds: ['1'],
+        removalErrors: ['Track A'],
+      });
+      const next = siftReducer(state, { type: 'REVISE', trackId: '1', decision: 'remove' });
+      expect(next.removed).toEqual([trackA]);
+      expect(next.failedRemovalIds).toEqual(['1']);
+      expect(next.removalErrors).toEqual(['Track A']);
+    });
+  });
+});
