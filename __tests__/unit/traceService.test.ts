@@ -121,6 +121,31 @@ describe("the app's tracer", () => {
     info.mockRestore();
   });
 
+  test('a dev build, loaded fresh: not tracing, and a turned-away tap is a Sentry breadcrumb', () => {
+    // Loaded inside the test, so what the module sets up as it loads is
+    // checked here.
+    const info = jest.spyOn(console, 'info').mockImplementation(() => {});
+    try {
+      jest.isolateModules(() => {
+        const fresh: typeof import('../../src/services/trace') = require('../../src/services/trace');
+        const sentry: typeof Sentry = require('@sentry/react-native');
+        (sentry.addBreadcrumb as jest.Mock).mockClear();
+        expect(fresh.tracing).toBe(false);
+        fresh.trace('guard-busy', { input: 'skip', held: 7 });
+        expect(sentry.addBreadcrumb).toHaveBeenCalledTimes(1);
+        expect(sentry.addBreadcrumb).toHaveBeenCalledWith({
+          category: 'ui.trace',
+          message: 'guard-busy',
+          data: { input: 'skip', held: 7 },
+          level: 'info',
+        });
+      });
+      expect(info).not.toHaveBeenCalled();
+    } finally {
+      info.mockRestore();
+    }
+  });
+
   test('the E2E build writes each line with console.info', () => {
     const globals = globalThis as unknown as { __DEV__: boolean };
     const wasDev = globals.__DEV__;
