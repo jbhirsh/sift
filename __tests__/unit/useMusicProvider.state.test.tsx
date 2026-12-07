@@ -60,6 +60,7 @@ const mockProvider = {
   createPlaylist: jest.fn().mockResolvedValue('new-playlist'),
   removeFromPlaylist: jest.fn().mockResolvedValue(undefined),
   restoreRemoved: jest.fn().mockResolvedValue(1),
+  removalLanded: jest.fn().mockResolvedValue(false),
   removeFromLibrary: jest.fn().mockResolvedValue(undefined),
   addToPlaylist: jest.fn().mockResolvedValue(undefined),
   addToLibrary: jest.fn().mockResolvedValue(undefined),
@@ -93,6 +94,12 @@ function makeMinimalProvider(extras?: Partial<MusicProviderService>): MusicProvi
     seek: jest.fn(),
     getPlaybackState: jest.fn().mockReturnValue({ position: 0, isPlaying: false }),
     createPlaylist: jest.fn().mockResolvedValue('new-playlist'),
+    removeFromLibrary: jest.fn().mockResolvedValue(undefined),
+    removeFromPlaylist: jest.fn().mockResolvedValue(1),
+    addToLibrary: jest.fn().mockResolvedValue(undefined),
+    addToPlaylist: jest.fn().mockResolvedValue(undefined),
+    restoreRemoved: jest.fn().mockResolvedValue(1),
+    removalLanded: jest.fn().mockResolvedValue(false),
     ...extras,
   };
 }
@@ -1571,22 +1578,6 @@ describe('useMusicProvider — observable state', () => {
       notAdded: 0,
       leftOut: 0,
     });
-  });
-
-  test('saveKeptPlaylist without addToPlaylist fails before making anything', async () => {
-    const minimal = makeMinimalProvider({
-      loadPlaylistTracks: jest.fn().mockResolvedValue([mockTrack]),
-    });
-    mockActiveProvider = minimal;
-    await markReviewed('apple-music:playlist:p1', '1');
-    await renderHarness([mockTrack]);
-    await setPlaylistSource();
-    await act(async () => {
-      await expect(api.saveKeptPlaylist()).rejects.toThrow(
-        'This provider does not support adding to playlists',
-      );
-    });
-    expect(minimal.createPlaylist).not.toHaveBeenCalled();
   });
 
   test("saveKeptPlaylist without playlist reads can't tell what is still in the playlist, and says so", async () => {

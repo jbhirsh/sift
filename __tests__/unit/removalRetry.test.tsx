@@ -149,21 +149,6 @@ describe('retryFailedRemovals', () => {
     expect(sift.state.failedRemovalIds).toEqual([]);
   });
 
-  test('without a landed check, the retry removes again', async () => {
-    mockProvider.removalLanded = undefined;
-    await render(
-      <SiftProvider initialTracks={[trackA, trackB]}>
-        <Harness />
-      </SiftProvider>,
-    );
-    await failFirstRemoval();
-    await act(async () => {
-      await api.retryFailedRemovals();
-    });
-    expect(mockProvider.removeFromLibrary).toHaveBeenLastCalledWith(['a']);
-    expect(sift.state.failedRemovalIds).toEqual([]);
-  });
-
   test(`a removal that keeps failing stays failed, and stops after ${MAX_REMOVAL_RETRIES} retries`, async () => {
     await render(
       <SiftProvider initialTracks={[trackA, trackB]}>

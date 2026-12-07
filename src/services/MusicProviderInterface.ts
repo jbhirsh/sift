@@ -56,20 +56,20 @@ export interface MusicProviderService {
    * songs, so it collects them in "Sift — Removed" instead, for library and
    * playlist sifts alike (utils/libraryRemovals).
    */
-  removeFromLibrary?(trackIDs: string[]): Promise<void>;
+  removeFromLibrary(trackIDs: string[]): Promise<void>;
 
   /**
    * Remove tracks from a playlist (does not delete from library); resolves
    * to how many entries came out. Apple Music edits only playlists Sift
    * created.
    */
-  removeFromPlaylist?(playlistID: string, trackIDs: string[]): Promise<number>;
+  removeFromPlaylist(playlistID: string, trackIDs: string[]): Promise<number>;
 
   /**
    * Take tracks back out of "Sift — Removed" (a Restore); resolves to how
    * many entries came out, 0 when the playlist isn't there.
    */
-  restoreRemoved?(trackIDs: string[]): Promise<number>;
+  restoreRemoved(trackIDs: string[]): Promise<number>;
 
   /**
    * Of these songs Sift put in "Sift — Removed", the ids of the ones the
@@ -88,16 +88,16 @@ export interface MusicProviderService {
    * provider that collects removals, it's whether the song is there,
    * whatever the source.
    */
-  removalLanded?(source: SiftSource, trackID: string): Promise<boolean>;
+  removalLanded(source: SiftSource, trackID: string): Promise<boolean>;
 
   /** Add tracks back to the user's music library. */
-  addToLibrary?(trackIDs: string[]): Promise<void>;
+  addToLibrary(trackIDs: string[]): Promise<void>;
 
   /**
    * Add tracks to a playlist. When only some land, rejects with an
    * AddShortfallError (utils/musicKit) carrying the counts.
    */
-  addToPlaylist?(playlistID: string, trackIDs: string[]): Promise<void>;
+  addToPlaylist(playlistID: string, trackIDs: string[]): Promise<void>;
 
   /** List the user's playlists. Optional — not all providers support it yet. */
   loadPlaylists?(): Promise<Playlist[]>;
