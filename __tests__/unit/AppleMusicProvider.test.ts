@@ -328,6 +328,13 @@ describe('AppleMusicProvider', () => {
       expect(mockNative.cachedKinds(['video', 'lib'])).toEqual(['track', 'song']);
     });
 
+    test('a library sift loads no playlist', async () => {
+      fake.library.set('lib', rawSong('lib'));
+      await expect(provider.warmSongCache(['lib'])).resolves.toBe(1);
+      expect(mockNative.loadPlaylistItems).not.toHaveBeenCalled();
+      expect(Sentry.addBreadcrumb).not.toHaveBeenCalled();
+    });
+
     test('a playlist that is gone is breadcrumbed, and the lookups still run', async () => {
       fake.library.set('lib', rawSong('lib'));
       await expect(provider.warmSongCache(['lib'], 'gone')).resolves.toBe(1);
@@ -406,6 +413,22 @@ describe('AppleMusicProvider', () => {
         new Map([['zzz', { id: 'zzz', title: 'Peaches', artist: 'Justin Bieber', duration: 198 }]]),
       );
       expect(mockNative.aliasCachedItem).not.toHaveBeenCalled();
+    });
+
+    test('ids the catalog answered under their own id stay out of the pairing', async () => {
+      fake.catalogAliases.set('req', 'canon');
+      fake.catalog.set(
+        'canon',
+        rawSong('canon', { name: 'Peaches', artist: 'Justin Bieber', duration: 198 }),
+      );
+      fake.catalog.set('direct', rawSong('direct'));
+      await resolve(
+        ['direct', 'req'],
+        new Map([['req', { id: 'req', title: 'Peaches', artist: 'Justin Bieber', duration: 198 }]]),
+      );
+      expect(mockNative.lookupCatalogSongs).toHaveBeenCalledWith(['direct', 'req']);
+      expect(mockNative.aliasCachedItem).toHaveBeenCalledTimes(1);
+      expect(mockNative.aliasCachedItem).toHaveBeenCalledWith('canon', 'req');
     });
 
     test('two unanswered ids in one batch pair nothing, even with metadata', async () => {
@@ -699,6 +722,16 @@ describe('AppleMusicProvider', () => {
       expect(mockNative.createEmptyPlaylist).not.toHaveBeenCalled();
       expect(fake.playlists.get('theirs')?.items).toEqual(['x']);
       expect(fake.playlists.get('ours')?.items).toEqual(['a']);
+    });
+
+    test('stops at the first "Sift — Removed" that takes the songs', async () => {
+      fake.playlists.set('first', { name: 'Sift — Removed', items: [] });
+      fake.playlists.set('second', { name: 'Sift — Removed', items: [] });
+      fake.library.set('a', rawSong('a'));
+      await provider.removeFromLibrary(['a']);
+      expect(mockNative.addEachToPlaylist).toHaveBeenCalledTimes(1);
+      expect(mockNative.addEachToPlaylist).toHaveBeenCalledWith('first', ['a']);
+      expect(fake.playlists.get('second')?.items).toEqual([]);
     });
 
     test('makes its own when the only "Sift — Removed" is the user\'s, then uses it', async () => {
