@@ -75,7 +75,7 @@ describe('compact session format (#150)', () => {
         const stored = JSON.parse(JSON.stringify({ version: 'v1', tracks: session.tracks }));
         expect(isCompactSession(compact)).toBe(true);
         expect(isStoredTracks(stored)).toBe(true);
-        expect(fromCompact(compact, stored)).toEqual(session);
+        expect(fromCompact(compact, stored)).toStrictEqual(session);
       }),
     );
   });
@@ -114,5 +114,32 @@ describe('compact session format (#150)', () => {
     expect(JSON.stringify(compact)).not.toContain('Track 1');
     expect(isCompactSession({ ...compact, tracksSlot: 'c' })).toBe(false);
     expect(isCompactSession({ ...compact, v: 1 })).toBe(false);
+  });
+
+  test('optional fields a record left out stay out of the session, not set to undefined', () => {
+    const tracks = [track(1)];
+    const compact = toCompact(
+      {
+        tracks,
+        cursor: 0,
+        kept: [],
+        removed: [],
+        skipped: [],
+        sortOrder: 'oldest',
+        savedAt: 'now',
+      },
+      { slot: 'a', version: 'v' },
+    );
+    const session = fromCompact(compact, { version: 'v', tracks });
+    expect(session).not.toBeNull();
+    expect(Object.keys(session ?? {}).sort()).toEqual([
+      'cursor',
+      'kept',
+      'removed',
+      'savedAt',
+      'skipped',
+      'sortOrder',
+      'tracks',
+    ]);
   });
 });
