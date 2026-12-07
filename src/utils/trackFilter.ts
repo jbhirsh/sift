@@ -18,10 +18,6 @@ export function addedAgeLabel(years: number | null): string {
   return years === 1 ? 'Over a year ago' : `Over ${years} years ago`;
 }
 
-export function isFiltering(filter: TrackFilter): boolean {
-  return filter.maxPlays != null || filter.addedYearsAgo != null;
-}
-
 /**
  * Whether a song passes the filter at `now`. A song whose date added isn't
  * known (a playlist entry that isn't a library song) can't be shown to be
