@@ -176,12 +176,92 @@ describe('ReviewedLedgerStore', () => {
       await expect(loadReviewedIds('k')).resolves.toEqual(new Set(['a']));
     });
 
+    test('taking back one of several keeps waiting to be written leaves the others waiting', async () => {
+      let release: (() => void) | undefined;
+      setItem.mockImplementationOnce(async (key: string, value: string) => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return AsyncStorage.setItem(key, value);
+      });
+      const first = markReviewed('k', 'a');
+      await new Promise<void>((resolve) => {
+        setImmediate(() => resolve());
+      });
+      const waiting = [markReviewed('k', 'b'), markReviewed('k', 'c'), unmarkReviewed('k', 'b')];
+      await expect(loadReviewedIds('k')).resolves.toEqual(new Set(['a', 'c']));
+      release?.();
+      await Promise.all([first, ...waiting]);
+      await expect(storedReviewedIds('k')).resolves.toEqual(new Set(['a', 'c']));
+    });
+
+    test('taken back and kept again before it is written: the ledger is written as it was, plus the keep', async () => {
+      await AsyncStorage.setItem(KEY, '{"k":["a"],"other":["x"]}');
+      let release: (() => void) | undefined;
+      setItem.mockImplementationOnce(async (key: string, value: string) => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return AsyncStorage.setItem(key, value);
+      });
+      const first = markReviewed('other', 'y');
+      await new Promise<void>((resolve) => {
+        setImmediate(() => resolve());
+      });
+      const waiting = [unmarkReviewed('k', 'b'), markReviewed('k', 'b')];
+      release?.();
+      await Promise.all([first, ...waiting]);
+      // Nothing is left to take out of k, so its entry keeps its place.
+      await expect(AsyncStorage.getItem(KEY)).resolves.toBe('{"k":["a","b"],"other":["x","y"]}');
+    });
+
+    test('a keep taken back while the removal is being written stays out of a load', async () => {
+      await markReviewed('k', 'a');
+      await markReviewed('k', 'b');
+      let release: (() => void) | undefined;
+      setItem.mockImplementationOnce(async (key: string, value: string) => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return AsyncStorage.setItem(key, value);
+      });
+      const out = unmarkReviewed('k', 'a');
+      await new Promise<void>((resolve) => {
+        setImmediate(() => resolve());
+      });
+      // Still on disk, but its removal is being written.
+      await expect(storedReviewedIds('k')).resolves.toEqual(new Set(['a', 'b']));
+      await expect(loadReviewedIds('k')).resolves.toEqual(new Set(['b']));
+      release?.();
+      await out;
+    });
+
     test('taking back the last kept song of a source drops its entry', async () => {
       await markReviewed('k', 'a');
       await markReviewed('other', 'x');
       await unmarkReviewed('k', 'a');
       expect(JSON.parse(setItem.mock.calls.at(-1)?.[1] ?? '{}')).toEqual({ other: ['x'] });
     });
+  });
+
+  test('the ledger is stored under sift_reviewed_ledger', async () => {
+    // Loaded inside the test, so the key is read while this test runs.
+    let store: typeof import('../../src/services/ReviewedLedgerStore') | undefined;
+    let storage: typeof AsyncStorage | undefined;
+    jest.isolateModules(() => {
+      store = require('../../src/services/ReviewedLedgerStore');
+      storage = require('@react-native-async-storage/async-storage').default;
+    });
+    await storage?.setItem(KEY, '{"iso":["a"]}');
+    await expect(store?.storedReviewedIds('iso')).resolves.toEqual(new Set(['a']));
+    await expect(store?.loadReviewedIds('iso')).resolves.toEqual(new Set(['a']));
+    await store?.markReviewed('iso', 'b');
+    await expect(storage?.getItem(KEY)).resolves.toBe(JSON.stringify({ iso: ['a', 'b'] }));
+  });
+
+  test('a source the stored ledger has no entry for has no stored ids', async () => {
+    await AsyncStorage.setItem(KEY, '{"k":["a"]}');
+    await expect(storedReviewedIds('none')).resolves.toStrictEqual(new Set());
   });
 
   test("remembers this launch's taken-back keeps per source until kept again", async () => {
