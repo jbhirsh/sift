@@ -23,7 +23,8 @@ const track = (id: string, duration = 200): Track => ({
 const [t1, t2, t3] = [track('t1'), track('t2'), track('t3')];
 
 const mockSift = {
-  state: { startAtChorus: true, provider: 'apple-music' as const, songCacheGeneration: 0 },
+  // A string: MusicProvider has one value today, and another must turn it off.
+  state: { startAtChorus: true, provider: 'apple-music' as string, songCacheGeneration: 0 },
   currentTrack: t1 as Track | undefined,
   nextTrack: t2 as Track | undefined,
   nextNextTrack: t3 as Track | undefined,
@@ -74,7 +75,11 @@ describe('useChorusStart', () => {
   it.each([
     [
       'the setting is off',
-      { startAtChorus: false, provider: 'apple-music' as const, songCacheGeneration: 0 },
+      { startAtChorus: false, provider: 'apple-music', songCacheGeneration: 0 },
+    ],
+    [
+      'the provider is not Apple Music',
+      { startAtChorus: true, provider: 'another', songCacheGeneration: 0 },
     ],
   ])('is disabled, prefetches nothing and starts at 0 when %s', async (_, state) => {
     mockSift.state = state;
