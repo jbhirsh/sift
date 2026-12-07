@@ -250,6 +250,29 @@ describe('saved sessions from every build (#61)', () => {
     expect((await resumeFrom(v4)).pending).toBeNull();
   });
 
+  test('every shape resumes loaded, paused and at the start of the song', async () => {
+    for (const fixture of [v1, v2, v3, v4]) {
+      const state = await resumeFrom(fixture);
+      expect({
+        loadProgress: state.loadProgress,
+        loadMessage: state.loadMessage,
+        loadError: state.loadError,
+        playbackPosition: state.playbackPosition,
+        isPlaying: state.isPlaying,
+        skipFiltering: state.skipFiltering,
+        connectionStatus: state.connectionStatus,
+      }).toStrictEqual({
+        loadProgress: 1,
+        loadMessage: '',
+        loadError: null,
+        playbackPosition: 0,
+        isPlaying: false,
+        skipFiltering: false,
+        connectionStatus: 'connected',
+      });
+    }
+  });
+
   test('a finished session resumes to Done', async () => {
     const state = await resumeFrom({ ...v4, cursor: 4, kept: [...v4.kept, v4.tracks[3]] });
     expect(state.phase).toBe('done');

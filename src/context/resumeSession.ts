@@ -26,6 +26,9 @@ export function resumeState(
   'startAtChorus' | 'playbackFailedId' | 'songCacheWarming' | 'songCacheGeneration' | 'filter'
 > {
   const source = saved.source ?? { type: 'library' as const };
+  // Legacy sessions predate these fields: default to empty rather than
+  // dropping the persisted repair signal on the floor.
+  const removalErrors = saved.removalErrors ?? [];
   return {
     tracks: saved.tracks,
     cursor: saved.cursor,
@@ -43,11 +46,9 @@ export function resumeState(
     loadError: null,
     playbackPosition: 0,
     isPlaying: false,
-    // Legacy sessions predate these fields: default to empty rather than
-    // dropping the persisted repair signal on the floor.
-    removalErrors: saved.removalErrors ?? [],
+    removalErrors,
     failedRemovalIds:
-      saved.failedRemovalIds ?? legacyFailedRemovalIds(saved.removed, saved.removalErrors ?? []),
+      saved.failedRemovalIds ?? legacyFailedRemovalIds(saved.removed, removalErrors),
     connectionStatus,
     skipFiltering: false,
     // Sent on resume by the screen that resumes (#152). A held playlist
