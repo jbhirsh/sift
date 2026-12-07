@@ -2,7 +2,6 @@ import { NO_FILTER, Track } from '../../src/types';
 import {
   ADDED_AGES,
   addedAgeLabel,
-  isFiltering,
   matchesFilter,
   PLAY_LIMITS,
   playLimitLabel,
@@ -38,24 +37,20 @@ describe('trackFilter', () => {
   });
 
   test('no filter takes everything, even a song with no date', () => {
-    expect(isFiltering(NO_FILTER)).toBe(false);
     expect(matchesFilter(song(999, ''), NO_FILTER, now)).toBe(true);
   });
 
   test('a play limit takes songs played at most that often', () => {
     const filter = { maxPlays: 5, addedYearsAgo: null };
-    expect(isFiltering(filter)).toBe(true);
     expect(matchesFilter(song(5, ''), filter, now)).toBe(true);
     expect(matchesFilter(song(6, ''), filter, now)).toBe(false);
     const never = { maxPlays: 0, addedYearsAgo: null };
-    expect(isFiltering(never)).toBe(true);
     expect(matchesFilter(song(0, ''), never, now)).toBe(true);
     expect(matchesFilter(song(1, ''), never, now)).toBe(false);
   });
 
   test('an age limit takes songs added at least that many years ago', () => {
     const filter = { maxPlays: null, addedYearsAgo: 3 };
-    expect(isFiltering(filter)).toBe(true);
     expect(matchesFilter(song(0, '2023-06-15T12:00:00.000Z'), filter, now)).toBe(true);
     expect(matchesFilter(song(0, '2023-06-15T12:00:00.001Z'), filter, now)).toBe(false);
     expect(matchesFilter(song(0, '2010-01-01T00:00:00.000Z'), filter, now)).toBe(true);

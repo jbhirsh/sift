@@ -24,7 +24,7 @@ import {
   loadFailureMessage,
   siftedPlaylistName,
 } from '../utils/sessionCopy';
-import { isFiltering, matchesFilter } from '../utils/trackFilter';
+import { matchesFilter } from '../utils/trackFilter';
 import { withoutIds } from '../utils/withoutIds';
 import { loadReviewedIds, markReviewed, unmarkReviewed } from '../services/ReviewedLedgerStore';
 import { importSiftedKeeps } from '../services/SiftedImport';
@@ -136,6 +136,11 @@ export function resetRemovalRetries(): void {
   restoresInFlight.clear();
 }
 
+/** Whether a restore of this song is running (from Done or the decisions list). */
+function restoreUnderWay(trackId: string): boolean {
+  return restoresInFlight.has(trackId);
+}
+
 /**
  * The music provider's operations, wired to SiftContext. The provider itself
  * and the playback poller are shared, owned by MusicProviderHost (#144).
@@ -148,19 +153,15 @@ export function useMusicProvider() {
   const loadingInProgressRef = useRef<number | null>(null);
   // What a removal retry needs, read when it runs rather than when it was
   // scheduled. The source is the one the removed songs came from.
-  const removalStateRef = useRef({
+  const removalState = {
     failedRemovalIds: state.failedRemovalIds,
     removed: state.removed,
     source: state.activeSource ?? state.source,
     provider: state.provider,
-  });
+  };
+  const removalStateRef = useRef(removalState);
   useEffect(() => {
-    removalStateRef.current = {
-      failedRemovalIds: state.failedRemovalIds,
-      removed: state.removed,
-      source: state.activeSource ?? state.source,
-      provider: state.provider,
-    };
+    removalStateRef.current = removalState;
   });
 
   // ── Provider methods ──────────────────────────────────
@@ -455,13 +456,11 @@ export function useMusicProvider() {
 
         // Setup's Plays and Added limits, after the rest: the messages below
         // blame these only for what they themselves left out.
-        let filteredByLimits = 0;
-        if (isFiltering(filter)) {
-          const now = new Date();
-          const beforeLimits = tracks.length;
-          tracks = tracks.filter((t) => matchesFilter(t, filter, now));
-          filteredByLimits = beforeLimits - tracks.length;
-        }
+        // (With no limits set, every song matches.)
+        const now = new Date();
+        const beforeLimits = tracks.length;
+        tracks = tracks.filter((t) => matchesFilter(t, filter, now));
+        const limitsLeftOut = tracks.length < beforeLimits;
 
         Sentry.addBreadcrumb({
           category: 'music-provider',
@@ -476,24 +475,23 @@ export function useMusicProvider() {
         // which filter actually emptied it: blaming the sifted filter for
         // tracks that were removed (not kept) would be a false claim.
         if (tracks.length === 0) {
-          const error =
-            filteredByLimits > 0
-              ? `No songs ${source.type === 'playlist' ? 'in this playlist ' : ''}match your Plays and Added choices.`
-              : source.type === 'playlist' &&
-                  unfilteredCount > 0 &&
-                  (shouldFilter || filteredAsRemoved > 0)
-                ? filteredAsRemoved === 0
-                  ? 'You\u2019ve sifted every song in this playlist. Turn on \u201cInclude songs I\u2019ve already sifted\u201d to go through them again.'
-                  : filteredAsReviewed === 0
-                    ? 'All tracks in this playlist were removed in a previous sift.'
-                    : 'All tracks in this playlist have already been sifted or removed.'
-                : source.type === 'playlist'
-                  ? 'This playlist has no tracks to sift.'
-                  : filteredAsReviewed > 0
-                    ? 'You\u2019ve sifted every song in your library. Turn on \u201cInclude songs I\u2019ve already sifted\u201d to go through them again.'
-                    : filteredAsRemoved > 0
-                      ? 'Every song in your library was removed in a previous sift.'
-                      : 'Your library has no tracks to sift.';
+          const error = limitsLeftOut
+            ? `No songs ${source.type === 'playlist' ? 'in this playlist ' : ''}match your Plays and Added choices.`
+            : // Nothing else empties a playlist that had songs: without
+              // shouldFilter only the removal filter runs.
+              source.type === 'playlist' && unfilteredCount > 0
+              ? filteredAsRemoved === 0
+                ? 'You\u2019ve sifted every song in this playlist. Turn on \u201cInclude songs I\u2019ve already sifted\u201d to go through them again.'
+                : filteredAsReviewed === 0
+                  ? 'All tracks in this playlist were removed in a previous sift.'
+                  : 'All tracks in this playlist have already been sifted or removed.'
+              : source.type === 'playlist'
+                ? 'This playlist has no tracks to sift.'
+                : filteredAsReviewed > 0
+                  ? 'You\u2019ve sifted every song in your library. Turn on \u201cInclude songs I\u2019ve already sifted\u201d to go through them again.'
+                  : filteredAsRemoved > 0
+                    ? 'Every song in your library was removed in a previous sift.'
+                    : 'Your library has no tracks to sift.';
           send({ type: 'SET_LOAD_ERROR', error });
           return;
         }
@@ -558,6 +556,8 @@ export function useMusicProvider() {
         failedRemovalIds.includes(track.id) &&
         (removalRetryAttempts.get(track.id) ?? 0) < MAX_REMOVAL_RETRIES,
     );
+    // Nothing due: don't hold the in-flight slot, which would turn away
+    // another screen's retry that has work.
     if (due.length === 0) return;
     // Still removed and still failed, read now: a Restore (or another
     // screen's retry) may have settled it since this retry started.
@@ -693,11 +693,9 @@ export function useMusicProvider() {
           // Asked rather than read from failedRemovalIds: one can fail after
           // taking effect, and a failure that just came in may not be in
           // this screen's state yet.
-          const stillThere =
-            source.type === 'playlist' &&
-            service.removalLanded != null &&
-            !(await service.removalLanded(source, track.id));
           if (source.type === 'playlist') {
+            const stillThere =
+              service.removalLanded != null && !(await service.removalLanded(source, track.id));
             if (!stillThere) await service.addToPlaylist?.(source.playlist.id, [track.id]);
           } else {
             await service.addToLibrary?.([track.id]);
@@ -721,12 +719,6 @@ export function useMusicProvider() {
       }
     },
     [providerRef, dispatch, state.source, state.provider],
-  );
-
-  /** Whether a restore of this song is running (from Done or the decisions list). */
-  const restoreUnderWay = useCallback(
-    (trackId: string): boolean => restoresInFlight.has(trackId),
-    [],
   );
 
   const restoreTrack = useCallback(
@@ -780,7 +772,9 @@ export function useMusicProvider() {
           return { playlistName, sourceName, kept: 0, added: 0, notAdded: 0, leftOut: 0 };
         // Only songs still in the playlist: the ledger's ids came from its
         // loads, and a song taken out of it since can't be matched by song.
-        const sourceTracks = await service.loadPlaylistTracks?.(source.playlist.id);
+        const loadPlaylistTracks = service.loadPlaylistTracks?.bind(service);
+        if (!loadPlaylistTracks) throw new Error('This provider does not support playlist loading');
+        const sourceTracks = await loadPlaylistTracks(source.playlist.id);
         if (!sourceTracks) throw new Error('This provider does not support playlist loading');
         const inSource = new Map(sourceTracks.map((t) => [t.id, t]));
         const kept = remembered.flatMap((id) => inSource.get(id) ?? []);
@@ -792,23 +786,23 @@ export function useMusicProvider() {
 
         const listed = service.findPlaylists
           ? await service.findPlaylists(playlistName)
-          : ((await service.loadPlaylists?.()) ?? [])
-              .filter((p) => p.name === playlistName)
-              .map((p) => p.id);
+          : ((await service.loadPlaylists?.())
+              ?.filter((p) => p.name === playlistName)
+              .map((p) => p.id) ?? []);
         const mine = createdKeptPlaylists.get(playlistName);
         let playlistId =
           mine != null && (listed.includes(mine) || !service.findPlaylists) ? mine : listed[0];
-        let entries: Track[] = [];
+        let missing: string[];
         if (playlistId == null) {
           playlistId = await service.createPlaylist(playlistName);
           createdKeptPlaylists.set(playlistName, playlistId);
+          missing = kept.map((t) => t.id);
         } else {
-          entries = (await service.loadPlaylistTracks?.(playlistId)) ?? [];
+          // Apple Music files a song under a new id when it lands in a
+          // playlist: compare by song (name, artist, duration).
+          const present = new TrackIndex(await loadPlaylistTracks(playlistId));
+          missing = kept.filter((t) => !present.has(t)).map((t) => t.id);
         }
-        // Apple Music files a song under a new id when it lands in a
-        // playlist: compare by song (name, artist, duration).
-        const present = new TrackIndex(entries);
-        const missing = kept.filter((t) => !present.has(t)).map((t) => t.id);
         // Every batch is tried, so a batch that fails doesn't keep the ones
         // after it out. Songs with nothing to add (unresolved) are counted:
         // retrying won't find them. Songs the add refused (failed) make the
@@ -905,10 +899,10 @@ export function useMusicProvider() {
         // Observability: the native warm-up tolerates per-id failures, so a
         // shortfall here is otherwise invisible — those tracks degrade to no
         // playback/artwork until re-resolved. Breadcrumb only; not an error.
-        if (resolved != null && resolved < trackIDs.length) {
+        if ((resolved ?? trackIDs.length) < trackIDs.length) {
           Sentry.addBreadcrumb({
             category: 'music-provider',
-            message: `warmCache: ${trackIDs.length - resolved} of ${trackIDs.length} ids unresolved`,
+            message: `warmCache: ${trackIDs.length - (resolved ?? 0)} of ${trackIDs.length} ids unresolved`,
             level: 'warning',
           });
         }
