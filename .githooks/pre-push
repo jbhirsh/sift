@@ -4,6 +4,9 @@
 # (jest.config.js). sift has no lightweight JS bundle build to add here — the
 # only build is the native iOS build, which runs in its own macOS CI job.
 #
+# Type coverage (`npm run typecov`, 100%, a CI gate) runs beside the tests, not
+# after them: it only reads the tsconfig project, so it overlaps them rather than adding to them.
+#
 # No-op in CI (see pre-commit), and for a push of only the `screenshots`
 # branch: PR pictures (scripts/pr-gifs.ts), no code to test.
 [ -n "$CI" ] && exit 0
@@ -18,4 +21,21 @@ while read -r _local_ref _local_sha remote_ref _remote_sha; do
 done
 [ "$pictures_only" = yes ] && exit 0
 
-exec "$(git rev-parse --show-toplevel)/scripts/check_coverage.sh"
+set -e
+typecov_log=$(mktemp)
+typecov_pid=
+trap 'rm -f "$typecov_log"; [ -n "$typecov_pid" ] && kill "$typecov_pid" 2>/dev/null || true' EXIT
+echo "▶ pre-push: type coverage (in parallel)"
+npm run -s typecov >"$typecov_log" 2>&1 &
+typecov_pid=$!
+
+"$(git rev-parse --show-toplevel)/scripts/check_coverage.sh"
+
+if ! wait "$typecov_pid"; then
+  typecov_pid=
+  cat "$typecov_log"
+  echo "✖ pre-push: type coverage failed: an expression is typed any (npm run typecov lists each one)"
+  exit 1
+fi
+typecov_pid=
+echo "✔ pre-push: type coverage"
