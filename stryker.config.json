@@ -40,9 +40,9 @@
     "fileName": "reports/mutation/mutation.html"
   },
   "thresholds": {
-    "high": 80,
-    "low": 65,
-    "break": 80
+    "high": 99,
+    "low": 97,
+    "break": 97
   },
   "tempDirName": ".stryker-tmp"
 }
