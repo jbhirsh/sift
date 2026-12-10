@@ -16,6 +16,12 @@
 # Monday 06:00 UTC, the shared sweep slot (code-security.yml; mutation-sweep.yml
 # runs monthly, at 06:00 on the 1st), plus manual dispatch. Not a PR
 # gate, so it is free to filter or skip.
+#
+# What knip, jscpd or lychee finds goes to Claude (jbhirsh/ci#291): one job
+# per check calls jbhirsh/ci's scheduled-autofix.yml, whose draft PR is
+# proved in a job Claude never ran in (the check again, with no new finding,
+# then the tests), or whose findings become a comment on that check's
+# issue. A fix never touches the workflows, the packages or the knip config.
 name: Weekly audit
 
 on:
@@ -36,3 +42,94 @@ jobs:
     permissions:
       contents: read
       issues: write
+
+  autofix-knip:
+    needs: audit
+    if: ${{ !cancelled() && needs.audit.outputs.knip-findings != '' && needs.audit.outputs.knip-findings != '0' }}
+    uses: jbhirsh/ci/.github/workflows/scheduled-autofix.yml@main
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      id-token: write
+    secrets:
+      bot_pr_token: ${{ secrets.BOT_PR_TOKEN }}
+    with:
+      name: audit-knip
+      label: autofix-audit-knip
+      task_from: ci
+      task: audit/autofix.md
+      report_artifact: audit-knip
+      report_file: audit-report.md
+      allowed: "**"
+      refused: |
+        .github/**
+        package.json
+        package-lock.json
+        knip.jsonc
+      recheck: node "$CI_DIR/audit/run.ts" recheck knip && npm test
+      recheck_data: ${{ needs.audit.outputs.knip-keys }}
+      recheck_minutes: 20
+      issue: ${{ needs.audit.outputs.knip-issue }}
+      issue_label: weekly-audit
+
+  autofix-jscpd:
+    needs: audit
+    if: ${{ !cancelled() && needs.audit.outputs.jscpd-findings != '' && needs.audit.outputs.jscpd-findings != '0' }}
+    uses: jbhirsh/ci/.github/workflows/scheduled-autofix.yml@main
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      id-token: write
+    secrets:
+      bot_pr_token: ${{ secrets.BOT_PR_TOKEN }}
+    with:
+      name: audit-jscpd
+      label: autofix-audit-jscpd
+      task_from: ci
+      task: audit/autofix.md
+      report_artifact: audit-jscpd
+      report_file: audit-report.md
+      allowed: "**"
+      refused: |
+        .github/**
+        package.json
+        package-lock.json
+        knip.jsonc
+      recheck: node "$CI_DIR/audit/run.ts" recheck jscpd && npm test
+      recheck_data: ${{ needs.audit.outputs.jscpd-keys }}
+      recheck_minutes: 20
+      issue: ${{ needs.audit.outputs.jscpd-issue }}
+      issue_label: weekly-audit
+
+  autofix-lychee:
+    needs: audit
+    if: ${{ !cancelled() && needs.audit.outputs.lychee-findings != '' && needs.audit.outputs.lychee-findings != '0' }}
+    uses: jbhirsh/ci/.github/workflows/scheduled-autofix.yml@main
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      id-token: write
+    secrets:
+      bot_pr_token: ${{ secrets.BOT_PR_TOKEN }}
+    with:
+      name: audit-lychee
+      label: autofix-audit-lychee
+      task_from: ci
+      task: audit/autofix.md
+      report_artifact: audit-lychee
+      report_file: audit-report.md
+      allowed: "**"
+      refused: |
+        .github/**
+        package.json
+        package-lock.json
+        knip.jsonc
+      recheck: node "$CI_DIR/audit/run.ts" recheck lychee && npm test
+      recheck_data: ${{ needs.audit.outputs.lychee-keys }}
+      recheck_setup: lychee
+      recheck_minutes: 20
+      issue: ${{ needs.audit.outputs.lychee-issue }}
+      issue_label: weekly-audit
