@@ -8,6 +8,12 @@ name: Mutation sweep
 # mutation.yml, so pull requests don't list it as a skipped check. The
 # pull-request runs, which mutate only the lines a PR changed, are
 # mutation.yml.
+#
+# A failed sweep goes to Claude (jbhirsh/ci#289): `autofix: true` makes the
+# sweep write a report instead of its issue, and the `autofix` job hands it
+# to jbhirsh/ci's scheduled-autofix.yml, whose draft PR is proved by
+# mutation/recheck.ts in a job Claude never ran in. `retry: true` first runs
+# again, once, shards that lost their runners (mutation-sweep-retry.yml).
 on:
   schedule:
     # 06:00 UTC on the 1st. Not "the first Monday": GitHub's cron ORs the
@@ -29,8 +35,44 @@ permissions:
 jobs:
   sweep:
     name: Mutation sweep
-    # issues: write lets the sweep's last job open an issue when the sweep fails
+    # issues: write lets the sweep's last job open an issue when its report
+    # for Claude can't be written
     permissions:
       contents: read
       issues: write
     uses: jbhirsh/ci/.github/workflows/mutation-sweep.yml@main
+    with:
+      autofix: true
+      retry: true
+
+  autofix:
+    needs: sweep
+    if: ${{ !cancelled() && needs.sweep.outputs.failed == 'true' }}
+    uses: jbhirsh/ci/.github/workflows/scheduled-autofix.yml@main
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      id-token: write
+    secrets:
+      bot_pr_token: ${{ secrets.BOT_PR_TOKEN }}
+    with:
+      name: mutation-sweep
+      label: mutation-sweep
+      title: Mutation sweep failed
+      task_from: ci
+      task: mutation/autofix.md
+      report_artifact: ${{ needs.sweep.outputs.report }}
+      report_file: sweep-report.md
+      allowed: ${{ needs.sweep.outputs.allowed }}
+      refused: |
+        .github/**
+        package.json
+        package-lock.json
+      refused_lines: ${{ needs.sweep.outputs.refused-lines }}
+      recheck: node "$CI_DIR/mutation/recheck.ts"
+      recheck_data: ${{ needs.sweep.outputs.recheck-data }}
+      recheck_setup: mutation
+      # At least as long as one shard (`mutation.sweep.timeoutMinutes`,
+      # .github/ci.json): a recheck may run several failed shards' files.
+      recheck_minutes: 180
