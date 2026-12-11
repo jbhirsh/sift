@@ -1,0 +1,12 @@
+{
+  "id": 46977204096,
+  "number": 808,
+  "workflow": "CI",
+  "branch": "claude/project-thread-iwtkms",
+  "sha": "fc3a64abe3b671de432cd77dd5a1e59c3bbdf38f",
+  "created": "2026-12-02T21:42:23Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/46977204096",
+  "jobs": [
+    "e2e-tests-maestro"
+  ]
+}

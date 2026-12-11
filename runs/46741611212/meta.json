@@ -1,0 +1,14 @@
+{
+  "id": 46741611212,
+  "number": 799,
+  "workflow": "CI",
+  "branch": "claude/audit-fix",
+  "sha": "e71f1920ea92e6f0fc6495628478ac8d61224056",
+  "created": "2026-12-01T20:47:20Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/46741611212",
+  "jobs": [
+    "accessibility-audit",
+    "e2e-tests-maestro",
+    "screenshots-and-gifs"
+  ]
+}
