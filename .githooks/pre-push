@@ -11,6 +11,16 @@
 # branch: PR pictures (scripts/pr-gifs.ts), no code to test.
 [ -n "$CI" ] && exit 0
 
+# A push of only claude/local-run-* branches (the owner's live review on her Mac: no PR, no CI)
+# skips the slow checks below: pre-commit already ran lint and the type check, and any other
+# branch keeps the full run, so nothing reaches a PR without it. Same lines in all three apps.
+refs=$(cat)
+slow=
+for ref in $(printf '%s\n' "$refs" | awk '{print $3}'); do
+  case "$ref" in refs/heads/claude/local-run-?*) ;; *) slow=yes ;; esac
+done
+[ -n "$slow" ] || exit 0
+
 pictures_only=
 while read -r _local_ref _local_sha remote_ref _remote_sha; do
   if [ "$remote_ref" = "refs/heads/screenshots" ]; then
@@ -18,7 +28,9 @@ while read -r _local_ref _local_sha remote_ref _remote_sha; do
   else
     pictures_only=no
   fi
-done
+done <<EOF
+$refs
+EOF
 [ "$pictures_only" = yes ] && exit 0
 
 set -e
