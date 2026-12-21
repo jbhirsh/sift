@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { siftReducer, SiftState } from '../../src/context/SiftContext';
 import type { Track } from '../../src/types';
 
@@ -103,8 +103,8 @@ function checkInvariants(state: SiftState) {
 }
 
 describe('siftReducer properties (#61)', () => {
-  test('invariants hold after every step of any action sequence', () => {
-    fc.assert(
+  test('invariants hold after every step of any action sequence', async () => {
+    await fc.assert(
       fc.property(trackList, fc.array(action, { maxLength: 40 }), (tracks, actions) => {
         let state = start(tracks);
         checkInvariants(state);
@@ -117,8 +117,8 @@ describe('siftReducer properties (#61)', () => {
     );
   });
 
-  test('re-sorting never moves a decided card', () => {
-    fc.assert(
+  test('re-sorting never moves a decided card', async () => {
+    await fc.assert(
       fc.property(
         trackList,
         fc.nat(),
@@ -137,8 +137,8 @@ describe('siftReducer properties (#61)', () => {
     );
   });
 
-  test('Finish then Continue sifting comes back to the same card', () => {
-    fc.assert(
+  test('Finish then Continue sifting comes back to the same card', async () => {
+    await fc.assert(
       fc.property(trackList, fc.nat(), (tracks, n) => {
         let state = start(tracks);
         const decisions = n % tracks.length;
