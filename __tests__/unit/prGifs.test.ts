@@ -131,9 +131,7 @@ test('CI_TOOLING_DIR runs that clone as it is, with no git at all', () => {
 test('stops when the folder holds no GIF tool', () => {
   mkdirSync(`${dir}/empty`, { recursive: true });
   const result = run(['42'], { CI_TOOLING_DIR: `${dir}/empty` });
-  expect(result.said).toEqual([
-    `gif: ${dir}/empty/gif/cli.mjs isn't there: is ${dir}/empty a clone of jbhirsh/ci?`,
-  ]);
+  expect(result.said).toEqual([`gif: ${dir}/empty/gif/cli.mjs isn't there: is ${dir}/empty a clone of jbhirsh/ci?`]);
   expect(result.status).toBe(1);
 });
 
@@ -192,9 +190,7 @@ describe('main', () => {
       return true;
     });
     main(['42'], fakeEnv({ CI_TOOLING_DIR: `${dir}/none` }));
-    expect(said).toEqual([
-      `gif: ${dir}/none/gif/cli.mjs isn't there: is ${dir}/none a clone of jbhirsh/ci?\n`,
-    ]);
+    expect(said).toEqual([`gif: ${dir}/none/gif/cli.mjs isn't there: is ${dir}/none a clone of jbhirsh/ci?\n`]);
     expect(process.exitCode).toBe(1);
   });
 });

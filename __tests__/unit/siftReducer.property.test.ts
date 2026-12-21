@@ -32,9 +32,7 @@ const action = fc.oneof(
     .constantFrom('least-played', 'most-played', 'oldest', 'newest')
     .map((sortOrder) => ({ type: 'SET_SORT_ORDER' as const, sortOrder })),
   trackList.map((tracks) => ({ type: 'LOAD_TRACKS' as const, tracks })),
-  fc
-    .integer({ min: 0, max: 40 })
-    .map((i) => ({ type: 'RESTORE_TRACK' as const, trackId: `t${i}` })),
+  fc.integer({ min: 0, max: 40 }).map((i) => ({ type: 'RESTORE_TRACK' as const, trackId: `t${i}` })),
   fc.integer({ min: 0, max: 40 }).map((i) => ({
     type: 'ADD_REMOVAL_ERROR' as const,
     error: `Track ${i}`,
@@ -119,21 +117,15 @@ describe('siftReducer properties (#61)', () => {
 
   test('re-sorting never moves a decided card', async () => {
     await fc.assert(
-      fc.property(
-        trackList,
-        fc.nat(),
-        fc.constantFrom('most-played', 'oldest', 'newest'),
-        (tracks, n, sortOrder) => {
-          let state = start(tracks);
-          const decisions = n % (tracks.length + 1);
-          for (let i = 0; i < decisions; i++)
-            state = siftReducer(state, { type: 'DECIDE', decision: 'skip' });
-          const before = ids(state.tracks.slice(0, state.cursor));
-          state = siftReducer(state, { type: 'SET_SORT_ORDER', sortOrder });
-          expect(ids(state.tracks.slice(0, state.cursor))).toEqual(before);
-          expect(new Set(ids(state.tracks))).toEqual(new Set(ids(tracks)));
-        },
-      ),
+      fc.property(trackList, fc.nat(), fc.constantFrom('most-played', 'oldest', 'newest'), (tracks, n, sortOrder) => {
+        let state = start(tracks);
+        const decisions = n % (tracks.length + 1);
+        for (let i = 0; i < decisions; i++) state = siftReducer(state, { type: 'DECIDE', decision: 'skip' });
+        const before = ids(state.tracks.slice(0, state.cursor));
+        state = siftReducer(state, { type: 'SET_SORT_ORDER', sortOrder });
+        expect(ids(state.tracks.slice(0, state.cursor))).toEqual(before);
+        expect(new Set(ids(state.tracks))).toEqual(new Set(ids(tracks)));
+      }),
     );
   });
 
@@ -142,8 +134,7 @@ describe('siftReducer properties (#61)', () => {
       fc.property(trackList, fc.nat(), (tracks, n) => {
         let state = start(tracks);
         const decisions = n % tracks.length;
-        for (let i = 0; i < decisions; i++)
-          state = siftReducer(state, { type: 'DECIDE', decision: 'keep' });
+        for (let i = 0; i < decisions; i++) state = siftReducer(state, { type: 'DECIDE', decision: 'keep' });
         const cursor = state.cursor;
         state = siftReducer(siftReducer(state, { type: 'FINISH' }), { type: 'CONTINUE_SIFTING' });
         expect(state.phase).toBe('sifting');

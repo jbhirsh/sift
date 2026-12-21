@@ -18,12 +18,7 @@ interface BottomSheetProps {
  * A sheet that slides up over a dimmed screen, in the column the screens
  * use: the decisions list, the playlist picker and the resume prompt.
  */
-export default function BottomSheet({
-  testID,
-  maxHeight,
-  onRequestClose,
-  children,
-}: BottomSheetProps) {
+export default function BottomSheet({ testID, maxHeight, onRequestClose, children }: BottomSheetProps) {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onRequestClose}>
       {/* testID lives on the inner View, not the Modal: RN never exposes a
@@ -55,12 +50,7 @@ export function SheetHeader({ title, actionLabel, onAction, actionTestID }: Shee
   return (
     <View style={styles.header}>
       <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-      <TouchableOpacity
-        onPress={onAction}
-        activeOpacity={0.7}
-        testID={actionTestID}
-        accessibilityRole="button"
-      >
+      <TouchableOpacity onPress={onAction} activeOpacity={0.7} testID={actionTestID} accessibilityRole="button">
         <Text style={[styles.actionText, { color: colors.accent }]}>{actionLabel}</Text>
       </TouchableOpacity>
     </View>

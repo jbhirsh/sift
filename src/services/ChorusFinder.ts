@@ -110,11 +110,7 @@ export class ChorusFinder {
    * The chorus start for a track. Never rejects: the estimate is the floor.
    * `urgent` marks the card on screen, whose lookup jumps the queue.
    */
-  find(
-    track: Track,
-    previewOffset?: PreviewOffsetLookup,
-    { urgent = false } = {},
-  ): Promise<ChorusStart> {
+  find(track: Track, previewOffset?: PreviewOffsetLookup, { urgent = false } = {}): Promise<ChorusStart> {
     if (urgent) this.deps.prioritize(track.id);
     const pending = this.inFlight.get(track.id);
     if (pending) return pending;
@@ -213,12 +209,7 @@ export class ChorusFinder {
       if (cache.size <= MAX_CACHE_ENTRIES) break;
       cache.delete(id);
     }
-    const rows: CacheRow[] = [...cache].map(([id, e]) => [
-      id,
-      e.position,
-      SOURCE_CODES[e.source],
-      e.duration,
-    ]);
+    const rows: CacheRow[] = [...cache].map(([id, e]) => [id, e.position, SOURCE_CODES[e.source], e.duration]);
     this.deps.storage.setItem(CHORUS_CACHE_KEY, JSON.stringify(rows)).catch((err: unknown) => {
       Sentry.addBreadcrumb({
         category: 'chorus',

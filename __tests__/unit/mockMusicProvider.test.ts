@@ -113,19 +113,14 @@ describe('MockMusicProvider', () => {
     expect(first).toMatch(/^mock-created-\d+$/);
     expect(second).toMatch(/^mock-created-\d+$/);
     expect(second).not.toBe(first);
-    await expect(flushAsync(provider.findPlaylists('Test Playlist'))).resolves.toEqual([
-      first,
-      second,
-    ]);
+    await expect(flushAsync(provider.findPlaylists('Test Playlist'))).resolves.toEqual([first, second]);
     // Like the stateless library listing, loadPlaylists never shows them.
     const listed = await flushAsync(provider.loadPlaylists());
     expect(listed.map((p) => p.id)).not.toContain(first);
   });
 
   test('findPlaylists lists the seeded playlists by exact name', async () => {
-    await expect(flushAsync(provider.findPlaylists('Road Trip - Sifted'))).resolves.toEqual([
-      'playlist-4',
-    ]);
+    await expect(flushAsync(provider.findPlaylists('Road Trip - Sifted'))).resolves.toEqual(['playlist-4']);
     await expect(flushAsync(provider.findPlaylists('Road Trip'))).resolves.toEqual(['playlist-3']);
     await expect(flushAsync(provider.findPlaylists('Nope - Sifted'))).resolves.toEqual([]);
   });
@@ -536,9 +531,7 @@ describe('MockMusicProvider: songs deleted in Music (#183, SiftDeletedInMusic)',
     const { MockMusicProvider: Mock } = launchedWith({ SiftDeletedInMusic: 'true' });
     const mock = new Mock();
     await mock.removeFromLibrary(['mock-2']);
-    await expect(mock.deletedFromLibrary([song('mock-1'), song('mock-2')])).resolves.toEqual([
-      'mock-1',
-    ]);
+    await expect(mock.deletedFromLibrary([song('mock-1'), song('mock-2')])).resolves.toEqual(['mock-1']);
   });
 
   test('only the E2E build reads it', async () => {

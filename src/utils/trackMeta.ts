@@ -45,13 +45,7 @@ export function formatTrackMeta(
   const label: string[] = [];
   if (countKnown) {
     text.push(playCount > 0 ? `Played ${playCount}×` : 'Never played');
-    label.push(
-      playCount === 1
-        ? 'Played once'
-        : playCount > 0
-          ? `Played ${playCount} times`
-          : 'Never played',
-    );
+    label.push(playCount === 1 ? 'Played once' : playCount > 0 ? `Played ${playCount} times` : 'Never played');
   }
   if (date) {
     text.push(`Added ${MONTHS[date.getMonth()]} ${date.getFullYear()}`);

@@ -64,15 +64,7 @@ function inMemoryResumableFor(
   );
 }
 
-const SORT_ORDERS: SortOrder[] = [
-  'least-played',
-  'most-played',
-  'oldest',
-  'newest',
-  'artist',
-  'album',
-  'random',
-];
+const SORT_ORDERS: SortOrder[] = ['least-played', 'most-played', 'oldest', 'newest', 'artist', 'album', 'random'];
 
 const SOURCE_TYPES = ['library', 'playlist'] as const;
 const SOURCE_DISPLAY: Record<(typeof SOURCE_TYPES)[number], string> = {
@@ -95,29 +87,19 @@ export default function SetupScreen() {
   const openSortPicker = () => {
     if (Platform.OS !== 'ios') return;
     const options = [...SORT_ORDERS.map((o) => SORT_ORDER_DISPLAY[o]), 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions(
-      { options, cancelButtonIndex: options.length - 1 },
-      (index) => {
-        if (index < SORT_ORDERS.length) {
-          setSortOrder(SORT_ORDERS[index]);
-        }
-      },
-    );
+    ActionSheetIOS.showActionSheetWithOptions({ options, cancelButtonIndex: options.length - 1 }, (index) => {
+      if (index < SORT_ORDERS.length) {
+        setSortOrder(SORT_ORDERS[index]);
+      }
+    });
   };
   // Plays and Added: which songs the sift takes, picked like the sort.
-  const pickFrom = <T,>(
-    choices: readonly T[],
-    label: (choice: T) => string,
-    onPick: (choice: T) => void,
-  ) => {
+  const pickFrom = <T,>(choices: readonly T[], label: (choice: T) => string, onPick: (choice: T) => void) => {
     if (Platform.OS !== 'ios') return;
     const options = [...choices.map(label), 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions(
-      { options, cancelButtonIndex: options.length - 1 },
-      (index) => {
-        if (index < choices.length) onPick(choices[index]);
-      },
-    );
+    ActionSheetIOS.showActionSheetWithOptions({ options, cancelButtonIndex: options.length - 1 }, (index) => {
+      if (index < choices.length) onPick(choices[index]);
+    });
   };
   const openPlaysPicker = () =>
     pickFrom(PLAY_LIMITS, playLimitLabel, (maxPlays) => {
@@ -362,10 +344,7 @@ export default function SetupScreen() {
     }
   };
 
-  const confirmDiscard = (
-    copy: { title: string; message: string; confirm: string },
-    onConfirm: () => void,
-  ) => {
+  const confirmDiscard = (copy: { title: string; message: string; confirm: string }, onConfirm: () => void) => {
     // Present it on a later turn of the event loop, once React has committed
     // the resume modal's dismissal: setShowResumeModal(false) merely
     // schedules it, and presenting a UIAlertController in the same turn can
@@ -395,15 +374,9 @@ export default function SetupScreen() {
       // One tap must never silently erase decisions (#137), whichever source
       // they belong to: the saved sift may be another source's.
       if (risk && sourceMatches(source, risk.source)) {
-        confirmDiscard(
-          discardConfirmation(risk.provider, source, risk.counts, 'start-over'),
-          start,
-        );
+        confirmDiscard(discardConfirmation(risk.provider, source, risk.counts, 'start-over'), start);
       } else if (risk) {
-        confirmDiscard(
-          discardConfirmation(risk.provider, risk.source, risk.counts, 'new-sift'),
-          start,
-        );
+        confirmDiscard(discardConfirmation(risk.provider, risk.source, risk.counts, 'new-sift'), start);
       } else if (source.type === 'playlist') {
         // No decisions to lose, but a playlist's Start Over still says what
         // it does (and doesn't) undo, exactly like DoneScreen's.
@@ -430,12 +403,9 @@ export default function SetupScreen() {
         await replaceSavedSession(includeReviewed);
         return;
       }
-      confirmDiscard(
-        discardConfirmation(risk.provider, risk.source, risk.counts, 'new-sift'),
-        () => {
-          void replaceSavedSession(includeReviewed);
-        },
-      );
+      confirmDiscard(discardConfirmation(risk.provider, risk.source, risk.counts, 'new-sift'), () => {
+        void replaceSavedSession(includeReviewed);
+      });
     });
 
   const openPlaylistPicker = () => {
@@ -465,11 +435,7 @@ export default function SetupScreen() {
       {/* Scrolls only when it must: on a small phone with an error, a
           playlist and the resume buttons showing, the content can outgrow
           the screen. flexGrow keeps it vertically centered otherwise. */}
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={{ flex: 1 }} />
 
         {/* Brand */}
@@ -483,23 +449,13 @@ export default function SetupScreen() {
           >
             sift.
           </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Clean up your music library.
-          </Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Clean up your music library.</Text>
         </View>
 
         {deletedInMusic > 0 ? (
           <View style={styles.deletedNote}>
-            <SymbolView
-              name="checkmark.circle.fill"
-              size={16}
-              tintColor={COLORS.keep}
-              accessibilityElementsHidden
-            />
-            <Text
-              testID="deleted-in-music-note"
-              style={[styles.deletedNoteText, { color: colors.textSecondary }]}
-            >
+            <SymbolView name="checkmark.circle.fill" size={16} tintColor={COLORS.keep} accessibilityElementsHidden />
+            <Text testID="deleted-in-music-note" style={[styles.deletedNoteText, { color: colors.textSecondary }]}>
               {deletedInMusicNote(deletedInMusic)}
             </Text>
           </View>
@@ -537,10 +493,7 @@ export default function SetupScreen() {
                     // for a segment, and the container is the tab bar.
                     accessibilityRole="button"
                     accessibilityState={{ selected: isSelected }}
-                    style={[
-                      styles.segment,
-                      isSelected && [styles.segmentSelected, { borderColor: glass.borderColor }],
-                    ]}
+                    style={[styles.segment, isSelected && [styles.segmentSelected, { borderColor: glass.borderColor }]]}
                     onPress={() => {
                       setupTouchedRef.current = true;
                       if (sourceType === 'library') {
@@ -587,10 +540,7 @@ export default function SetupScreen() {
             </View>
           )}
           {/* What Remove will do, before the first irreversible swipe (#141). */}
-          <Text
-            testID="remove-explanation"
-            style={[styles.footnote, { color: colors.textSecondary }]}
-          >
+          <Text testID="remove-explanation" style={[styles.footnote, { color: colors.textSecondary }]}>
             {removeExplanation(state.provider, state.source)}
           </Text>
           {showIncludeSifted && (
@@ -608,10 +558,7 @@ export default function SetupScreen() {
                   </Text>
                 </SwitchRow>
               </GlassCard>
-              <Text
-                testID="reviewed-note"
-                style={[styles.footnote, { color: colors.textSecondary }]}
-              >
+              <Text testID="reviewed-note" style={[styles.footnote, { color: colors.textSecondary }]}>
                 {reviewedNote(reviewedCount, includeSifted)}
               </Text>
             </>
@@ -624,9 +571,7 @@ export default function SetupScreen() {
             // playlist") and "Sift — Removed" are outputs of sifting, not
             // sources: offering them would let a sift save to
             // "<x> - Sifted - Sifted", or sift songs already removed.
-            playlists={playlists.filter(
-              (p) => !p.name.endsWith(' - Sifted') && p.name !== APPLE_REMOVED_PLAYLIST,
-            )}
+            playlists={playlists.filter((p) => !p.name.endsWith(' - Sifted') && p.name !== APPLE_REMOVED_PLAYLIST)}
             loading={loadingPlaylists}
             onSelect={(playlist) => {
               const source: SiftSource = { type: 'playlist', playlist };
@@ -752,9 +697,7 @@ export default function SetupScreen() {
                           }
                     }
                   >
-                    <Text style={[styles.finishLinkText, { color: colors.accent }]}>
-                      Finish and see summary
-                    </Text>
+                    <Text style={[styles.finishLinkText, { color: colors.accent }]}>Finish and see summary</Text>
                   </TouchableOpacity>
                   {/* Destructive: kept clear of Resume Sifting (#137). */}
                   <View style={styles.startOverGap} />

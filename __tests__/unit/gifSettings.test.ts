@@ -5,9 +5,7 @@ import { COLORS } from '../../src/theme';
 // The PR GIF tool (jbhirsh/ci's gif/videos.ts, set up by .github/ci.json's
 // `gif` key) cuts the waits between touches by finding the ring
 // components/TouchOverlay draws, by its colour.
-const settings: unknown = JSON.parse(
-  readFileSync(join(__dirname, '../../.github/ci.json'), 'utf8'),
-);
+const settings: unknown = JSON.parse(readFileSync(join(__dirname, '../../.github/ci.json'), 'utf8'));
 
 function gif(): { source?: unknown; videos?: { ringColor?: unknown } } {
   if (typeof settings !== 'object' || settings === null || !('gif' in settings)) return {};

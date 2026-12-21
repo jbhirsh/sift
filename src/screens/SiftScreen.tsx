@@ -78,16 +78,7 @@ const ACTION_LABEL_LINE_HEIGHT = 16;
 
 export default function SiftScreen() {
   useTraceScreen('sift');
-  const {
-    state,
-    dispatch,
-    currentTrack,
-    nextTrack,
-    nextNextTrack,
-    remaining,
-    decide,
-    flushPendingSave,
-  } = useSift();
+  const { state, dispatch, currentTrack, nextTrack, nextNextTrack, remaining, decide, flushPendingSave } = useSift();
 
   // Decisions reach the music service after the undo window (#152).
   const sendPending = useSendPending();
@@ -149,8 +140,7 @@ export default function SiftScreen() {
     (decision: Decision, track: Track | undefined) => {
       // Say what happened: a swipe or button gives a sighted user motion,
       // VoiceOver nothing (#146).
-      if (track)
-        AccessibilityInfo.announceForAccessibility(decisionAnnouncement(track.name, decision));
+      if (track) AccessibilityInfo.announceForAccessibility(decisionAnnouncement(track.name, decision));
       if (showSwipeHint) {
         setShowSwipeHint(false);
         markSwipeHintSeen();
@@ -179,21 +169,15 @@ export default function SiftScreen() {
   // phone; on iPad, clamped so square artwork isn't cropped to a strip.
   // Until the first layout the stack just fills the area, as on a phone.
   const { width: windowWidth } = useWindowDimensions();
-  const [cardStackSize, setCardStackSize] = useState<{ width: number; height: number } | null>(
-    null,
-  );
+  const [cardStackSize, setCardStackSize] = useState<{ width: number; height: number } | null>(null);
   const onCardAreaLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
     const next = cardSize(width - CARD_AREA_GUTTER * 2, height);
-    setCardStackSize((prev) =>
-      prev?.width === next.width && prev.height === next.height ? prev : next,
-    );
+    setCardStackSize((prev) => (prev?.width === next.width && prev.height === next.height ? prev : next));
   };
 
   const showUndo =
-    state.pending != null &&
-    state.tracks[state.cursor - 1]?.id === state.pending.trackId &&
-    !wasSent(state.pending);
+    state.pending != null && state.tracks[state.cursor - 1]?.id === state.pending.trackId && !wasSent(state.pending);
 
   const progress = state.tracks.length > 0 ? state.cursor / state.tracks.length : 0;
 
@@ -224,9 +208,7 @@ export default function SiftScreen() {
     };
     programmaticOffset.value = withTiming(
       direction,
-      swiped
-        ? { duration: 200, easing: Easing.out(Easing.ease) }
-        : { duration: 300, easing: Easing.in(Easing.ease) },
+      swiped ? { duration: 200, easing: Easing.out(Easing.ease) } : { duration: 300, easing: Easing.in(Easing.ease) },
       (finished) => {
         if (finished) {
           runOnJS(onComplete)();
@@ -352,11 +334,7 @@ export default function SiftScreen() {
               accessibilityLabel="Your decisions"
               accessibilityHint="Lists this sift's decisions, to change any of them"
             >
-              <SymbolView
-                name="clock.arrow.circlepath"
-                size={18}
-                tintColor={colors.textSecondary}
-              />
+              <SymbolView name="clock.arrow.circlepath" size={18} tintColor={colors.textSecondary} />
             </TouchableOpacity>
           </GlassCard>
         )}
@@ -423,9 +401,7 @@ export default function SiftScreen() {
                 // The unfilled track uses textTertiary (3:1 on the background)
                 // so progress doesn't read as loose dashes; the text-colored
                 // fill stays well apart from it (about 5:1), not by hue alone.
-                filled
-                  ? { backgroundColor: colors.text }
-                  : { backgroundColor: colors.textTertiary },
+                filled ? { backgroundColor: colors.text } : { backgroundColor: colors.textTertiary },
               ]}
             />
           );
@@ -481,10 +457,7 @@ export default function SiftScreen() {
                 testID="unsynced-chip"
                 accessibilityLabel={`${unsynced} ${unsynced === 1 ? 'change' : 'changes'} didn't reach ${PROVIDER_DISPLAY[state.provider]}`}
                 // Opaque surface behind it: it sits over artwork of any color.
-                style={[
-                  styles.unsyncedChip,
-                  { color: colors.skipText, backgroundColor: colors.surface },
-                ]}
+                style={[styles.unsyncedChip, { color: colors.skipText, backgroundColor: colors.surface }]}
               >
                 {`${unsynced} didn\u2019t sync`}
               </Text>
@@ -501,10 +474,7 @@ export default function SiftScreen() {
             {showRemoveNote && (
               <View style={styles.removeNote}>
                 <GlassCard intensity="thin" radius={RADIUS.md}>
-                  <Text
-                    testID="first-remove-note"
-                    style={[styles.removeNoteText, { color: colors.textSecondary }]}
-                  >
+                  <Text testID="first-remove-note" style={[styles.removeNoteText, { color: colors.textSecondary }]}>
                     {FIRST_REMOVE_NOTE}
                   </Text>
                 </GlassCard>
@@ -671,9 +641,7 @@ function ActionButton({
           <SymbolView name={symbolName as SFSymbol} size={28} tintColor={color} />
         </View>
       </GlassCard>
-      <Text style={[actionStyles.label, { color: labelColor, opacity: hideLabel ? 0 : 1 }]}>
-        {label.toUpperCase()}
-      </Text>
+      <Text style={[actionStyles.label, { color: labelColor, opacity: hideLabel ? 0 : 1 }]}>{label.toUpperCase()}</Text>
     </TouchableOpacity>
   );
 }

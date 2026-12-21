@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  FlatList,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, StyleSheet } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { SPACING } from '../theme';
 import BottomSheet, { SheetHeader } from './BottomSheet';
@@ -20,12 +13,7 @@ interface PlaylistPickerProps {
   onCancel: () => void;
 }
 
-export default function PlaylistPicker({
-  playlists,
-  loading,
-  onSelect,
-  onCancel,
-}: PlaylistPickerProps) {
+export default function PlaylistPicker({ playlists, loading, onSelect, onCancel }: PlaylistPickerProps) {
   useTraceScreen('playlist-picker');
   const { colors } = useTheme();
 
@@ -59,15 +47,11 @@ export default function PlaylistPicker({
       {loading ? (
         <View style={styles.centered} testID="playlist-picker-loading">
           <ActivityIndicator size="large" color={colors.accent} />
-          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-            Loading playlists…
-          </Text>
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading playlists…</Text>
         </View>
       ) : playlists.length === 0 ? (
         <View style={styles.centered} testID="playlist-picker-empty">
-          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-            No playlists found
-          </Text>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No playlists found</Text>
         </View>
       ) : (
         <FlatList

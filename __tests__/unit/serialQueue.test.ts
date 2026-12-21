@@ -35,9 +35,7 @@ describe('createSerialQueue', () => {
 
   test("hands each caller its own job's result", async () => {
     const queue = createSerialQueue(1000);
-    await expect(
-      Promise.all([queue.run(async () => 1), queue.run(async () => 'two')]),
-    ).resolves.toEqual([1, 'two']);
+    await expect(Promise.all([queue.run(async () => 1), queue.run(async () => 'two')])).resolves.toEqual([1, 'two']);
   });
 
   test('a job that throws before returning a promise rejects for its caller only', async () => {

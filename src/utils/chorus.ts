@@ -44,20 +44,7 @@ const TIME_TAG = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
 // Enhanced LRC's per-word timing: "<00:12.34>word".
 const WORD_TAG = /<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g;
 // Common words a title shares with lyrics by chance ("For You", "The One").
-const STOP_WORDS = new Set([
-  'the',
-  'and',
-  'you',
-  'for',
-  'but',
-  'with',
-  'your',
-  'are',
-  'not',
-  'all',
-  'that',
-  'this',
-]);
+const STOP_WORDS = new Set(['the', 'and', 'you', 'for', 'but', 'with', 'your', 'are', 'not', 'all', 'that', 'this']);
 const OFFSET_TAG = /^\s*\[offset:\s*([+-]?\d+)\s*\]/im;
 const HAS_WORD = /[\p{L}\p{N}]/u;
 
@@ -143,9 +130,7 @@ export function singsTitle(line: string, title: string): boolean {
   for (const word of titleWords) {
     // Words shorter than a stem must match exactly ("you" is not "youth").
     const matches =
-      word.length < STEM_LENGTH
-        ? (w: string) => w === word
-        : (w: string) => w.startsWith(word.slice(0, STEM_LENGTH));
+      word.length < STEM_LENGTH ? (w: string) => w === word : (w: string) => w.startsWith(word.slice(0, STEM_LENGTH));
     const at = lineWords.findIndex((w, i) => i >= from && matches(w));
     if (at === -1) return false;
     from = at + 1;
@@ -191,9 +176,7 @@ export function findChorusStart(
   // Rule 1: title.
   const titleNorm = normalizeTitle(title);
   if (titleNorm.length >= 3) {
-    const anchor = norm.findIndex(
-      (n, i) => count(i) >= 2 && inWindow(lines[i].time) && singsTitle(n, titleNorm),
-    );
+    const anchor = norm.findIndex((n, i) => count(i) >= 2 && inWindow(lines[i].time) && singsTitle(n, titleNorm));
     if (anchor !== -1) {
       const start = walkBack(anchor, lines, norm, positions, minTime);
       return { time: lines[start].time, method: 'title' };
@@ -265,13 +248,7 @@ function blockRepeats(norm: string[], i: number, len: number): number {
  *   line the chorus sings twice; half, not equal, because the chorus's own
  *   first line is sung less often than a title line it repeats.
  */
-function walkBack(
-  anchor: number,
-  lines: LyricLine[],
-  norm: string[],
-  positions: number[][],
-  minTime: number,
-): number {
+function walkBack(anchor: number, lines: LyricLine[], norm: string[], positions: number[][], minTime: number): number {
   const limit = lines[anchor].time - MAX_WALKBACK_SECONDS;
   const anchorOccurrences = positions[anchor];
   const others = anchorOccurrences.filter((o) => o !== anchor);
@@ -314,16 +291,10 @@ export function startFromLyrics(match: ChorusMatch, duration: number): number {
  * Whether a ShazamKit preview offset is usable as a start: the preview must
  * begin after the very top of the track and leave room before the end.
  */
-export function isUsablePreviewOffset(
-  offset: number | null | undefined,
-  duration: number,
-): offset is number {
+export function isUsablePreviewOffset(offset: number | null | undefined, duration: number): offset is number {
   // A missing offset becomes NaN, which Number.isFinite rejects.
   const value = offset ?? Number.NaN;
   return (
-    Number.isFinite(value) &&
-    duration >= MIN_DURATION_SECONDS &&
-    value >= 1 &&
-    value <= duration - END_MARGIN_SECONDS
+    Number.isFinite(value) && duration >= MIN_DURATION_SECONDS && value >= 1 && value <= duration - END_MARGIN_SECONDS
   );
 }

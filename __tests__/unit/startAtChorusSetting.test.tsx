@@ -163,9 +163,7 @@ describe("Setup's sort and filter, remembered across launches (#175)", () => {
     );
 
   it('the saved sort and Plays and Added choices come back at launch', async () => {
-    mockLoad.mockResolvedValue(
-      saved({ sortOrder: 'oldest', filter: { maxPlays: 0, addedYearsAgo: 3 } }),
-    );
+    mockLoad.mockResolvedValue(saved({ sortOrder: 'oldest', filter: { maxPlays: 0, addedYearsAgo: 3 } }));
     const { getByTestId } = await renderSetup();
     await waitFor(() => expect(getByTestId('sort').props.children).toBe('oldest'));
     expect(JSON.parse(getByTestId('filter').props.children as string)).toEqual({

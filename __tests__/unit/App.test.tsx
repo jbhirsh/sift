@@ -185,14 +185,10 @@ describe('App', () => {
   });
 
   test('an E2E reset launch reads nothing saved until the reset has run', async () => {
-    const { loadSession } = jest.requireMock<{ loadSession: jest.Mock }>(
-      '../../src/services/SessionStore',
-    );
+    const { loadSession } = jest.requireMock<{ loadSession: jest.Mock }>('../../src/services/SessionStore');
     // SiftProvider reads preferences as it mounts; Setup reads the session.
     const loadPreferences = jest.spyOn(
-      jest.requireActual<typeof import('../../src/services/PreferencesStore')>(
-        '../../src/services/PreferencesStore',
-      ),
+      jest.requireActual<typeof import('../../src/services/PreferencesStore')>('../../src/services/PreferencesStore'),
       'loadPreferences',
     );
     const reads = () => loadSession.mock.calls.length + loadPreferences.mock.calls.length;

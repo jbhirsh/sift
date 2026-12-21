@@ -60,9 +60,7 @@ describe('useChorusStart', () => {
     await rerender({});
     expect(mockForgetFailures).toHaveBeenCalledTimes(1);
     expect(mockFind.mock.calls.map((c) => c[0].id)).toEqual(['t1', 't2', 't3']);
-    expect(mockForgetFailures.mock.invocationCallOrder[0]).toBeLessThan(
-      mockFind.mock.invocationCallOrder[0],
-    );
+    expect(mockForgetFailures.mock.invocationCallOrder[0]).toBeLessThan(mockFind.mock.invocationCallOrder[0]);
   });
 
   it('skips missing upcoming cards', async () => {
@@ -73,14 +71,8 @@ describe('useChorusStart', () => {
   });
 
   it.each([
-    [
-      'the setting is off',
-      { startAtChorus: false, provider: 'apple-music', songCacheGeneration: 0 },
-    ],
-    [
-      'the provider is not Apple Music',
-      { startAtChorus: true, provider: 'another', songCacheGeneration: 0 },
-    ],
+    ['the setting is off', { startAtChorus: false, provider: 'apple-music', songCacheGeneration: 0 }],
+    ['the provider is not Apple Music', { startAtChorus: true, provider: 'another', songCacheGeneration: 0 }],
   ])('is disabled, prefetches nothing and starts at 0 when %s', async (_, state) => {
     mockSift.state = state;
     const { result } = await renderHook(() => useChorusStart(previewOffset));

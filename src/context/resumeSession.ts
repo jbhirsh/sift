@@ -21,10 +21,7 @@ export function resumeState(
     /** End the sift where it left off: resume straight to Done (#142). */
     finish?: boolean;
   },
-): Omit<
-  SiftState,
-  'startAtChorus' | 'playbackFailedId' | 'songCacheWarming' | 'songCacheGeneration' | 'filter'
-> {
+): Omit<SiftState, 'startAtChorus' | 'playbackFailedId' | 'songCacheWarming' | 'songCacheGeneration' | 'filter'> {
   const source = saved.source ?? { type: 'library' as const };
   // Legacy sessions predate these fields: default to empty rather than
   // dropping the persisted repair signal on the floor.
@@ -47,8 +44,7 @@ export function resumeState(
     playbackPosition: 0,
     isPlaying: false,
     removalErrors,
-    failedRemovalIds:
-      saved.failedRemovalIds ?? legacyFailedRemovalIds(saved.removed, removalErrors),
+    failedRemovalIds: saved.failedRemovalIds ?? legacyFailedRemovalIds(saved.removed, removalErrors),
     connectionStatus,
     skipFiltering: false,
     // Sent on resume by the screen that resumes (#152). A held playlist

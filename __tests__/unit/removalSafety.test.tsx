@@ -4,11 +4,7 @@ import { render, act } from '@testing-library/react-native';
 import * as Sentry from '@sentry/react-native';
 import { SiftProvider, useSift } from '../../src/context/SiftContext';
 import { resetRemovalRetries, useMusicProvider } from '../../src/hooks/useMusicProvider';
-import {
-  forgetRemovals,
-  logRemoval,
-  removeFromHistory,
-} from '../../src/services/RemovalHistoryStore';
+import { forgetRemovals, logRemoval, removeFromHistory } from '../../src/services/RemovalHistoryStore';
 import type { MusicProvider, SiftSource, Track } from '../../src/types';
 
 // Removals and restores that overlap, a removal that failed, decisions from
@@ -99,10 +95,7 @@ function Harness() {
   return null;
 }
 
-async function renderSift(
-  source: SiftSource = { type: 'library' },
-  provider: MusicProvider = 'apple-music',
-) {
+async function renderSift(source: SiftSource = { type: 'library' }, provider: MusicProvider = 'apple-music') {
   await render(
     <SiftProvider initialTracks={[trackA, trackB]}>
       <Harness />
@@ -344,9 +337,7 @@ describe('decisions from a saved session being discarded', () => {
       await api.removeTrack(trackA, { source: mix, provider: 'apple-music' });
     });
     // Recorded for that playlist, collected in "Sift — Removed" like any Remove.
-    expect(logRemoval).toHaveBeenCalledWith(
-      expect.objectContaining({ track: trackA, source: mix, collected: true }),
-    );
+    expect(logRemoval).toHaveBeenCalledWith(expect.objectContaining({ track: trackA, source: mix, collected: true }));
     expect(mockProvider.removeFromLibrary).toHaveBeenCalledWith(['a']);
     expect(mockProvider.removeFromPlaylist).not.toHaveBeenCalled();
     // Its record is dropped: the song never left.

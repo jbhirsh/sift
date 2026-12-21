@@ -116,10 +116,9 @@ describe('useResolvedArtwork', () => {
     });
     mockResolveArtworkURL.mockReturnValueOnce(firstPromise).mockReturnValueOnce(secondPromise);
 
-    const { result, rerender } = await renderHook(
-      ({ id }: { id: string }) => useResolvedArtwork(id, undefined),
-      { initialProps: { id: 'track-stale-a' } },
-    );
+    const { result, rerender } = await renderHook(({ id }: { id: string }) => useResolvedArtwork(id, undefined), {
+      initialProps: { id: 'track-stale-a' },
+    });
 
     // Switch to a different track: cleanup cancels track-a's in-flight resolve
     // and a fresh (pending) resolve starts for track-b.

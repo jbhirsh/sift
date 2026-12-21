@@ -18,9 +18,7 @@ describe('mockCoverSource', () => {
   const sour = covers.find((cover) => cover.slug === 'sour');
 
   test("the E2E build reads the cover from the app's bundle", () => {
-    expect(loadWith(true).mockCoverSource('mock-cover:sour')).toBe(
-      'file:///x/Sift.app/mock-covers/sour.jpg',
-    );
+    expect(loadWith(true).mockCoverSource('mock-cover:sour')).toBe('file:///x/Sift.app/mock-covers/sour.jpg');
   });
 
   test("dev, Expo Go and the web show Apple's artwork URL", () => {
@@ -38,9 +36,7 @@ describe('mockCoverSource', () => {
   test('mockCoverURL makes what mockCoverSource reads', () => {
     const { mockCoverURL, mockCoverSource } = loadWith(true);
     for (const { slug } of covers) {
-      expect(mockCoverSource(mockCoverURL(slug))).toBe(
-        `file:///x/Sift.app/mock-covers/${slug}.jpg`,
-      );
+      expect(mockCoverSource(mockCoverURL(slug))).toBe(`file:///x/Sift.app/mock-covers/${slug}.jpg`);
     }
   });
 
@@ -56,13 +52,11 @@ describe('mockCoverSource', () => {
     expect(loadWith(false).mockCoverSource(url)).toBe(url);
   });
 
-  test.each([
-    'mock-cover:',
-    'mock-cover:nope',
-    'mock-cover:../../etc/passwd',
-    'mock-cover:__proto__',
-  ])('a slug the list does not have (%p) comes back unchanged', (url) => {
-    expect(loadWith(true).mockCoverSource(url)).toBe(url);
-    expect(loadWith(false).mockCoverSource(url)).toBe(url);
-  });
+  test.each(['mock-cover:', 'mock-cover:nope', 'mock-cover:../../etc/passwd', 'mock-cover:__proto__'])(
+    'a slug the list does not have (%p) comes back unchanged',
+    (url) => {
+      expect(loadWith(true).mockCoverSource(url)).toBe(url);
+      expect(loadWith(false).mockCoverSource(url)).toBe(url);
+    },
+  );
 });

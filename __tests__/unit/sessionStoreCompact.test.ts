@@ -115,9 +115,7 @@ describe('SessionStore, compact format (#150)', () => {
     // Re-sorting the rest writes a new list, in the other slot; the record
     // that would point at it never lands.
     const resorted = { ...before, tracks: [...tracks.slice(0, 2), ...tracks.slice(2).reverse()] };
-    setItem.mockImplementationOnce(async (key: string, value: string) =>
-      AsyncStorage.setItem(key, value),
-    );
+    setItem.mockImplementationOnce(async (key: string, value: string) => AsyncStorage.setItem(key, value));
     setItem.mockRejectedValueOnce(new Error('killed'));
     await store.saveSession(resorted);
     relaunch();
@@ -128,10 +126,7 @@ describe('SessionStore, compact format (#150)', () => {
     const tracks = Array.from({ length: 3 }, (_, i) => track(i));
     await store.saveSession(sessionOf(tracks, 1));
     const record = JSON.parse((await AsyncStorage.getItem('sift_session_v2')) ?? 'null');
-    await AsyncStorage.setItem(
-      'sift_session_v2',
-      JSON.stringify({ ...record, keptIds: ['missing'] }),
-    );
+    await AsyncStorage.setItem('sift_session_v2', JSON.stringify({ ...record, keptIds: ['missing'] }));
     await expect(store.loadSession()).resolves.toBeNull();
     await expect(AsyncStorage.getItem('sift_session_v2')).resolves.toBeNull();
     await expect(AsyncStorage.getItem('sift_session.invalid')).resolves.not.toBeNull();
@@ -169,14 +164,9 @@ describe('SessionStore, compact format (#150)', () => {
       await store.saveSession(sessionOf(list, 0));
       written.push(keysWritten()[0]);
     }
-    expect(written).toEqual([
-      'sift_session_v2_tracks_a',
-      'sift_session_v2_tracks_b',
-      'sift_session_v2_tracks_a',
-    ]);
+    expect(written).toEqual(['sift_session_v2_tracks_a', 'sift_session_v2_tracks_b', 'sift_session_v2_tracks_a']);
     const versionOf = async (slot: string) =>
-      JSON.parse((await AsyncStorage.getItem(`sift_session_v2_tracks_${slot}`)) ?? '{}')
-        .version as string;
+      JSON.parse((await AsyncStorage.getItem(`sift_session_v2_tracks_${slot}`)) ?? '{}').version as string;
     const [a, b] = [await versionOf('a'), await versionOf('b')];
     expect(a).toEqual(expect.any(String));
     expect(a).not.toBe('');
@@ -194,10 +184,7 @@ describe('SessionStore, compact format (#150)', () => {
       'it names no slot',
       async () => {
         const record = JSON.parse((await AsyncStorage.getItem('sift_session_v2')) ?? 'null');
-        await AsyncStorage.setItem(
-          'sift_session_v2',
-          JSON.stringify({ ...record, tracksSlot: 'c' }),
-        );
+        await AsyncStorage.setItem('sift_session_v2', JSON.stringify({ ...record, tracksSlot: 'c' }));
       },
     ],
     [
@@ -210,10 +197,7 @@ describe('SessionStore, compact format (#150)', () => {
     [
       'its list is malformed',
       async () => {
-        await AsyncStorage.setItem(
-          'sift_session_v2_tracks_a',
-          JSON.stringify({ version: 'x', tracks: [{ id: 1 }] }),
-        );
+        await AsyncStorage.setItem('sift_session_v2_tracks_a', JSON.stringify({ version: 'x', tracks: [{ id: 1 }] }));
       },
     ],
   ])('a record is set aside, reported, when %s', async (_case, corrupt) => {

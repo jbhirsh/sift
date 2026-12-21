@@ -12,12 +12,10 @@ jest.mock('expo-linear-gradient', () => ({ LinearGradient: 'LinearGradient' }));
 jest.mock('expo-symbols', () => ({ SymbolView: 'SymbolView' }));
 jest.mock('expo-image', () => ({ Image: 'Image' }));
 
-const mockWithTiming = jest.fn(
-  (val: number, _config: unknown, callback?: (finished: boolean) => void) => {
-    if (callback) callback(true);
-    return val;
-  },
-);
+const mockWithTiming = jest.fn((val: number, _config: unknown, callback?: (finished: boolean) => void) => {
+  if (callback) callback(true);
+  return val;
+});
 
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
@@ -163,12 +161,7 @@ jest.mock('../../src/services/PreferencesStore', () => ({
   markSwipeHintSeen: jest.fn().mockResolvedValue(undefined),
 }));
 
-import {
-  renderWithProviders,
-  mockTrackA,
-  mockTrackB,
-  mockTrackC,
-} from '../helpers/renderWithProviders';
+import { renderWithProviders, mockTrackA, mockTrackB, mockTrackC } from '../helpers/renderWithProviders';
 import {
   loadSeenRemoveNote,
   loadSeenSwipeHint,
@@ -239,17 +232,9 @@ describe('SiftScreen', () => {
       const distance = flyOffDistance(Dimensions.get('window').width);
       mockWithTiming.mockClear();
       await fireEvent.press(getByLabelText('Keep'));
-      expect(mockWithTiming).toHaveBeenCalledWith(
-        distance,
-        expect.anything(),
-        expect.any(Function),
-      );
+      expect(mockWithTiming).toHaveBeenCalledWith(distance, expect.anything(), expect.any(Function));
       await fireEvent.press(getByLabelText('Remove'), pressAt(Date.now() + 300));
-      expect(mockWithTiming).toHaveBeenCalledWith(
-        -distance,
-        expect.anything(),
-        expect.any(Function),
-      );
+      expect(mockWithTiming).toHaveBeenCalledWith(-distance, expect.anything(), expect.any(Function));
     });
   });
 
@@ -487,9 +472,7 @@ describe('SiftScreen', () => {
       (saveSession as jest.Mock).mockClear();
       // Every save waits until the test lets it land.
       const saves: (() => void)[] = [];
-      (saveSession as jest.Mock).mockImplementation(
-        () => new Promise<void>((resolve) => saves.push(resolve)),
-      );
+      (saveSession as jest.Mock).mockImplementation(() => new Promise<void>((resolve) => saves.push(resolve)));
       const { getByLabelText } = await renderWithProviders(<SiftScreen />, {
         initialTracks: tracks.slice(0, 1),
       });
@@ -513,9 +496,7 @@ describe('SiftScreen', () => {
   test('Start Over from Done never writes back the session it is clearing', async () => {
     const { saveSession, clearSession } = require('../../src/services/SessionStore');
     let cleared!: () => void;
-    (clearSession as jest.Mock).mockImplementationOnce(
-      () => new Promise<void>((resolve) => (cleared = resolve)),
-    );
+    (clearSession as jest.Mock).mockImplementationOnce(() => new Promise<void>((resolve) => (cleared = resolve)));
     let sift!: ReturnType<typeof useSift>;
     const Grab = () => {
       sift = useSift();
@@ -627,12 +608,10 @@ describe('SiftScreen', () => {
     test('a Skip that comes before the last decision shows waits for it, then skips the next card', async () => {
       // The Keep's card is still flying off when the Skip comes, on time.
       let landed: ((finished: boolean) => void) | undefined;
-      mockWithTiming.mockImplementationOnce(
-        (val: number, _config: unknown, callback?: (finished: boolean) => void) => {
-          landed = callback;
-          return val;
-        },
-      );
+      mockWithTiming.mockImplementationOnce((val: number, _config: unknown, callback?: (finished: boolean) => void) => {
+        landed = callback;
+        return val;
+      });
       (markReviewed as jest.Mock).mockClear();
       const { getByTestId, getByLabelText } = await renderWithProviders(<SiftScreen />, {
         initialTracks: tracks,
@@ -655,12 +634,10 @@ describe('SiftScreen', () => {
 
     test("a Keep or Remove that comes before the last decision shows is turned away: its card hasn't been seen", async () => {
       let landed: ((finished: boolean) => void) | undefined;
-      mockWithTiming.mockImplementationOnce(
-        (val: number, _config: unknown, callback?: (finished: boolean) => void) => {
-          landed = callback;
-          return val;
-        },
-      );
+      mockWithTiming.mockImplementationOnce((val: number, _config: unknown, callback?: (finished: boolean) => void) => {
+        landed = callback;
+        return val;
+      });
       const { getByTestId, getByLabelText } = await renderWithProviders(<SiftScreen />, {
         initialTracks: tracks,
       });
@@ -928,10 +905,9 @@ describe('SiftScreen', () => {
     test('a header button, once there is a decision, opens the list to change one', async () => {
       jest.useFakeTimers();
       try {
-        const { getByLabelText, getByTestId, queryByTestId } = await renderWithProviders(
-          <SiftScreen />,
-          { initialTracks: tracks },
-        );
+        const { getByLabelText, getByTestId, queryByTestId } = await renderWithProviders(<SiftScreen />, {
+          initialTracks: tracks,
+        });
         expect(queryByTestId('decisions-button')).toBeNull();
         await fireEvent.press(getByLabelText('Skip'));
         await act(() => {
@@ -959,10 +935,9 @@ describe('SiftScreen', () => {
     test('shows on the first card ever, until the first decision, which marks it seen', async () => {
       (loadSeenSwipeHint as jest.Mock).mockResolvedValueOnce(false);
       (markSwipeHintSeen as jest.Mock).mockClear();
-      const { getByLabelText, getByTestId, queryByTestId } = await renderWithProviders(
-        <SiftScreen />,
-        { initialTracks: tracks },
-      );
+      const { getByLabelText, getByTestId, queryByTestId } = await renderWithProviders(<SiftScreen />, {
+        initialTracks: tracks,
+      });
       await act(async () => {});
       expect(getByTestId('swipe-hint').props.children).toBe('Swipe right to keep, left to remove.');
       expect(markSwipeHintSeen).not.toHaveBeenCalled();
@@ -983,12 +958,9 @@ describe('SiftScreen', () => {
   describe('first-remove note (#141)', () => {
     test('the first Apple library remove explains where songs go, once, until the next decision', async () => {
       (markRemoveNoteSeen as jest.Mock).mockClear();
-      const { getByLabelText, getByTestId, queryByTestId } = await renderWithProviders(
-        <SiftScreen />,
-        {
-          initialTracks: [mockTrackA, mockTrackB, mockTrackC],
-        },
-      );
+      const { getByLabelText, getByTestId, queryByTestId } = await renderWithProviders(<SiftScreen />, {
+        initialTracks: [mockTrackA, mockTrackB, mockTrackC],
+      });
       await act(async () => {});
       expect(queryByTestId('first-remove-note')).toBeNull();
 
@@ -1059,9 +1031,7 @@ describe('VoiceOver scan (#146)', () => {
 describe('decision announcements (#146)', () => {
   test('VoiceOver hears what happened to the song', async () => {
     const { AccessibilityInfo } = require('react-native');
-    const announce = jest
-      .spyOn(AccessibilityInfo, 'announceForAccessibility')
-      .mockImplementation(() => undefined);
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
     const { getByLabelText, getByTestId } = await renderWithProviders(<SiftScreen />, {
       initialTracks: [mockTrackA, mockTrackB, mockTrackC],
     });

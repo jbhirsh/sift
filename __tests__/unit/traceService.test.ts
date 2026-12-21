@@ -1,12 +1,5 @@
 import * as Sentry from '@sentry/react-native';
-import {
-  createTracer,
-  currentScreen,
-  enterScreen,
-  trace,
-  traceTouch,
-  tracing,
-} from '../../src/services/trace';
+import { createTracer, currentScreen, enterScreen, trace, traceTouch, tracing } from '../../src/services/trace';
 
 const clock = (start: number) => {
   let t = start;

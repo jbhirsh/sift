@@ -21,9 +21,7 @@ export interface SerialQueue {
  */
 export class QueueStallError extends Error {
   constructor(stallMs: number) {
-    super(
-      `No answer after ${Math.round(stallMs / 1000)} s. It may still finish; try again in a moment.`,
-    );
+    super(`No answer after ${Math.round(stallMs / 1000)} s. It may still finish; try again in a moment.`);
     this.name = 'QueueStallError';
   }
 }

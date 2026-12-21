@@ -1,13 +1,6 @@
-import {
-  REDACTED,
-  scrubBreadcrumb,
-  scrubEvent,
-  scrubText,
-  stripUrlQuery,
-} from '../../src/utils/sentryScrub';
+import { REDACTED, scrubBreadcrumb, scrubEvent, scrubText, stripUrlQuery } from '../../src/utils/sentryScrub';
 
-const LRCLIB =
-  'https://lrclib.net/api/get?track_name=Peaches&artist_name=Justin%20Bieber&duration=198';
+const LRCLIB = 'https://lrclib.net/api/get?track_name=Peaches&artist_name=Justin%20Bieber&duration=198';
 // encodeURIComponent leaves apostrophes as they are.
 const LRCLIB_APOSTROPHE =
   "https://lrclib.net/api/get?track_name=Don't%20Stop%20Me%20Now&artist_name=Queen&duration=210";
@@ -20,9 +13,7 @@ describe('scrubText', () => {
 
   test('drops URL queries and fragments, keeping the host and path', () => {
     expect(scrubText(`GET ${LRCLIB}`)).toBe('GET https://lrclib.net/api/get');
-    expect(scrubText('see https://example.com/a#b and more')).toBe(
-      'see https://example.com/a and more',
-    );
+    expect(scrubText('see https://example.com/a#b and more')).toBe('see https://example.com/a and more');
   });
 
   test("a name with an apostrophe doesn't end the query early", () => {
@@ -133,10 +124,7 @@ describe('scrubEvent', () => {
     };
     const event = scrubEvent({
       transaction: 'SiftScreen',
-      spans: [
-        { description: `GET ${LRCLIB_APOSTROPHE}`, data: xhrData },
-        { description: 'ui.load' },
-      ],
+      spans: [{ description: `GET ${LRCLIB_APOSTROPHE}`, data: xhrData }, { description: 'ui.load' }],
       contexts: { trace: { op: 'http.client', data: xhrData } },
     });
     expect(event.transaction).toBe('SiftScreen');
@@ -224,14 +212,10 @@ describe('scrubEvent parts that may be missing', () => {
   });
 
   test('drops the query string of a request without a url', () => {
-    expect(scrubEvent({ request: { query_string: 'track_name=Peaches' } }).request).toStrictEqual(
-      {},
-    );
+    expect(scrubEvent({ request: { query_string: 'track_name=Peaches' } }).request).toStrictEqual({});
   });
 
   test('adds no description to a span without one', () => {
-    expect(scrubEvent({ spans: [{ data: { count: 1 } }] }).spans).toStrictEqual([
-      { data: { count: 1 } },
-    ]);
+    expect(scrubEvent({ spans: [{ data: { count: 1 } }] }).spans).toStrictEqual([{ data: { count: 1 } }]);
   });
 });

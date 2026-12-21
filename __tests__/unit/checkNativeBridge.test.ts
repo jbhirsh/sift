@@ -15,10 +15,7 @@ import { pathToFileURL } from 'node:url';
 const swift = (body: string) =>
   `public class M: Module {\n  public func definition() -> ModuleDefinition {\n${body}\n  }\n}\n`;
 
-const allow = (
-  functions: Record<string, string>,
-  over: Partial<BridgeAllowlist> = {},
-): BridgeAllowlist => ({
+const allow = (functions: Record<string, string>, over: Partial<BridgeAllowlist> = {}): BridgeAllowlist => ({
   maxFunctionLines: 40,
   maxFileLines: 500,
   files: { 'M.swift': 'The module.' },
@@ -106,12 +103,12 @@ describe('checkNativeBridge', () => {
   });
 
   test('a native function missing from the allowlist, or described with nothing, fails', () => {
-    expect(checkNativeBridge({ swiftFiles: files(source), wrapper, allowlist: allow({}) })).toEqual(
-      [expect.stringContaining("seek (line 3) is a native function that isn't in native-api.json")],
-    );
-    expect(
-      checkNativeBridge({ swiftFiles: files(source), wrapper, allowlist: allow({ seek: '  ' }) }),
-    ).toEqual([expect.stringContaining('seek has an empty description')]);
+    expect(checkNativeBridge({ swiftFiles: files(source), wrapper, allowlist: allow({}) })).toEqual([
+      expect.stringContaining("seek (line 3) is a native function that isn't in native-api.json"),
+    ]);
+    expect(checkNativeBridge({ swiftFiles: files(source), wrapper, allowlist: allow({ seek: '  ' }) })).toEqual([
+      expect.stringContaining('seek has an empty description'),
+    ]);
   });
 
   test('a stale allowlist entry fails', () => {
@@ -120,9 +117,7 @@ describe('checkNativeBridge', () => {
       wrapper,
       allowlist: allow({ seek: 'x', gone: 'y' }),
     });
-    expect(problems).toEqual([
-      "native-api.json lists gone, which the Swift module doesn't declare.",
-    ]);
+    expect(problems).toEqual(["native-api.json lists gone, which the Swift module doesn't declare."]);
   });
 
   test('the Swift and TypeScript surfaces must match both ways', () => {
@@ -159,9 +154,9 @@ describe('checkNativeBridge', () => {
     ).toEqual([expect.stringContaining('seek (line 3) is 3 lines, over the 2-line budget')]);
     // No surrounding class here: its closing braces would end the body.
     const open = 'Function("seek") { (p: Double) in\n  if p {';
-    expect(
-      checkNativeBridge({ swiftFiles: files(open), wrapper, allowlist: allow({ seek: 'x' }) }),
-    ).toEqual([expect.stringContaining('seek (line 1) is unterminated, over the 40-line budget')]);
+    expect(checkNativeBridge({ swiftFiles: files(open), wrapper, allowlist: allow({ seek: 'x' }) })).toEqual([
+      expect.stringContaining('seek (line 1) is unterminated, over the 40-line budget'),
+    ]);
   });
 
   test('a file over its line budget fails; at the budget passes', () => {
@@ -179,17 +174,13 @@ describe('checkNativeBridge', () => {
         wrapper,
         allowlist: allow({ seek: 'x' }, { maxFileLines: lines - 1 }),
       }),
-    ).toEqual([
-      expect.stringContaining(`M.swift is ${lines} lines, over the ${lines - 1}-line budget`),
-    ]);
+    ).toEqual([expect.stringContaining(`M.swift is ${lines} lines, over the ${lines - 1}-line budget`)]);
   });
 
   test('every Swift file must be listed, and every listed file must exist', () => {
     const swiftFiles = { ...files(source), 'Helpers.swift': 'func decide() {}' };
     expect(checkNativeBridge({ swiftFiles, wrapper, allowlist: allow({ seek: 'x' }) })).toEqual([
-      expect.stringContaining(
-        'Helpers.swift is a Swift file that isn\'t in native-api.json "files"',
-      ),
+      expect.stringContaining('Helpers.swift is a Swift file that isn\'t in native-api.json "files"'),
     ]);
     expect(
       checkNativeBridge({
@@ -215,9 +206,9 @@ describe('checkNativeBridge', () => {
 
   test('a function declared twice fails', () => {
     const twice = swift('    Function("seek") { }\n    Function("seek") { }');
-    expect(
-      checkNativeBridge({ swiftFiles: files(twice), wrapper, allowlist: allow({ seek: 'x' }) }),
-    ).toEqual(['seek is declared twice in the Swift module (line 4).']);
+    expect(checkNativeBridge({ swiftFiles: files(twice), wrapper, allowlist: allow({ seek: 'x' }) })).toEqual([
+      'seek is declared twice in the Swift module (line 4).',
+    ]);
   });
 });
 
@@ -252,11 +243,8 @@ describe('runNativeBridgeCheck', () => {
   test('prints each problem under a count, and fails', () => {
     const io = checkout({
       [`${IOS}/M.swift`]: ok,
-      'modules/expo-musickit/src/index.ts':
-        'export function seek() {}\nexport function pause() {}\n',
-      'modules/expo-musickit/native-api.json': JSON.stringify(
-        allow({ seek: 'Seeks.', play: 'Plays.' }),
-      ),
+      'modules/expo-musickit/src/index.ts': 'export function seek() {}\nexport function pause() {}\n',
+      'modules/expo-musickit/native-api.json': JSON.stringify(allow({ seek: 'Seeks.', play: 'Plays.' })),
     });
     expect(runNativeBridgeCheck(io)).toEqual({
       lines: [
@@ -309,9 +297,9 @@ describe('main', () => {
 
 describe('parseAllowlist', () => {
   test('keeps the four settings and drops the rest', () => {
-    expect(
-      parseAllowlist(JSON.stringify({ $comment: 'why', ...allow({ seek: 'Seeks.' }) })),
-    ).toEqual(allow({ seek: 'Seeks.' }));
+    expect(parseAllowlist(JSON.stringify({ $comment: 'why', ...allow({ seek: 'Seeks.' }) }))).toEqual(
+      allow({ seek: 'Seeks.' }),
+    );
   });
 
   test.each([
@@ -320,10 +308,7 @@ describe('parseAllowlist', () => {
     ['a budget that is text', JSON.stringify({ ...allow({}), maxFunctionLines: '40' })],
     ['a missing file budget', JSON.stringify({ ...allow({}), maxFileLines: undefined })],
     ['files as a list', JSON.stringify({ ...allow({}), files: ['M.swift'] })],
-    [
-      'a function described by a number',
-      JSON.stringify(allow({ seek: 'x', play: 3 as unknown as string })),
-    ],
+    ['a function described by a number', JSON.stringify(allow({ seek: 'x', play: 3 as unknown as string }))],
   ])('throws, naming the file, on %s', (_what, text) => {
     expect(() => parseAllowlist(text)).toThrow('modules/expo-musickit/native-api.json must hold');
   });

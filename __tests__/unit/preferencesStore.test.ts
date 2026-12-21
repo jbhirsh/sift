@@ -74,14 +74,10 @@ describe('PreferencesStore', () => {
   });
 
   it('a sort or a Plays or Added choice Setup no longer offers falls back to its default', async () => {
-    mockGetItem.mockResolvedValue(
-      '{"sortOrder":"by-mood","filter":{"maxPlays":7,"addedYearsAgo":2}}',
-    );
+    mockGetItem.mockResolvedValue('{"sortOrder":"by-mood","filter":{"maxPlays":7,"addedYearsAgo":2}}');
     await expect(loadPreferences()).resolves.toEqual(DEFAULTS);
     // Each choice on its own: one that is still offered stays.
-    mockGetItem.mockResolvedValue(
-      '{"sortOrder":"toString","filter":{"maxPlays":0,"addedYearsAgo":"5"}}',
-    );
+    mockGetItem.mockResolvedValue('{"sortOrder":"toString","filter":{"maxPlays":0,"addedYearsAgo":"5"}}');
     await expect(loadPreferences()).resolves.toEqual({
       ...DEFAULTS,
       filter: { maxPlays: 0, addedYearsAgo: null },

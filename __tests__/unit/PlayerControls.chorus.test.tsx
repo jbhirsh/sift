@@ -173,9 +173,7 @@ describe('PlayerControls with "Start at chorus"', () => {
 
   it('drops a chorus that resolves after the card was swiped away', async () => {
     const slow = deferred<number>();
-    mockChorus.startPositionFor.mockImplementation((t: Track) =>
-      t.id === 'a' ? slow.promise : Promise.resolve(30),
-    );
+    mockChorus.startPositionFor.mockImplementation((t: Track) => (t.id === 'a' ? slow.promise : Promise.resolve(30)));
     const { rerender } = await render(<PlayerControls />);
     mockSift.currentTrack = trackB;
     await rerender(<PlayerControls />);
@@ -220,9 +218,7 @@ describe('PlayerControls with "Start at chorus"', () => {
   it('keeps a newer pending start when an older one lands', async () => {
     const first = deferred<number>();
     const second = deferred<number>();
-    mockChorus.startPositionFor
-      .mockReturnValueOnce(first.promise)
-      .mockReturnValueOnce(second.promise);
+    mockChorus.startPositionFor.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     const { rerender, getByTestId } = await render(<PlayerControls />);
     mockSift.currentTrack = trackB;
     await rerender(<PlayerControls />);

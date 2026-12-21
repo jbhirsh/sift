@@ -72,8 +72,7 @@ beforeEach(async () => {
     ({ loadReviewedIds, markReviewed, unmarkReviewed } = ledger);
     ({ importSiftedKeeps, rememberSiftedPlaylist } =
       require('../../src/services/SiftedImport') as typeof SiftedImportModule);
-    ({ loadPlaylistTracksOnce } =
-      require('../../src/services/playlistLoads') as typeof PlaylistLoadsModule);
+    ({ loadPlaylistTracksOnce } = require('../../src/services/playlistLoads') as typeof PlaylistLoadsModule);
   });
 });
 
@@ -217,9 +216,7 @@ describe('importSiftedKeeps', () => {
     const music = service({ p1: roadTrip });
     await importSiftedKeeps(music, 'apple-music', ROAD_TRIP);
     expect(music.findPlaylists).toHaveBeenCalledTimes(1);
-    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([
-      KEY,
-    ]);
+    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([KEY]);
   });
 
   test("a flag list that isn't a list of keys counts only its keys", async () => {
@@ -235,18 +232,13 @@ describe('importSiftedKeeps', () => {
   test("a flag list that isn't a list is written fresh, holding only this playlist", async () => {
     await AsyncStorage.setItem('sift_sifted_imported', JSON.stringify({ other: true }));
     await importSiftedKeeps(service({ p1: roadTrip }), 'apple-music', ROAD_TRIP);
-    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([
-      KEY,
-    ]);
+    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([KEY]);
   });
 
   test("entries of the flag list that aren't keys are dropped when it is written", async () => {
     await AsyncStorage.setItem('sift_sifted_imported', JSON.stringify([7, 'other']));
     await importSiftedKeeps(service({ p1: roadTrip }), 'apple-music', ROAD_TRIP);
-    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([
-      'other',
-      KEY,
-    ]);
+    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual(['other', KEY]);
   });
 
   test('a service that can list no playlists finds no "- Sifted" and looks no further', async () => {
@@ -254,30 +246,23 @@ describe('importSiftedKeeps', () => {
     await importSiftedKeeps(music, 'apple-music', ROAD_TRIP);
     expect(music.loadPlaylistTracks).not.toHaveBeenCalled();
     expect(Sentry.captureException).not.toHaveBeenCalled();
-    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([
-      KEY,
-    ]);
+    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([KEY]);
   });
 
   test.each([
     ['', undefined],
     [' and the caller passes the playlist', [peaches, stay]],
-  ])(
-    "a service that cannot load a playlist's songs remembers no keeps%s",
-    async (_case, sourceTracks) => {
-      const music = service(
-        { p1: roadTrip, s1: { name: 'Road Trip - Sifted', tracks: [peaches] } },
-        { loadPlaylistTracks: undefined },
-      );
-      await importSiftedKeeps(music, 'apple-music', ROAD_TRIP, sourceTracks);
-      expect(music.findPlaylists).toHaveBeenCalledWith('Road Trip - Sifted');
-      expect(Sentry.captureException).not.toHaveBeenCalled();
-      await expect(loadReviewedIds(KEY)).resolves.toEqual(new Set());
-      expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([
-        KEY,
-      ]);
-    },
-  );
+  ])("a service that cannot load a playlist's songs remembers no keeps%s", async (_case, sourceTracks) => {
+    const music = service(
+      { p1: roadTrip, s1: { name: 'Road Trip - Sifted', tracks: [peaches] } },
+      { loadPlaylistTracks: undefined },
+    );
+    await importSiftedKeeps(music, 'apple-music', ROAD_TRIP, sourceTracks);
+    expect(music.findPlaylists).toHaveBeenCalledWith('Road Trip - Sifted');
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+    await expect(loadReviewedIds(KEY)).resolves.toEqual(new Set());
+    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([KEY]);
+  });
 
   test('a keep taken back this launch stays taken back', async () => {
     // A resumed old session's keep, changed in the decisions list before
@@ -296,9 +281,7 @@ describe('importSiftedKeeps', () => {
     });
     await importSiftedKeeps(music, 'apple-music', ROAD_TRIP);
     await expect(loadReviewedIds(KEY)).resolves.toEqual(new Set(['b']));
-    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([
-      KEY,
-    ]);
+    expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([KEY]);
   });
 
   test('a ledger write that fails leaves the playlist to be looked at again', async () => {
@@ -344,8 +327,7 @@ describe('importSiftedKeeps', () => {
     test("Start Sifting while Setup's import is loading the playlist: one load", async () => {
       const { music, release } = slowRoadTrip();
       const look = importSiftedKeeps(music, 'apple-music', ROAD_TRIP);
-      for (let i = 0; i < 50 && p1Loads(music) === 0; i += 1)
-        await new Promise<void>((r) => setImmediate(r));
+      for (let i = 0; i < 50 && p1Loads(music) === 0; i += 1) await new Promise<void>((r) => setImmediate(r));
       expect(p1Loads(music)).toBe(1);
       const sift = loadPlaylistTracksOnce(music, 'p1');
       release();
@@ -361,8 +343,7 @@ describe('importSiftedKeeps', () => {
       const look = importSiftedKeeps(music, 'apple-music', ROAD_TRIP);
       // Past its "- Sifted" and on to the playlist, which is still loading.
       const loadedSifted = () => music.loadPlaylistTracks.mock.calls.some(([id]) => id === 's1');
-      for (let i = 0; i < 50 && !loadedSifted(); i += 1)
-        await new Promise<void>((r) => setImmediate(r));
+      for (let i = 0; i < 50 && !loadedSifted(); i += 1) await new Promise<void>((r) => setImmediate(r));
       for (let i = 0; i < 10; i += 1) await new Promise<void>((r) => setImmediate(r));
       release();
       await Promise.all([sift, look]);
@@ -413,9 +394,7 @@ describe('importSiftedKeeps', () => {
       await importSiftedKeeps(music, 'apple-music', ROAD_TRIP);
       expect(music.loadPlaylistTracks).not.toHaveBeenCalledWith('gone');
       expect(Sentry.captureException).not.toHaveBeenCalled();
-      expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([
-        KEY,
-      ]);
+      expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([KEY]);
     });
 
     test('a playlist already looked at by name is looked at again with it, once', async () => {
@@ -469,9 +448,7 @@ describe('importSiftedKeeps', () => {
       AsyncStorage.setItem.mockImplementationOnce(async () => {
         throw new Error('disk full');
       });
-      await expect(
-        rememberSiftedPlaylist('apple-music', ROAD_TRIP, 's10'),
-      ).resolves.toBeUndefined();
+      await expect(rememberSiftedPlaylist('apple-music', ROAD_TRIP, 's10')).resolves.toBeUndefined();
       expect(Sentry.captureException).toHaveBeenCalledWith(expect.any(Error), {
         tags: { flow: 'sifted-import' },
       });
@@ -485,9 +462,7 @@ describe('importSiftedKeeps', () => {
     test("reopening a playlist leaves the others' flags alone", async () => {
       await AsyncStorage.setItem('sift_sifted_imported', JSON.stringify(['other', KEY]));
       await rememberSiftedPlaylist('apple-music', ROAD_TRIP, 's9');
-      expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual([
-        'other',
-      ]);
+      expect(JSON.parse((await AsyncStorage.getItem('sift_sifted_imported')) ?? 'null')).toEqual(['other']);
     });
 
     test('an unreadable flag list reopens nothing and reports nothing', async () => {
@@ -509,10 +484,7 @@ describe('importSiftedKeeps', () => {
     });
 
     test("entries that aren't lists of ids count only their ids", async () => {
-      await AsyncStorage.setItem(
-        'sift_sifted_ids',
-        JSON.stringify({ [KEY]: ['s9', 7], other: 'x' }),
-      );
+      await AsyncStorage.setItem('sift_sifted_ids', JSON.stringify({ [KEY]: ['s9', 7], other: 'x' }));
       const music = renamed();
       await importSiftedKeeps(music, 'apple-music', ROAD_TRIP);
       await expect(loadReviewedIds(KEY)).resolves.toEqual(new Set(['a']));

@@ -10,9 +10,7 @@
 const actual = jest.requireActual('@react-native-async-storage/async-storage/jest');
 
 const store = actual.default;
-const legacy = Object.fromEntries(
-  Object.keys(store).map((method) => [method, jest.fn(store[method])]),
-);
+const legacy = Object.fromEntries(Object.keys(store).map((method) => [method, jest.fn(store[method])]));
 
 module.exports = {
   __esModule: true,

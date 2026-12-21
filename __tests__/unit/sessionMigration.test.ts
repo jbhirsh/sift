@@ -133,9 +133,7 @@ describe('saved sessions from every build (#61)', () => {
     const saved = await loadSession();
     if (!saved) throw new Error('fixture did not load');
     expectNoGoneFields(saved);
-    expectNoGoneFields(
-      resumeState(saved, { provider: 'apple-music', connectionStatus: 'connected' }),
-    );
+    expectNoGoneFields(resumeState(saved, { provider: 'apple-music', connectionStatus: 'connected' }));
     await expect(loadReviewedIds(ROAD_TRIP)).resolves.toEqual(new Set(['a']));
   });
 
@@ -217,9 +215,7 @@ describe('saved sessions from every build (#61)', () => {
     await AsyncStorage.setItem('sift_session_v2', JSON.stringify(v7State));
     await AsyncStorage.setItem('sift_session_v2_tracks_b', JSON.stringify(v5Tracks));
     const saved = await loadSession();
-    expect(
-      saved?.tracks.every((t) => t.trackNumber === undefined && t.discNumber === undefined),
-    ).toBe(true);
+    expect(saved?.tracks.every((t) => t.trackNumber === undefined && t.discNumber === undefined)).toBe(true);
   });
 
   test('this build saves the current shape: the "- Sifted" fields are never written', async () => {
@@ -241,9 +237,11 @@ describe('saved sessions from every build (#61)', () => {
     await AsyncStorage.setItem('sift_session_v2_tracks_b', JSON.stringify(v5Tracks));
     const saved = await loadSession();
     if (!saved) throw new Error('fixture did not load');
-    expect(
-      resumeState(saved, { provider: 'apple-music', connectionStatus: 'connected' }).pending,
-    ).toEqual({ trackId: 'c', decision: 'skip', at: 1760097600000 });
+    expect(resumeState(saved, { provider: 'apple-music', connectionStatus: 'connected' }).pending).toEqual({
+      trackId: 'c',
+      decision: 'skip',
+      at: 1760097600000,
+    });
   });
 
   test('older shapes resume with nothing held', async () => {
@@ -281,8 +279,6 @@ describe('saved sessions from every build (#61)', () => {
   test('a Spotify session (#140) is set aside, not resumed', async () => {
     await AsyncStorage.setItem('sift_session', JSON.stringify(spotify));
     await expect(loadSession()).resolves.toBeNull();
-    await expect(AsyncStorage.getItem('sift_session.invalid')).resolves.toBe(
-      JSON.stringify(spotify),
-    );
+    await expect(AsyncStorage.getItem('sift_session.invalid')).resolves.toBe(JSON.stringify(spotify));
   });
 });

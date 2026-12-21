@@ -47,11 +47,7 @@ describe('touch marks for PR GIFs', () => {
   it('a slow drag still leaves dots: it measures from the last dot, not the moving ring', () => {
     let marks = touchDown(NO_MARKS, 0, 0, 0);
     for (let x = 1; x <= TRAIL_SPACING * 3; x += 1) marks = touchMove(marks, x, 0, x);
-    expect(marks.trail.map((dot) => dot.x)).toEqual([
-      TRAIL_SPACING,
-      TRAIL_SPACING * 2,
-      TRAIL_SPACING * 3,
-    ]);
+    expect(marks.trail.map((dot) => dot.x)).toEqual([TRAIL_SPACING, TRAIL_SPACING * 2, TRAIL_SPACING * 3]);
     expect(marks.press).toMatchObject({ x: TRAIL_SPACING * 3 });
   });
 

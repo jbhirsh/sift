@@ -3,27 +3,13 @@ import { Alert, Linking } from 'react-native';
 import * as Sentry from '@sentry/react-native';
 import { useSift } from '../context/SiftContext';
 import { useMusicProviderService } from '../context/MusicProviderContext';
-import {
-  forgetRemovals,
-  logRemoval,
-  loadHistory,
-  removeFromHistory,
-} from '../services/RemovalHistoryStore';
+import { forgetRemovals, logRemoval, loadHistory, removeFromHistory } from '../services/RemovalHistoryStore';
 import { sortTracks } from '../utils/sorting';
 import { TrackIndex } from '../utils/trackIdentity';
-import {
-  APPLE_REMOVED_PLAYLIST,
-  collectedRemovalIds,
-  collectsRemovals,
-} from '../utils/libraryRemovals';
+import { APPLE_REMOVED_PLAYLIST, collectedRemovalIds, collectsRemovals } from '../utils/libraryRemovals';
 import { ledgerKey } from '../utils/reviewedLedger';
 import { AddShortfallError, batches } from '../utils/musicKit';
-import {
-  ACCESS_REQUIRED,
-  keptSaveRetryable,
-  loadFailureMessage,
-  siftedPlaylistName,
-} from '../utils/sessionCopy';
+import { ACCESS_REQUIRED, keptSaveRetryable, loadFailureMessage, siftedPlaylistName } from '../utils/sessionCopy';
 import { matchesFilter } from '../utils/trackFilter';
 import { withoutIds } from '../utils/withoutIds';
 import { loadReviewedIds, markReviewed, unmarkReviewed } from '../services/ReviewedLedgerStore';
@@ -201,24 +187,17 @@ export function useMusicProvider() {
     async (stillWanted: () => boolean = () => true): Promise<boolean> => {
       // Either way access is granted, say so: Settings shows connectionStatus,
       // which otherwise stays "Not checked" for the whole launch.
-      if (
-        (await providerRef.current.isAuthorized()) ||
-        (await providerRef.current.requestAuthorization())
-      ) {
+      if ((await providerRef.current.isAuthorized()) || (await providerRef.current.requestAuthorization())) {
         dispatch({ type: 'SET_CONNECTION_STATUS', status: 'connected' });
         return true;
       }
       // Asked for by a load that was cancelled since: say nothing.
       if (!stillWanted()) return false;
       dispatch({ type: 'SET_CONNECTION_STATUS', status: 'disconnected' });
-      Alert.alert(
-        'Music Access Required',
-        'Sift needs access to your music library. Please enable it in Settings.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Open Settings', onPress: () => Linking.openSettings() },
-        ],
-      );
+      Alert.alert('Music Access Required', 'Sift needs access to your music library. Please enable it in Settings.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Open Settings', onPress: () => Linking.openSettings() },
+      ]);
       return false;
     },
     [providerRef, dispatch],
@@ -286,8 +265,7 @@ export function useMusicProvider() {
 
   /** Where a track's preview sits in the full track (a chorus hint); null when unknown. */
   const previewOffset = useCallback(
-    async (trackID: string): Promise<number | null> =>
-      (await providerRef.current.previewOffset?.(trackID)) ?? null,
+    async (trackID: string): Promise<number | null> => (await providerRef.current.previewOffset?.(trackID)) ?? null,
     [providerRef],
   );
 
@@ -412,10 +390,7 @@ export function useMusicProvider() {
               const history = await loadHistory();
               const removedIds = new Set(
                 history
-                  .filter(
-                    (r) =>
-                      r.source.type === 'playlist' && r.source.playlist.id === source.playlist.id,
-                  )
+                  .filter((r) => r.source.type === 'playlist' && r.source.playlist.id === source.playlist.id)
                   .map((r) => r.track.id),
               );
               ({ tracks, dropped: filteredAsRemoved } = withoutIds(tracks, removedIds));
@@ -506,15 +481,7 @@ export function useMusicProvider() {
         if (loadingInProgressRef.current === generation) loadingInProgressRef.current = null;
       }
     },
-    [
-      providerRef,
-      dispatch,
-      ensureAccess,
-      state.source,
-      state.sortOrder,
-      state.provider,
-      state.filter,
-    ],
+    [providerRef, dispatch, ensureAccess, state.source, state.sortOrder, state.provider, state.filter],
   );
 
   /**
@@ -546,9 +513,7 @@ export function useMusicProvider() {
           }
         : (id: string) => service.removeFromLibrary([id]);
     const due = removed.filter(
-      (track) =>
-        failedRemovalIds.includes(track.id) &&
-        (removalRetryAttempts.get(track.id) ?? 0) < MAX_REMOVAL_RETRIES,
+      (track) => failedRemovalIds.includes(track.id) && (removalRetryAttempts.get(track.id) ?? 0) < MAX_REMOVAL_RETRIES,
     );
     // Nothing due: don't hold the in-flight slot, which would turn away
     // another screen's retry that has work.
@@ -622,8 +587,7 @@ export function useMusicProvider() {
         }
       } catch (err) {
         Sentry.captureException(err, { tags: { flow: 'remove-track' } });
-        if (report)
-          dispatch({ type: 'ADD_REMOVAL_ERROR', error: track.name, failedRemovalId: track.id });
+        if (report) dispatch({ type: 'ADD_REMOVAL_ERROR', error: track.name, failedRemovalId: track.id });
         // A failed collected removal left the song where it was and out of
         // "Sift — Removed": drop its record so the next sift offers it
         // again rather than hiding it for good.
@@ -753,16 +717,12 @@ export function useMusicProvider() {
         const service = providerRef.current;
         // An earlier write that timed out may still be landing: wait for the
         // library writes to finish rather than read the playlist under them.
-        if (
-          service.writesSettled &&
-          !(await settlesWithin(service.writesSettled(), KEPT_SAVE_SETTLE_MS))
-        ) {
+        if (service.writesSettled && !(await settlesWithin(service.writesSettled(), KEPT_SAVE_SETTLE_MS))) {
           throw new Error(STILL_FINISHING);
         }
         // Read after the queue: keeps recorded while an earlier save ran count.
         const remembered = [...(await loadReviewedIds(ledgerKey(provider, source)))];
-        if (remembered.length === 0)
-          return { playlistName, sourceName, kept: 0, added: 0, notAdded: 0, leftOut: 0 };
+        if (remembered.length === 0) return { playlistName, sourceName, kept: 0, added: 0, notAdded: 0, leftOut: 0 };
         // Only songs still in the playlist: the ledger's ids came from its
         // loads, and a song taken out of it since can't be matched by song.
         const loadPlaylistTracks = service.loadPlaylistTracks?.bind(service);
@@ -772,18 +732,14 @@ export function useMusicProvider() {
         const inSource = new Map(sourceTracks.map((t) => [t.id, t]));
         const kept = remembered.flatMap((id) => inSource.get(id) ?? []);
         const leftOut = remembered.length - kept.length;
-        if (kept.length === 0)
-          return { playlistName, sourceName, kept: 0, added: 0, notAdded: 0, leftOut };
+        if (kept.length === 0) return { playlistName, sourceName, kept: 0, added: 0, notAdded: 0, leftOut };
         const addToPlaylist = service.addToPlaylist.bind(service);
 
         const listed = service.findPlaylists
           ? await service.findPlaylists(playlistName)
-          : ((await service.loadPlaylists?.())
-              ?.filter((p) => p.name === playlistName)
-              .map((p) => p.id) ?? []);
+          : ((await service.loadPlaylists?.())?.filter((p) => p.name === playlistName).map((p) => p.id) ?? []);
         const mine = createdKeptPlaylists.get(playlistName);
-        let playlistId =
-          mine != null && (listed.includes(mine) || !service.findPlaylists) ? mine : listed[0];
+        let playlistId = mine != null && (listed.includes(mine) || !service.findPlaylists) ? mine : listed[0];
         let missing: string[];
         if (playlistId == null) {
           playlistId = await service.createPlaylist(playlistName);
@@ -864,8 +820,7 @@ export function useMusicProvider() {
    * (services/SiftedImport). Never rejects.
    */
   const rememberSiftedKeeps = useCallback(
-    (source: SiftSource): Promise<void> =>
-      importSiftedKeeps(providerRef.current, state.provider, source),
+    (source: SiftSource): Promise<void> => importSiftedKeeps(providerRef.current, state.provider, source),
     [providerRef, state.provider],
   );
 

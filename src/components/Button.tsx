@@ -83,12 +83,7 @@ function variantContainer(variant: Variant, tint: string, disabled: boolean): Vi
   }
 }
 
-function variantLabel(
-  variant: Variant,
-  tint: string,
-  defaultText: string,
-  disabled: boolean,
-): TextStyle {
+function variantLabel(variant: Variant, tint: string, defaultText: string, disabled: boolean): TextStyle {
   switch (variant) {
     case 'primary':
       return { color: '#FFFFFF' };

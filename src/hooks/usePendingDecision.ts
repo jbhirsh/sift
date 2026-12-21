@@ -96,8 +96,7 @@ export function useSendSavedPending(): (session: SiftSession | null) => void {
       if (!track) return;
       const from = { source: session.source, provider: session.provider };
       if (pending.decision === 'remove') void removeTrack(track, from);
-      if (pending.decision === 'keep')
-        void markReviewed(ledgerKey(from.provider, from.source), track.id);
+      if (pending.decision === 'keep') void markReviewed(ledgerKey(from.provider, from.source), track.id);
     },
     [removeTrack],
   );
@@ -108,9 +107,7 @@ export function useSendSavedPending(): (session: SiftSession | null) => void {
  * straight away when the screen goes away or the app leaves the foreground.
  * For the Sift screen.
  */
-export function useHoldPendingDecision(
-  sendPending: (pending: PendingDecision | null) => void,
-): void {
+export function useHoldPendingDecision(sendPending: (pending: PendingDecision | null) => void): void {
   const { state } = useSift();
   const pendingRef = useRef(state.pending);
   useEffect(() => {

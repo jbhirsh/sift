@@ -74,9 +74,7 @@ function TestConsumer() {
       <Text testID="removalErrorsCount">{ctx.state.removalErrors.length}</Text>
       <TouchableOpacity
         testID="add-removal-error"
-        onPress={() =>
-          ctx.dispatch({ type: 'ADD_REMOVAL_ERROR', error: 'Could not remove Track B' })
-        }
+        onPress={() => ctx.dispatch({ type: 'ADD_REMOVAL_ERROR', error: 'Could not remove Track B' })}
       />
       <TouchableOpacity
         testID="resume-with-pending"
@@ -92,10 +90,7 @@ function TestConsumer() {
           })
         }
       />
-      <TouchableOpacity
-        testID="set-phase-setup"
-        onPress={() => ctx.dispatch({ type: 'SET_PHASE', phase: 'setup' })}
-      />
+      <TouchableOpacity testID="set-phase-setup" onPress={() => ctx.dispatch({ type: 'SET_PHASE', phase: 'setup' })} />
     </>
   );
 }
@@ -192,9 +187,7 @@ describe('SiftProvider', () => {
 
   test('useSift throws when used outside SiftProvider', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
-    await expect(render(<TestConsumer />)).rejects.toThrow(
-      'useSift must be used within a SiftProvider',
-    );
+    await expect(render(<TestConsumer />)).rejects.toThrow('useSift must be used within a SiftProvider');
     consoleError.mockRestore();
   });
 
@@ -260,9 +253,7 @@ describe('SiftProvider', () => {
       await fireEvent.press(getByTestId('flush-pending-save'));
       // The pending session is persisted immediately, with the last decision.
       expect(SessionStore.saveSession).toHaveBeenCalledTimes(1);
-      expect(SessionStore.saveSession).toHaveBeenCalledWith(
-        expect.objectContaining({ cursor: 1, kept: [mockTrackA] }),
-      );
+      expect(SessionStore.saveSession).toHaveBeenCalledWith(expect.objectContaining({ cursor: 1, kept: [mockTrackA] }));
 
       // The cancelled debounce timer must not fire a duplicate write.
       await act(() => {
@@ -336,9 +327,7 @@ describe('SiftProvider', () => {
 
       expect(getByTestId('phase').props.children).toBe('setup');
       expect(SessionStore.saveSession).toHaveBeenCalledTimes(1);
-      expect(SessionStore.saveSession).toHaveBeenCalledWith(
-        expect.objectContaining({ cursor: 1, kept: [mockTrackA] }),
-      );
+      expect(SessionStore.saveSession).toHaveBeenCalledWith(expect.objectContaining({ cursor: 1, kept: [mockTrackA] }));
 
       await act(() => {
         jest.advanceTimersByTime(1000);

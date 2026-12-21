@@ -12,12 +12,5 @@ export default function GlassBackground({ phase }: GlassBackgroundProps) {
   const { gradientColors } = useTheme();
   const colors = gradientColors(phase);
 
-  return (
-    <LinearGradient
-      colors={colors}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={StyleSheet.absoluteFill}
-    />
-  );
+  return <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />;
 }

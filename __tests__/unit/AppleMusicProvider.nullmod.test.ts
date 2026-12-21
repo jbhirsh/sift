@@ -21,9 +21,7 @@ describe('AppleMusicProvider null module guard', () => {
       // concatenated string fragments is caught, not just the first.
       expect(() => new AppleMusicProvider()).toThrow('Native MusicKit module is not available');
       expect(() => new AppleMusicProvider()).toThrow('running in Expo Go');
-      expect(() => new AppleMusicProvider()).toThrow(
-        'Use a development build (EAS Build) to access native modules.',
-      );
+      expect(() => new AppleMusicProvider()).toThrow('Use a development build (EAS Build) to access native modules.');
     });
   });
 });

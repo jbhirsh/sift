@@ -55,9 +55,7 @@ describe('removeExplanation', () => {
   });
 
   test('a provider that deletes says so', () => {
-    expect(removeExplanation(deleting, library)).toBe(
-      'Removed songs are taken out of your library.',
-    );
+    expect(removeExplanation(deleting, library)).toBe('Removed songs are taken out of your library.');
     expect(removeExplanation(deleting, playlist)).toBe(
       'Removed songs leave this playlist. Kept songs stay, and you can save them as a playlist when you’re done.',
     );
@@ -96,9 +94,7 @@ describe('finishing a Remove in Music', () => {
   test('the removed list to share: one "Name \u2014 Artist" a line', () => {
     const a = { id: '1', name: 'Peaches', artist: 'Justin Bieber' } as Track;
     const b = { id: '2', name: 'drivers license', artist: 'Olivia Rodrigo' } as Track;
-    expect(removedListText([a, b])).toBe(
-      'Peaches \u2014 Justin Bieber\ndrivers license \u2014 Olivia Rodrigo',
-    );
+    expect(removedListText([a, b])).toBe('Peaches \u2014 Justin Bieber\ndrivers license \u2014 Olivia Rodrigo');
     expect(removedListText([])).toBe('');
   });
 
@@ -115,15 +111,9 @@ describe('finishing a Remove in Music', () => {
 describe('loadFailureMessage (#174)', () => {
   test("names what didn't load, never the service's own text", () => {
     const raw = new Error('Something MusicKit said.');
-    expect(loadFailureMessage(library, raw)).toBe(
-      'Couldn\u2019t load your library. Try again in a moment.',
-    );
-    expect(loadFailureMessage(playlist, raw)).toBe(
-      'Couldn\u2019t load "Workout Mix". Try again in a moment.',
-    );
-    expect(loadFailureMessage(library, 'not an Error')).toBe(
-      'Couldn\u2019t load your library. Try again in a moment.',
-    );
+    expect(loadFailureMessage(library, raw)).toBe('Couldn\u2019t load your library. Try again in a moment.');
+    expect(loadFailureMessage(playlist, raw)).toBe('Couldn\u2019t load "Workout Mix". Try again in a moment.');
+    expect(loadFailureMessage(library, 'not an Error')).toBe('Couldn\u2019t load your library. Try again in a moment.');
   });
 
   test('a playlist gone from the library says to pick another, not to try again', () => {
@@ -132,9 +122,7 @@ describe('loadFailureMessage (#174)', () => {
       'Couldn\u2019t find "Workout Mix" in your library. Pick another playlist.',
     );
     // The library itself can't be gone: the general words.
-    expect(loadFailureMessage(library, gone)).toBe(
-      'Couldn\u2019t load your library. Try again in a moment.',
-    );
+    expect(loadFailureMessage(library, gone)).toBe('Couldn\u2019t load your library. Try again in a moment.');
   });
 
   test('access taken away says where to allow it', () => {
@@ -147,9 +135,7 @@ describe('loadFailureMessage (#174)', () => {
   });
 
   test('a lost connection says so', () => {
-    expect(
-      loadFailureMessage(playlist, new Error('The Internet connection appears to be offline.')),
-    ).toBe(
+    expect(loadFailureMessage(playlist, new Error('The Internet connection appears to be offline.'))).toBe(
       'Couldn\u2019t load "Workout Mix": Music can\u2019t be reached. Check your connection, then try again.',
     );
   });
@@ -194,9 +180,7 @@ describe('discardConfirmation', () => {
       unfinished: true,
     }).message;
     expect(
-      finished.endsWith(
-        'Starting over clears this summary and its Restore buttons. You won’t be able to resume it.',
-      ),
+      finished.endsWith('Starting over clears this summary and its Restore buttons. You won’t be able to resume it.'),
     ).toBe(true);
     const complete = discardConfirmation('apple-music', library, counts, 'done').message;
     expect(complete).not.toContain('resume');
@@ -249,12 +233,7 @@ describe('discardConfirmation', () => {
   });
 
   test('leaving a finished sift says what goes: the summary and Restore', () => {
-    const copy = discardConfirmation(
-      'apple-music',
-      library,
-      { kept: 2, removed: 1, skipped: 0, total: 3 },
-      'done',
-    );
+    const copy = discardConfirmation('apple-music', library, { kept: 2, removed: 1, skipped: 0, total: 3 }, 'done');
     expect(copy.title).toBe('Start Over?');
     expect(copy.message).toBe(
       `You made 3 decisions (2 kept, 1 removed, 0 skipped) in your sift of your library. Songs you removed stay in "${APPLE_REMOVED_PLAYLIST}". ` +
@@ -275,9 +254,7 @@ const track = (id: string, name: string): Track => ({
 
 describe('failedRemovalCount', () => {
   test('counts removed tracks whose removal failed, by id', () => {
-    expect(
-      failedRemovalCount([track('1', 'A'), track('2', 'B'), track('3', 'C')], ['1', '3']),
-    ).toBe(2);
+    expect(failedRemovalCount([track('1', 'A'), track('2', 'B'), track('3', 'C')], ['1', '3'])).toBe(2);
     expect(failedRemovalCount([track('1', 'A')], [])).toBe(0);
   });
 
@@ -293,12 +270,9 @@ describe('failedRemovalCount', () => {
 
 describe('legacyFailedRemovalIds', () => {
   test('the removed tracks whose name is a removal error', () => {
-    expect(
-      legacyFailedRemovalIds(
-        [track('1', 'A'), track('2', 'B'), track('3', 'C')],
-        ['B', 'C: offline'],
-      ),
-    ).toEqual(['2']);
+    expect(legacyFailedRemovalIds([track('1', 'A'), track('2', 'B'), track('3', 'C')], ['B', 'C: offline'])).toEqual([
+      '2',
+    ]);
     expect(legacyFailedRemovalIds([track('1', 'A')], [])).toEqual([]);
   });
 });
@@ -312,12 +286,8 @@ describe('removedListSubtitle', () => {
     expect(removedListSubtitle('apple-music', playlist, 5, 0)).toBe(
       `These tracks have been added to "${APPLE_REMOVED_PLAYLIST}" in Music.`,
     );
-    expect(removedListSubtitle(deleting, playlist, 5, 0)).toBe(
-      'These tracks have been removed from "Workout Mix".',
-    );
-    expect(removedListSubtitle(deleting, library, 5, 0)).toBe(
-      'These tracks have been removed from your library.',
-    );
+    expect(removedListSubtitle(deleting, playlist, 5, 0)).toBe('These tracks have been removed from "Workout Mix".');
+    expect(removedListSubtitle(deleting, library, 5, 0)).toBe('These tracks have been removed from your library.');
   });
 
   test('some failed: real counts, never "most"', () => {
@@ -349,19 +319,14 @@ describe('Done copy (#142)', () => {
   test('doneHeadline: a sift ended early says how far it got', () => {
     expect(doneHeadline(library, 37, 2655)).toEqual({
       title: 'Finished for now.',
-      subtitle:
-        'You reviewed 37 of the 2,655 songs in this sift of your library. 2,618 not reviewed.',
+      subtitle: 'You reviewed 37 of the 2,655 songs in this sift of your library. 2,618 not reviewed.',
     });
     expect(doneHeadline(playlist, 1, 1).title).toBe('All done.');
   });
 
   test('doneHeadline: a complete sift names what was sifted', () => {
-    expect(doneHeadline(library, 10, 10).subtitle).toBe(
-      'You reviewed every song in this sift of your library.',
-    );
-    expect(doneHeadline(playlist, 10, 10).subtitle).toBe(
-      'You reviewed every song in this sift of "Workout Mix".',
-    );
+    expect(doneHeadline(library, 10, 10).subtitle).toBe('You reviewed every song in this sift of your library.');
+    expect(doneHeadline(playlist, 10, 10).subtitle).toBe('You reviewed every song in this sift of "Workout Mix".');
   });
 
   test('the kept-songs playlist is named for its source', () => {
@@ -371,16 +336,10 @@ describe('Done copy (#142)', () => {
 
   test('keptSaveMessage says how many were saved, or that all were there already', () => {
     const base = { playlistName: 'Mix - Sifted', sourceName: 'Mix', notAdded: 0, leftOut: 0 };
-    expect(keptSaveMessage({ ...base, kept: 4, added: 3 })).toBe(
-      'Saved 3 songs to "Mix - Sifted".',
-    );
+    expect(keptSaveMessage({ ...base, kept: 4, added: 3 })).toBe('Saved 3 songs to "Mix - Sifted".');
     expect(keptSaveMessage({ ...base, kept: 1, added: 1 })).toBe('Saved 1 song to "Mix - Sifted".');
-    expect(keptSaveMessage({ ...base, kept: 1200, added: 1200 })).toBe(
-      'Saved 1,200 songs to "Mix - Sifted".',
-    );
-    expect(keptSaveMessage({ ...base, kept: 4, added: 0 })).toBe(
-      'All kept songs are already in "Mix - Sifted".',
-    );
+    expect(keptSaveMessage({ ...base, kept: 1200, added: 1200 })).toBe('Saved 1,200 songs to "Mix - Sifted".');
+    expect(keptSaveMessage({ ...base, kept: 4, added: 0 })).toBe('All kept songs are already in "Mix - Sifted".');
     expect(keptSaveMessage({ ...base, kept: 0, added: 0 })).toBe('No kept songs to save yet.');
   });
 
@@ -413,9 +372,7 @@ describe('Done copy (#142)', () => {
   });
 
   test('keptSaveFailure names the playlist and the reason', () => {
-    expect(keptSaveFailure('Mix - Sifted', 'Offline.')).toBe(
-      'Couldn’t save to "Mix - Sifted": Offline.',
-    );
+    expect(keptSaveFailure('Mix - Sifted', 'Offline.')).toBe('Couldn’t save to "Mix - Sifted": Offline.');
   });
 
   test('nothingRemovedNote points at the next action', () => {
@@ -475,10 +432,7 @@ describe('discardConfirmation for a library whose removals are not collected', (
 describe('discardConfirmation and unfinished', () => {
   test('only Done adds the line about the cards left: Start Over says it once', () => {
     const counts = { kept: 1, removed: 0, skipped: 0, total: 1 };
-    expect(
-      discardConfirmation('apple-music', library, counts, 'start-over', { unfinished: true })
-        .message,
-    ).toBe(
+    expect(discardConfirmation('apple-music', library, counts, 'start-over', { unfinished: true }).message).toBe(
       `You have 1 decision so far (1 kept, 0 removed, 0 skipped) in your sift of your library. ${RESUME}`,
     );
   });

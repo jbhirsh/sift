@@ -164,9 +164,7 @@ export function clearHistoryForSource(playlistId: string): Promise<boolean> {
     try {
       const { records: history } = await loadForMutation();
       const filtered = history.filter(
-        (r) =>
-          r.collected === true ||
-          !(r.source.type === 'playlist' && r.source.playlist.id === playlistId),
+        (r) => r.collected === true || !(r.source.type === 'playlist' && r.source.playlist.id === playlistId),
       );
       await writeHistory(filtered);
       return true;
@@ -205,9 +203,7 @@ export function removeFromHistory(trackId: string, source: SiftSource): Promise<
   return enqueueMutation(async () => {
     try {
       const { records: history, reset } = await loadForMutation();
-      const filtered = history.filter(
-        (r) => !(r.track.id === trackId && sameSource(r.source, source)),
-      );
+      const filtered = history.filter((r) => !(r.track.id === trackId && sameSource(r.source, source)));
       // After a reset the file must be rewritten even when nothing matched,
       // or every later Restore would back the same file up again.
       if (reset || filtered.length !== history.length) {

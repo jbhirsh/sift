@@ -161,11 +161,7 @@ afterAll(() => {
 });
 
 import * as Sentry from '@sentry/react-native';
-import {
-  AppleMusicProvider,
-  RECENT_PLAYLIST_SECONDS,
-  WRITE_STALL_MS,
-} from '../../src/services/AppleMusicProvider';
+import { AppleMusicProvider, RECENT_PLAYLIST_SECONDS, WRITE_STALL_MS } from '../../src/services/AppleMusicProvider';
 import { AddShortfallError, PLAYLISTS_PAGE_SIZE } from '../../src/utils/musicKit';
 import { QueueStallError } from '../../src/utils/serialQueue';
 
@@ -265,9 +261,7 @@ describe('AppleMusicProvider', () => {
       ids.forEach((id) => fake.library.set(id, rawSong(id)));
       fake.failLibraryLookups.add('t3');
       const tracks = await provider.loadPlaylistTracks('pl');
-      expect(mockNative.lookupLibrarySongs.mock.calls.map(([batch]) => batch.length)).toEqual([
-        100, 50,
-      ]);
+      expect(mockNative.lookupLibrarySongs.mock.calls.map(([batch]) => batch.length)).toEqual([100, 50]);
       expect(tracks[3].playCount).toBe(0);
       expect(tracks[4].playCount).toBe(10);
     });
@@ -310,12 +304,8 @@ describe('AppleMusicProvider', () => {
     test('lookups go out 100 ids at a time', async () => {
       const ids = Array.from({ length: 250 }, (_, i) => `x${i}`);
       await provider.warmSongCache(ids);
-      expect(mockNative.lookupLibrarySongs.mock.calls.map(([b]) => b.length)).toEqual([
-        100, 100, 50,
-      ]);
-      expect(mockNative.lookupCatalogSongs.mock.calls.map(([b]) => b.length)).toEqual([
-        100, 100, 50,
-      ]);
+      expect(mockNative.lookupLibrarySongs.mock.calls.map(([b]) => b.length)).toEqual([100, 100, 50]);
+      expect(mockNative.lookupCatalogSongs.mock.calls.map(([b]) => b.length)).toEqual([100, 100, 50]);
     });
 
     test('a playlist sift reloads its playlist, bringing back entries no lookup finds (#54)', async () => {
@@ -342,8 +332,7 @@ describe('AppleMusicProvider', () => {
         expect.objectContaining({
           category: 'music-provider',
           level: 'warning',
-          message:
-            'warmSongCache: reloading the playlist failed (No tracks found for the given IDs.)',
+          message: 'warmSongCache: reloading the playlist failed (No tracks found for the given IDs.)',
         }),
       );
     });
@@ -356,9 +345,7 @@ describe('AppleMusicProvider', () => {
     });
 
     test('a rejected library lookup (not authorized) reaches the caller', async () => {
-      mockNative.lookupLibrarySongs.mockRejectedValueOnce(
-        new Error('Music library access not authorized.'),
-      );
+      mockNative.lookupLibrarySongs.mockRejectedValueOnce(new Error('Music library access not authorized.'));
       await expect(provider.warmSongCache(['x'])).rejects.toThrow('not authorized');
     });
 
@@ -384,15 +371,10 @@ describe('AppleMusicProvider', () => {
 
     test('with matching metadata, a catalog answer under another id is filed under the requested one', async () => {
       fake.catalogAliases.set('req', 'canon');
-      fake.catalog.set(
-        'canon',
-        rawSong('canon', { name: 'Peaches', artist: 'Justin Bieber', duration: 198 }),
-      );
+      fake.catalog.set('canon', rawSong('canon', { name: 'Peaches', artist: 'Justin Bieber', duration: 198 }));
       await resolve(
         ['req'],
-        new Map([
-          ['req', { id: 'req', title: 'Peaches', artist: 'Justin Bieber', duration: 198.5 }],
-        ]),
+        new Map([['req', { id: 'req', title: 'Peaches', artist: 'Justin Bieber', duration: 198.5 }]]),
       );
       expect(mockNative.aliasCachedItem).toHaveBeenCalledWith('canon', 'req');
       expect(mockNative.cachedKinds(['req'])).toEqual(['song']);
@@ -400,14 +382,8 @@ describe('AppleMusicProvider', () => {
 
     test("metadata that doesn't match, or belongs to another id, pairs nothing", async () => {
       fake.catalogAliases.set('req', 'canon');
-      fake.catalog.set(
-        'canon',
-        rawSong('canon', { name: 'Peaches', artist: 'Justin Bieber', duration: 198 }),
-      );
-      await resolve(
-        ['req'],
-        new Map([['req', { id: 'req', title: 'Other', artist: 'Justin Bieber', duration: 198 }]]),
-      );
+      fake.catalog.set('canon', rawSong('canon', { name: 'Peaches', artist: 'Justin Bieber', duration: 198 }));
+      await resolve(['req'], new Map([['req', { id: 'req', title: 'Other', artist: 'Justin Bieber', duration: 198 }]]));
       await resolve(
         ['req'],
         new Map([['zzz', { id: 'zzz', title: 'Peaches', artist: 'Justin Bieber', duration: 198 }]]),
@@ -417,10 +393,7 @@ describe('AppleMusicProvider', () => {
 
     test('ids the catalog answered under their own id stay out of the pairing', async () => {
       fake.catalogAliases.set('req', 'canon');
-      fake.catalog.set(
-        'canon',
-        rawSong('canon', { name: 'Peaches', artist: 'Justin Bieber', duration: 198 }),
-      );
+      fake.catalog.set('canon', rawSong('canon', { name: 'Peaches', artist: 'Justin Bieber', duration: 198 }));
       fake.catalog.set('direct', rawSong('direct'));
       await resolve(
         ['direct', 'req'],
@@ -433,10 +406,7 @@ describe('AppleMusicProvider', () => {
 
     test('two unanswered ids in one batch pair nothing, even with metadata', async () => {
       fake.catalogAliases.set('r1', 'canon');
-      fake.catalog.set(
-        'canon',
-        rawSong('canon', { name: 'Peaches', artist: 'Justin Bieber', duration: 198 }),
-      );
+      fake.catalog.set('canon', rawSong('canon', { name: 'Peaches', artist: 'Justin Bieber', duration: 198 }));
       const meta = { title: 'Peaches', artist: 'Justin Bieber', duration: 198 };
       await resolve(
         ['r1', 'r2'],
@@ -557,15 +527,13 @@ describe('AppleMusicProvider', () => {
     // without the removed entries. The fake does the same, yielding a turn
     // between the two, so overlapping removals would undo each other.
     beforeEach(() => {
-      mockNative.removeFromPlaylist.mockImplementation(
-        async (playlistID: string, ids: string[]) => {
-          const playlist = fake.playlists.get(playlistID);
-          if (!playlist) throw new Error('No tracks found for the given IDs.');
-          const remaining = playlist.items.filter((id) => !ids.includes(id));
-          await new Promise((resolve) => setTimeout(resolve, 0));
-          playlist.items = remaining;
-        },
-      );
+      mockNative.removeFromPlaylist.mockImplementation(async (playlistID: string, ids: string[]) => {
+        const playlist = fake.playlists.get(playlistID);
+        if (!playlist) throw new Error('No tracks found for the given IDs.');
+        const remaining = playlist.items.filter((id) => !ids.includes(id));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        playlist.items = remaining;
+      });
     });
     afterEach(() => mockNative.removeFromPlaylist.mockReset().mockResolvedValue(undefined));
 
@@ -582,10 +550,7 @@ describe('AppleMusicProvider', () => {
     test('a restore made while a removal is running lands after it', async () => {
       fake.playlists.set('pl', { name: 'Mix', items: ['a', 'b'] });
       fake.library.set('a', rawSong('a'));
-      await Promise.all([
-        provider.removeFromPlaylist('pl', ['a']),
-        provider.addToPlaylist('pl', ['a']),
-      ]);
+      await Promise.all([provider.removeFromPlaylist('pl', ['a']), provider.addToPlaylist('pl', ['a'])]);
       expect(fake.playlists.get('pl')?.items).toEqual(['b', 'a']);
     });
 
@@ -645,11 +610,7 @@ describe('AppleMusicProvider', () => {
         return ids.map(() => 'added' as const);
       });
       const removal = provider.removeFromPlaylist('pl', ['a']).then(() => order.push('remove'));
-      await Promise.all([
-        removal,
-        provider.createPlaylist('Mix - Sifted'),
-        provider.addToLibrary(['a']),
-      ]);
+      await Promise.all([removal, provider.createPlaylist('Mix - Sifted'), provider.addToLibrary(['a'])]);
       expect(order).toEqual(['remove', 'create', 'library']);
     });
   });
@@ -691,9 +652,7 @@ describe('AppleMusicProvider', () => {
     });
 
     test('no library songs at all is an error, and nothing is created', async () => {
-      await expect(provider.removeFromLibrary(['gone'])).rejects.toThrow(
-        'No tracks found for the given IDs.',
-      );
+      await expect(provider.removeFromLibrary(['gone'])).rejects.toThrow('No tracks found for the given IDs.');
       expect(mockNative.findPlaylistsByName).not.toHaveBeenCalled();
     });
 
@@ -707,9 +666,7 @@ describe('AppleMusicProvider', () => {
     test('a failed lookup fails the Remove before anything moves', async () => {
       fake.library.set('a', rawSong('a'));
       fake.failLibraryLookups.add('b');
-      await expect(provider.removeFromLibrary(['a', 'b'])).rejects.toThrow(
-        'Library lookup failed for 1 of 2 songs',
-      );
+      await expect(provider.removeFromLibrary(['a', 'b'])).rejects.toThrow('Library lookup failed for 1 of 2 songs');
       expect(mockNative.addEachToPlaylist).not.toHaveBeenCalled();
     });
 
@@ -761,12 +718,8 @@ describe('AppleMusicProvider', () => {
       fake.playlists.set('ours', { name: 'Sift — Removed', items: [] });
       fake.library.set('a', rawSong('a'));
       fake.refuseAdds.add('a');
-      await expect(provider.removeFromLibrary(['a'])).rejects.toThrow(
-        '1 of 1 songs could not be moved',
-      );
-      await expect(provider.removeFromLibrary(['a'])).rejects.toThrow(
-        '1 of 1 songs could not be moved',
-      );
+      await expect(provider.removeFromLibrary(['a'])).rejects.toThrow('1 of 1 songs could not be moved');
+      await expect(provider.removeFromLibrary(['a'])).rejects.toThrow('1 of 1 songs could not be moved');
       expect(mockNative.createEmptyPlaylist).toHaveBeenCalledTimes(1);
     });
 
@@ -832,9 +785,9 @@ describe('AppleMusicProvider', () => {
     test('a song gone from "Sift — Removed" and from the library was deleted', async () => {
       fake.playlists.set('removed', { name: 'Sift — Removed', items: ['kept-there'] });
       fake.library.set('kept-there', rawSong('kept-there'));
-      await expect(
-        provider.deletedFromLibrary([collected('gone'), collected('kept-there')]),
-      ).resolves.toEqual(['gone']);
+      await expect(provider.deletedFromLibrary([collected('gone'), collected('kept-there')])).resolves.toEqual([
+        'gone',
+      ]);
       expect(mockNative.findPlaylistsByName).toHaveBeenLastCalledWith(
         'Sift — Removed',
         RECENT_PLAYLIST_SECONDS,
@@ -852,9 +805,7 @@ describe('AppleMusicProvider', () => {
 
     test('still in "Sift — Removed" under another id (the same song) is not deleted', async () => {
       fake.playlists.set('removed', { name: 'Sift — Removed', items: ['i.a'] });
-      await expect(
-        provider.deletedFromLibrary([{ ...collected('a'), name: 'Song i.a' }]),
-      ).resolves.toEqual([]);
+      await expect(provider.deletedFromLibrary([{ ...collected('a'), name: 'Song i.a' }])).resolves.toEqual([]);
       expect(mockNative.lookupLibrarySongs).not.toHaveBeenCalled();
     });
 
@@ -869,9 +820,7 @@ describe('AppleMusicProvider', () => {
       const deleted = await provider.deletedFromLibrary(many);
       expect(deleted).toHaveLength(149);
       expect(deleted).not.toContain('s3');
-      expect(mockNative.lookupLibrarySongs.mock.calls.map(([batch]) => batch.length)).toEqual([
-        100, 50,
-      ]);
+      expect(mockNative.lookupLibrarySongs.mock.calls.map(([batch]) => batch.length)).toEqual([100, 50]);
     });
 
     test('nothing to look up: nothing asked', async () => {
@@ -905,9 +854,7 @@ describe('AppleMusicProvider', () => {
     test("one Sift can't edit (the user made it) is skipped when another gave the song back", async () => {
       fake.playlists.set('mine', { name: 'Sift — Removed', items: ['a'] });
       fake.playlists.set('removed', { name: 'Sift — Removed', items: ['a'] });
-      mockNative.removeFromPlaylist
-        .mockRejectedValueOnce(new Error('not editable'))
-        .mockResolvedValueOnce(1);
+      mockNative.removeFromPlaylist.mockRejectedValueOnce(new Error('not editable')).mockResolvedValueOnce(1);
       await expect(provider.restoreRemoved(['a'])).resolves.toBe(1);
     });
 
@@ -948,16 +895,12 @@ describe('AppleMusicProvider', () => {
     test('a song MusicKit refuses fails the call', async () => {
       fake.library.set('a', rawSong('a'));
       fake.refuseAdds.add('a');
-      await expect(provider.addToLibrary(['a'])).rejects.toThrow(
-        '1 of 1 tracks could not be added to the library',
-      );
+      await expect(provider.addToLibrary(['a'])).rejects.toThrow('1 of 1 tracks could not be added to the library');
     });
 
     test('a failed lookup fails the call', async () => {
       fake.failLibraryLookups.add('a');
-      await expect(provider.addToLibrary(['a'])).rejects.toThrow(
-        'Library lookup failed for 1 of 1 songs',
-      );
+      await expect(provider.addToLibrary(['a'])).rejects.toThrow('Library lookup failed for 1 of 1 songs');
       expect(mockNative.addEachToLibrary).not.toHaveBeenCalled();
     });
   });

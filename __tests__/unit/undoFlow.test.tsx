@@ -326,12 +326,10 @@ describe('held-back decisions and Undo (#152)', () => {
 
   test('the app leaving the foreground sends what is held', async () => {
     const listeners: ((state: string) => void)[] = [];
-    const addListener = jest
-      .spyOn(AppState, 'addEventListener')
-      .mockImplementation((_type, listener) => {
-        listeners.push(listener as (state: string) => void);
-        return { remove: () => undefined } as ReturnType<typeof AppState.addEventListener>;
-      });
+    const addListener = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      listeners.push(listener as (state: string) => void);
+      return { remove: () => undefined } as ReturnType<typeof AppState.addEventListener>;
+    });
     const { getByLabelText } = await renderWithProviders(<SiftScreen />, { initialTracks: tracks });
     await fireEvent.press(getByLabelText('Remove'));
     await advance(400);

@@ -192,10 +192,7 @@ describe('useSendSavedPending', () => {
     type: 'playlist',
     playlist: { id: 'p', name: 'Mix', trackCount: 2 },
   };
-  const saved = (
-    pending: PendingDecision | null,
-    over: Partial<SiftSession> = {},
-  ): SiftSession => ({
+  const saved = (pending: PendingDecision | null, over: Partial<SiftSession> = {}): SiftSession => ({
     tracks: [track('a'), track('b')],
     cursor: 1,
     kept: [],
@@ -228,9 +225,7 @@ describe('useSendSavedPending', () => {
     expect(markReviewed).toHaveBeenCalledWith('apple-music:playlist:p', 'a');
     expect(mockProvider.keepTrack).not.toHaveBeenCalled();
     jest.clearAllMocks();
-    await act(async () =>
-      result.current(saved(held('b', 'keep'), { source: { type: 'library' } })),
-    );
+    await act(async () => result.current(saved(held('b', 'keep'), { source: { type: 'library' } })));
     expect(markReviewed).toHaveBeenCalledWith('apple-music:library', 'b');
   });
 

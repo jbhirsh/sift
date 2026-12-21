@@ -27,13 +27,7 @@ jest.mock('../../src/theme/ThemeContext', () => ({
 
 jest.mock('../../src/components/GlassCard', () => {
   const { View } = require('react-native');
-  return function MockGlassCard({
-    children,
-    ...props
-  }: {
-    children: React.ReactNode;
-    [key: string]: unknown;
-  }) {
+  return function MockGlassCard({ children, ...props }: { children: React.ReactNode; [key: string]: unknown }) {
     return <View {...props}>{children}</View>;
   };
 });
@@ -135,12 +129,7 @@ describe('ResumeSessionModal', () => {
 
   test('renders session stats correctly', async () => {
     const { getByTestId } = await render(
-      <ResumeSessionModal
-        session={session}
-        onResume={onResume}
-        onStartOver={onStartOver}
-        onCancel={onCancel}
-      />,
+      <ResumeSessionModal session={session} onResume={onResume} onStartOver={onStartOver} onCancel={onCancel} />,
     );
 
     expect(getByTestId('resume-stat-kept')).toBeTruthy();
@@ -154,12 +143,7 @@ describe('ResumeSessionModal', () => {
     // mirroring the reducer's own Math.max(0, ...) clamp.
     const corrupted = { ...session, cursor: 7 };
     const { getByTestId } = await render(
-      <ResumeSessionModal
-        session={corrupted}
-        onResume={onResume}
-        onStartOver={onStartOver}
-        onCancel={onCancel}
-      />,
+      <ResumeSessionModal session={corrupted} onResume={onResume} onStartOver={onStartOver} onCancel={onCancel} />,
     );
     const { getByText } = within(getByTestId('resume-stat-remaining'));
     expect(getByText('0')).toBeTruthy();
@@ -171,12 +155,7 @@ describe('ResumeSessionModal', () => {
       tracks: Array.from({ length: 12_400 }, (_, i) => ({ ...session.tracks[0], id: `t${i}` })),
     };
     const { getByTestId } = await render(
-      <ResumeSessionModal
-        session={big}
-        onResume={onResume}
-        onStartOver={onStartOver}
-        onCancel={onCancel}
-      />,
+      <ResumeSessionModal session={big} onResume={onResume} onStartOver={onStartOver} onCancel={onCancel} />,
     );
     const remaining = getByTestId('resume-stat-remaining');
     expect(within(remaining).getByText('12k')).toBeTruthy();
@@ -185,24 +164,14 @@ describe('ResumeSessionModal', () => {
 
   test('an unfinished session keeps the unfinished-sift copy', async () => {
     const { getByText } = await render(
-      <ResumeSessionModal
-        session={session}
-        onResume={onResume}
-        onStartOver={onStartOver}
-        onCancel={onCancel}
-      />,
+      <ResumeSessionModal session={session} onResume={onResume} onStartOver={onStartOver} onCancel={onCancel} />,
     );
     expect(getByText(/You have an unfinished sift for/)).toBeTruthy();
   });
 
   test('displays playlist name in description', async () => {
     const { getByText } = await render(
-      <ResumeSessionModal
-        session={session}
-        onResume={onResume}
-        onStartOver={onStartOver}
-        onCancel={onCancel}
-      />,
+      <ResumeSessionModal session={session} onResume={onResume} onStartOver={onStartOver} onCancel={onCancel} />,
     );
 
     expect(getByText(/My Playlist/)).toBeTruthy();
@@ -211,12 +180,7 @@ describe('ResumeSessionModal', () => {
   test('displays Library for library source', async () => {
     const librarySession = { ...session, source: { type: 'library' as const } };
     const { getByText } = await render(
-      <ResumeSessionModal
-        session={librarySession}
-        onResume={onResume}
-        onStartOver={onStartOver}
-        onCancel={onCancel}
-      />,
+      <ResumeSessionModal session={librarySession} onResume={onResume} onStartOver={onStartOver} onCancel={onCancel} />,
     );
 
     expect(getByText(/Library/)).toBeTruthy();
@@ -224,12 +188,7 @@ describe('ResumeSessionModal', () => {
 
   test('calls onResume when Resume is pressed', async () => {
     const { getByTestId } = await render(
-      <ResumeSessionModal
-        session={session}
-        onResume={onResume}
-        onStartOver={onStartOver}
-        onCancel={onCancel}
-      />,
+      <ResumeSessionModal session={session} onResume={onResume} onStartOver={onStartOver} onCancel={onCancel} />,
     );
 
     await fireEvent.press(getByTestId('resume-modal-resume'));
@@ -238,12 +197,7 @@ describe('ResumeSessionModal', () => {
 
   test('calls onStartOver when Start Over is pressed', async () => {
     const { getByTestId } = await render(
-      <ResumeSessionModal
-        session={session}
-        onResume={onResume}
-        onStartOver={onStartOver}
-        onCancel={onCancel}
-      />,
+      <ResumeSessionModal session={session} onResume={onResume} onStartOver={onStartOver} onCancel={onCancel} />,
     );
 
     await fireEvent.press(getByTestId('resume-modal-start-over'));
@@ -252,12 +206,7 @@ describe('ResumeSessionModal', () => {
 
   test('calls onCancel when Cancel is pressed', async () => {
     const { getByTestId } = await render(
-      <ResumeSessionModal
-        session={session}
-        onResume={onResume}
-        onStartOver={onStartOver}
-        onCancel={onCancel}
-      />,
+      <ResumeSessionModal session={session} onResume={onResume} onStartOver={onStartOver} onCancel={onCancel} />,
     );
 
     await fireEvent.press(getByTestId('resume-modal-cancel'));
@@ -268,12 +217,7 @@ describe('ResumeSessionModal', () => {
 describe('VoiceOver scan (#146)', () => {
   test('the resume sheet', async () => {
     const { toJSON } = await render(
-      <ResumeSessionModal
-        session={session}
-        onResume={jest.fn()}
-        onStartOver={jest.fn()}
-        onCancel={jest.fn()}
-      />,
+      <ResumeSessionModal session={session} onResume={jest.fn()} onStartOver={jest.fn()} onCancel={jest.fn()} />,
     );
     expect(a11yViolations(toJSON())).toEqual([]);
   });

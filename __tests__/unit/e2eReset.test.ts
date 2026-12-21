@@ -2,11 +2,7 @@
 // as services/e2eReset loads, from the build and the launch argument.
 type ResetModule = typeof import('../../src/services/e2eReset');
 
-function loadWith(
-  tracing: boolean,
-  launchArgument: () => unknown,
-  clearing = () => Promise.resolve(),
-) {
+function loadWith(tracing: boolean, launchArgument: () => unknown, clearing = () => Promise.resolve()) {
   const clear = jest.fn(clearing);
   const deleted: string[] = [];
   const trace = jest.fn();

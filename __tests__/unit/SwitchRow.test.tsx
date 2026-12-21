@@ -15,13 +15,7 @@ jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   default: jest.fn().mockReturnValue('light'),
 }));
 
-function Row({
-  value,
-  onValueChange,
-}: {
-  value: boolean;
-  onValueChange: (value: boolean) => void;
-}) {
+function Row({ value, onValueChange }: { value: boolean; onValueChange: (value: boolean) => void }) {
   return (
     <ThemeProvider>
       <SwitchRow
@@ -40,9 +34,7 @@ function Row({
 describe('SwitchRow', () => {
   test('a tap anywhere on the row flips the value', async () => {
     const onValueChange = jest.fn();
-    const { getByTestId, rerender } = await render(
-      <Row value={false} onValueChange={onValueChange} />,
-    );
+    const { getByTestId, rerender } = await render(<Row value={false} onValueChange={onValueChange} />);
     await fireEvent.press(getByTestId('row'));
     expect(onValueChange).toHaveBeenLastCalledWith(true);
     await rerender(<Row value onValueChange={onValueChange} />);

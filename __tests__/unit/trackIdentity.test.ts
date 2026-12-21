@@ -1,9 +1,4 @@
-import {
-  DURATION_TOLERANCE_SECONDS,
-  sameSong,
-  TrackIndex,
-  uniqueTracks,
-} from '../../src/utils/trackIdentity';
+import { DURATION_TOLERANCE_SECONDS, sameSong, TrackIndex, uniqueTracks } from '../../src/utils/trackIdentity';
 import type { Track } from '../../src/types';
 
 function makeTrack(overrides: Partial<Track> = {}): Track {
@@ -45,9 +40,7 @@ describe('sameSong', () => {
   test('durations within a second match, inclusive, even across a rounding boundary (#55)', () => {
     expect(DURATION_TOLERANCE_SECONDS).toBe(1);
     // 238.4 and 238.6 round to different seconds but are the same song.
-    expect(
-      sameSong(makeTrack({ id: 'a', duration: 238.4 }), makeTrack({ id: 'b', duration: 238.6 })),
-    ).toBe(true);
+    expect(sameSong(makeTrack({ id: 'a', duration: 238.4 }), makeTrack({ id: 'b', duration: 238.6 }))).toBe(true);
     const base = makeTrack({ id: 'a', duration: 238.5 });
     expect(sameSong(base, makeTrack({ id: 'b', duration: 239.5 }))).toBe(true);
     expect(sameSong(base, makeTrack({ id: 'b', duration: 237.5 }))).toBe(true);
@@ -95,9 +88,7 @@ describe('TrackIndex', () => {
     ]);
     expect(index.has(makeTrack({ id: 'a', name: 'Anything' }))).toBe(true);
     expect(index.has(makeTrack({ id: 'c', duration: 238.6 }))).toBe(true);
-    expect(
-      index.has(makeTrack({ id: 'c', name: 'Bad Habit', artist: 'Steve Lacy', duration: 0 })),
-    ).toBe(true);
+    expect(index.has(makeTrack({ id: 'c', name: 'Bad Habit', artist: 'Steve Lacy', duration: 0 }))).toBe(true);
     expect(index.has(makeTrack({ id: 'c', duration: 241 }))).toBe(false);
     expect(index.has(makeTrack({ id: 'c', name: 'Bad Habit', artist: 'Someone' }))).toBe(false);
   });

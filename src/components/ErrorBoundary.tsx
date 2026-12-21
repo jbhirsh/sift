@@ -50,10 +50,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 function ErrorFallback({ onRestart }: { onRestart: () => void }) {
   const { colors } = useTheme();
   return (
-    <View
-      style={[styles.container, { backgroundColor: colors.background }]}
-      testID="error-fallback"
-    >
+    <View style={[styles.container, { backgroundColor: colors.background }]} testID="error-fallback">
       <Text style={[styles.title, { color: colors.text }]}>Something went wrong</Text>
       <Text style={[styles.message, { color: colors.textSecondary }]}>
         Sift hit an unexpected error. Restart to go back to the start screen.

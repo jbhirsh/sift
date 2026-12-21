@@ -4,17 +4,8 @@ import { Alert, Linking } from 'react-native';
 import * as Sentry from '@sentry/react-native';
 import { SiftProvider, useSift } from '../../src/context/SiftContext';
 import { useMusicProvider } from '../../src/hooks/useMusicProvider';
-import {
-  forgetRemovals,
-  loadHistory,
-  logRemoval,
-  removeFromHistory,
-} from '../../src/services/RemovalHistoryStore';
-import {
-  loadReviewedIds,
-  markReviewed,
-  unmarkReviewed,
-} from '../../src/services/ReviewedLedgerStore';
+import { forgetRemovals, loadHistory, logRemoval, removeFromHistory } from '../../src/services/RemovalHistoryStore';
+import { loadReviewedIds, markReviewed, unmarkReviewed } from '../../src/services/ReviewedLedgerStore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { MusicProviderService } from '../../src/services/MusicProviderInterface';
 import { Playlist, Track } from '../../src/types';
@@ -867,9 +858,7 @@ describe('useMusicProvider — observable state', () => {
       await act(async () => {
         await api.loadTracks();
       });
-      expect(sift.state.loadError).toBe(
-        'No songs in this playlist match your Plays and Added choices.',
-      );
+      expect(sift.state.loadError).toBe('No songs in this playlist match your Plays and Added choices.');
     });
 
     test('a source already empty before the filters keeps its own message', async () => {
@@ -909,9 +898,7 @@ describe('useMusicProvider — observable state', () => {
     expect(sift.state.phase).toBe('setup');
     expect(Sentry.captureException).toHaveBeenCalledWith(raw, { tags: { flow: 'load-tracks' } });
 
-    mockProvider.loadLibrary.mockRejectedValueOnce(
-      new Error('The Internet connection appears to be offline.'),
-    );
+    mockProvider.loadLibrary.mockRejectedValueOnce(new Error('The Internet connection appears to be offline.'));
     await act(async () => {
       await api.loadTracks();
     });
@@ -1024,10 +1011,7 @@ describe('useMusicProvider — observable state', () => {
     await act(async () => {
       await api.restoreTrack(mockTrack);
     });
-    expect(sift.state.removalErrors).toEqual([
-      'Track A: network down',
-      'Track A: Failed to restore track',
-    ]);
+    expect(sift.state.removalErrors).toEqual(['Track A: network down', 'Track A: Failed to restore track']);
   });
 
   // ── Library removals (#139) ──────────────────────────
@@ -1161,9 +1145,7 @@ describe('useMusicProvider — observable state', () => {
     await act(async () => {
       await api.removeTrack(peaches);
     });
-    expect(logRemoval).toHaveBeenCalledWith(
-      expect.objectContaining({ track: peaches, collected: true }),
-    );
+    expect(logRemoval).toHaveBeenCalledWith(expect.objectContaining({ track: peaches, collected: true }));
     expect(removeFromHistory).toHaveBeenCalledWith('peaches', {
       type: 'playlist',
       playlist: { id: 'p1', name: 'My Playlist', trackCount: 5 },
@@ -1220,9 +1202,7 @@ describe('useMusicProvider — observable state', () => {
     await act(async () => {
       await api.loadTracks();
     });
-    const messages = (Sentry.addBreadcrumb as jest.Mock).mock.calls.map(([crumb]) =>
-      String(crumb.message),
-    );
+    const messages = (Sentry.addBreadcrumb as jest.Mock).mock.calls.map(([crumb]) => String(crumb.message));
     expect(messages).toContain('Loaded 1 tracks from a playlist');
     expect(messages.join('\n')).not.toContain('My Playlist');
   });
@@ -1341,9 +1321,7 @@ describe('useMusicProvider — observable state', () => {
     await act(async () => {
       await api.loadTracks({ skipFiltering: true });
     });
-    expect(sift.state.loadError).toBe(
-      'All tracks in this playlist were removed in a previous sift.',
-    );
+    expect(sift.state.loadError).toBe('All tracks in this playlist were removed in a previous sift.');
   });
 
   test('skipFiltering still leaves out a song waiting in "Sift \u2014 Removed"', async () => {
@@ -1376,9 +1354,7 @@ describe('useMusicProvider — observable state', () => {
     await act(async () => {
       await api.loadTracks();
     });
-    expect(sift.state.loadError).toBe(
-      'All tracks in this playlist were removed in a previous sift.',
-    );
+    expect(sift.state.loadError).toBe('All tracks in this playlist were removed in a previous sift.');
   });
 
   test('older removals from another playlist, which never took effect, hide nothing', async () => {
@@ -1439,16 +1415,11 @@ describe('useMusicProvider — observable state', () => {
       await api.loadTracks();
     });
     // Only the removal filter emptied the sift — the message must say so.
-    expect(sift.state.loadError).toBe(
-      'All tracks in this playlist were removed in a previous sift.',
-    );
+    expect(sift.state.loadError).toBe('All tracks in this playlist were removed in a previous sift.');
   });
 
   test('a playlist sift leaves out songs kept in earlier sifts of that playlist, by id', async () => {
-    mockProvider.loadPlaylistTracks.mockResolvedValueOnce([
-      { ...mockTrack, name: 'Track A (Remastered)' },
-      mockTrackB,
-    ]);
+    mockProvider.loadPlaylistTracks.mockResolvedValueOnce([{ ...mockTrack, name: 'Track A (Remastered)' }, mockTrackB]);
     await markReviewed('apple-music:playlist:p1', '1');
     // Keeps of the library or another playlist don't count here.
     await markReviewed('apple-music:library', '2');
@@ -1530,9 +1501,7 @@ describe('useMusicProvider — observable state', () => {
     await act(async () => {
       await api.loadTracks();
     });
-    expect(sift.state.loadError).toBe(
-      'All tracks in this playlist have already been sifted or removed.',
-    );
+    expect(sift.state.loadError).toBe('All tracks in this playlist have already been sifted or removed.');
   });
 
   test('warmCache failures are captured, never thrown', async () => {
@@ -1587,9 +1556,7 @@ describe('useMusicProvider — observable state', () => {
     await renderHarness([mockTrack]);
     await setPlaylistSource();
     await act(async () => {
-      await expect(api.saveKeptPlaylist()).rejects.toThrow(
-        'This provider does not support playlist loading',
-      );
+      await expect(api.saveKeptPlaylist()).rejects.toThrow('This provider does not support playlist loading');
     });
     expect(minimal.createPlaylist).not.toHaveBeenCalled();
   });

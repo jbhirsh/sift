@@ -45,9 +45,7 @@ describe('createSerialQueue properties', () => {
 
         expect(log).toEqual(jobs.flatMap((_, i) => [`start ${i}`, `end ${i}`]));
         expect(outcomes).toEqual(
-          jobs.map((spec, i) =>
-            spec.fails ? { ok: false, value: `job ${i}` } : { ok: true, value: i },
-          ),
+          jobs.map((spec, i) => (spec.fails ? { ok: false, value: `job ${i}` } : { ok: true, value: i })),
         );
       }),
     );

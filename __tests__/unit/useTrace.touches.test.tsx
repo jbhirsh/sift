@@ -42,10 +42,5 @@ test("each phase of a touch feeds the drawn marks; a cancel lets go; moves aren'
     [45, 50],
   ]);
   expect(mockMarks.down.mock.calls[0][2]).toEqual(expect.any(Number));
-  expect(mockTraceTouch.mock.calls.map(([phase]) => phase)).toEqual([
-    'start',
-    'end',
-    'start',
-    'cancel',
-  ]);
+  expect(mockTraceTouch.mock.calls.map(([phase]) => phase)).toEqual(['start', 'end', 'start', 'cancel']);
 });

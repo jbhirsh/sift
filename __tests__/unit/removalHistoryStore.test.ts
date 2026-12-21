@@ -533,9 +533,7 @@ describe('malformed history on disk', () => {
 
     expect(result).toBe(true);
     expect(mockCopy).toHaveBeenCalledTimes(1);
-    expect(mockCopy.mock.invocationCallOrder[0]).toBeLessThan(
-      mockWrite.mock.invocationCallOrder[0],
-    );
+    expect(mockCopy.mock.invocationCallOrder[0]).toBeLessThan(mockWrite.mock.invocationCallOrder[0]);
     expect(mockWrite).toHaveBeenCalledWith(JSON.stringify([validRecord]));
     expect(Sentry.captureException).toHaveBeenCalledTimes(1);
     expect(Sentry.captureException).toHaveBeenCalledWith(
@@ -628,16 +626,12 @@ describe('malformed history on disk', () => {
     // (The one file named for neither the history nor its rewrite.)
     const others = File.mock.calls
       .map((call: string[]) => call[1])
-      .filter(
-        (name: string) => name !== 'removal-history.json' && name !== 'removal-history.next.json',
-      );
+      .filter((name: string) => name !== 'removal-history.json' && name !== 'removal-history.next.json');
     expect(others).toHaveLength(1);
     const backupName = others[0];
     expect(backupName).toMatch(/^removal-history\.corrupt-\d+\.json$/);
     // …the copy lands before the original is overwritten…
-    expect(mockCopy.mock.invocationCallOrder[0]).toBeLessThan(
-      mockWrite.mock.invocationCallOrder[0],
-    );
+    expect(mockCopy.mock.invocationCallOrder[0]).toBeLessThan(mockWrite.mock.invocationCallOrder[0]);
     // …and the reset is reported once, under its own flow.
     expect(Sentry.captureException).toHaveBeenCalledTimes(1);
     expect(Sentry.captureException).toHaveBeenCalledWith(expect.any(Error), {
@@ -667,10 +661,9 @@ describe('malformed history on disk', () => {
     await expect(logRemoval(record)).resolves.toBeUndefined();
 
     expect(mockWrite).not.toHaveBeenCalled();
-    expect(Sentry.captureException).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'disk full' }),
-      { tags: { flow: 'removal-history-log' } },
-    );
+    expect(Sentry.captureException).toHaveBeenCalledWith(expect.objectContaining({ message: 'disk full' }), {
+      tags: { flow: 'removal-history-log' },
+    });
   });
 
   test('a read failure aborts the mutation instead of writing over the history', async () => {
@@ -714,9 +707,7 @@ describe('rewrites the app is killed during', () => {
     expect(mockMove).toHaveBeenCalledTimes(1);
     expect(mockMove).toHaveBeenCalledWith(mockFileInstance, { overwrite: true });
     // Written in full before the history is replaced.
-    expect(mockWrite.mock.invocationCallOrder[0]).toBeLessThan(
-      mockMove.mock.invocationCallOrder[0],
-    );
+    expect(mockWrite.mock.invocationCallOrder[0]).toBeLessThan(mockMove.mock.invocationCallOrder[0]);
   });
 
   test('a rewrite written in full but never moved is the latest history', async () => {

@@ -38,9 +38,7 @@ describe('fetch-mock-covers properties', () => {
       fc.property(fc.uint8Array({ maxLength: 200 }), (input) => {
         try {
           const picture = pictureOf(input);
-          return (
-            picture.width > 0 && picture.height > 0 && /^[0-9a-f]{64}$/.test(picture.pictureHash)
-          );
+          return picture.width > 0 && picture.height > 0 && /^[0-9a-f]{64}$/.test(picture.pictureHash);
         } catch (error) {
           return error instanceof Error && /^not a whole JPEG/.test(error.message);
         }

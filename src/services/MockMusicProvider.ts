@@ -343,11 +343,7 @@ export class MockMusicProvider implements MusicProviderService {
     await delay(200);
     const requested = requestedFailures(process.env.EXPO_PUBLIC_MOCK_FAIL_REMOVES);
     for (const id of trackIDs) {
-      if (
-        !failingRemoveIds.has(id) &&
-        !landedRemoveIds.has(id) &&
-        failingRemoveIds.size < requested
-      ) {
+      if (!failingRemoveIds.has(id) && !landedRemoveIds.has(id) && failingRemoveIds.size < requested) {
         failingRemoveIds.add(id);
       }
     }

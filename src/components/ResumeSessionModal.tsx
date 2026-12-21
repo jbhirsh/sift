@@ -15,17 +15,11 @@ interface ResumeSessionModalProps {
   onCancel: () => void;
 }
 
-export default function ResumeSessionModal({
-  session,
-  onResume,
-  onStartOver,
-  onCancel,
-}: ResumeSessionModalProps) {
+export default function ResumeSessionModal({ session, onResume, onStartOver, onCancel }: ResumeSessionModalProps) {
   useTraceScreen('resume-session');
   const { colors } = useTheme();
 
-  const sourceLabel =
-    session.source?.type === 'playlist' ? session.source.playlist.name : 'Library';
+  const sourceLabel = session.source?.type === 'playlist' ? session.source.playlist.name : 'Library';
 
   // Clamped like the reducer's `remaining` (SiftContext): a corrupted or
   // legacy session could carry cursor > tracks.length. (Setup offers only

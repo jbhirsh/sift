@@ -83,13 +83,7 @@ describe('sortTracks', () => {
 });
 
 describe('Artist and Album sorts (#176)', () => {
-  const song = (
-    name: string,
-    artist: string,
-    album: string,
-    trackNumber?: number,
-    discNumber?: number,
-  ): Track => ({
+  const song = (name: string, artist: string, album: string, trackNumber?: number, discNumber?: number): Track => ({
     id: `${artist}/${album}/${name}`,
     name,
     artist,
@@ -140,14 +134,7 @@ describe('Artist and Album sorts (#176)', () => {
       song('Intro', 'X', 'The Album', 1),
       song('Song', 'Y', 'Abbey Road', 7),
     ];
-    expect(names(sortTracks(tracks, 'album'))).toEqual([
-      'Song',
-      'Intro',
-      'Zulu',
-      'Bravo',
-      'Yankee',
-      'Alpha',
-    ]);
+    expect(names(sortTracks(tracks, 'album'))).toEqual(['Song', 'Intro', 'Zulu', 'Bravo', 'Yankee', 'Alpha']);
   });
 
   test('album order: disc, then track; songs without a number after the numbered, by title', () => {
@@ -210,11 +197,7 @@ describe('Artist and Album sorts (#176)', () => {
   });
 
   test('songs with no artist or album go last', () => {
-    const tracks = [
-      song('No artist', '', 'Album'),
-      song('Named', 'Zed', 'Album'),
-      song('Blank', '  ', 'Album'),
-    ];
+    const tracks = [song('No artist', '', 'Album'), song('Named', 'Zed', 'Album'), song('Blank', '  ', 'Album')];
     expect(names(sortTracks(tracks, 'artist'))).toEqual(['Named', 'Blank', 'No artist']);
     const albums = [song('No album', 'A', ''), song('Has album', 'B', 'Zzz')];
     expect(names(sortTracks(albums, 'album'))).toEqual(['Has album', 'No album']);

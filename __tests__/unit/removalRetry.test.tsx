@@ -3,17 +3,9 @@ import { render, act } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 import * as Sentry from '@sentry/react-native';
 import { SiftProvider, useSift } from '../../src/context/SiftContext';
-import {
-  MAX_REMOVAL_RETRIES,
-  resetRemovalRetries,
-  useMusicProvider,
-} from '../../src/hooks/useMusicProvider';
+import { MAX_REMOVAL_RETRIES, resetRemovalRetries, useMusicProvider } from '../../src/hooks/useMusicProvider';
 import { useRemovalRetry } from '../../src/hooks/useRemovalRetry';
-import {
-  forgetRemovals,
-  logRemoval,
-  removeFromHistory,
-} from '../../src/services/RemovalHistoryStore';
+import { forgetRemovals, logRemoval, removeFromHistory } from '../../src/services/RemovalHistoryStore';
 import type { Track } from '../../src/types';
 
 // Retrying failed removals (#151).
@@ -54,9 +46,7 @@ const mockProvider = {
   removeFromPlaylist: jest.fn().mockResolvedValue(undefined),
   restoreRemoved: jest.fn().mockResolvedValue(1),
   removalLanded: jest.fn().mockResolvedValue(false) as jest.Mock | undefined,
-  loadPlaylists: jest
-    .fn()
-    .mockResolvedValue([{ id: 'removed-pl', name: 'Sift — Removed', trackCount: 0 }]),
+  loadPlaylists: jest.fn().mockResolvedValue([{ id: 'removed-pl', name: 'Sift — Removed', trackCount: 0 }]),
 };
 
 jest.mock('../../src/services', () => ({
@@ -128,9 +118,7 @@ describe('retryFailedRemovals', () => {
     expect(mockProvider.removeFromLibrary).toHaveBeenLastCalledWith(['a']);
     expect(sift.state.failedRemovalIds).toEqual([]);
     expect(sift.state.removalErrors).toEqual([]);
-    expect(logRemoval).toHaveBeenCalledWith(
-      expect.objectContaining({ track: trackA, source: { type: 'library' } }),
-    );
+    expect(logRemoval).toHaveBeenCalledWith(expect.objectContaining({ track: trackA, source: { type: 'library' } }));
   });
 
   test('a removal that already landed is cleared without removing it again', async () => {
@@ -234,9 +222,7 @@ describe('retryFailedRemovals', () => {
     expect(mockProvider.removalLanded).toHaveBeenCalledWith(source, 'a');
     expect(mockProvider.removeFromLibrary).toHaveBeenLastCalledWith(['a']);
     expect(mockProvider.removeFromPlaylist).not.toHaveBeenCalled();
-    expect(logRemoval).toHaveBeenCalledWith(
-      expect.objectContaining({ track: trackA, source, collected: true }),
-    );
+    expect(logRemoval).toHaveBeenCalledWith(expect.objectContaining({ track: trackA, source, collected: true }));
     expect(sift.state.failedRemovalIds).toEqual([]);
   });
 

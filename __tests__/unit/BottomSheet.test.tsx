@@ -16,13 +16,7 @@ jest.mock('../../src/theme/ThemeContext', () => ({
 
 jest.mock('../../src/components/GlassCard', () => {
   const { View } = require('react-native');
-  return function MockGlassCard({
-    children,
-    ...props
-  }: {
-    children: React.ReactNode;
-    [key: string]: unknown;
-  }) {
+  return function MockGlassCard({ children, ...props }: { children: React.ReactNode; [key: string]: unknown }) {
     return <View {...props}>{children}</View>;
   };
 });
@@ -62,12 +56,7 @@ describe('SheetHeader', () => {
   it('shows the title and a named button that runs its action', async () => {
     const onAction = jest.fn();
     const screen = await render(
-      <SheetHeader
-        title="Pick one"
-        actionLabel="Cancel"
-        onAction={onAction}
-        actionTestID="x-cancel"
-      />,
+      <SheetHeader title="Pick one" actionLabel="Cancel" onAction={onAction} actionTestID="x-cancel" />,
     );
     expect(screen.getByText('Pick one')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('x-cancel'));

@@ -1,12 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import {
-  AccessibilityInfo,
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  LayoutChangeEvent,
-} from 'react-native';
+import { AccessibilityInfo, View, Text, TouchableOpacity, StyleSheet, LayoutChangeEvent } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, runOnJS } from 'react-native-reanimated';
@@ -26,8 +19,7 @@ const SEEK_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }];
 export default function PlayerControls() {
   const { state, currentTrack } = useSift();
   const { colors } = useTheme();
-  const { play, pause, stop, togglePlayPause, seek, skipBackward, skipForward, previewOffset } =
-    useMusicProvider();
+  const { play, pause, stop, togglePlayPause, seek, skipBackward, skipForward, previewOffset } = useMusicProvider();
   const { enabled: chorusEnabled, startPositionFor } = useChorusStart(previewOffset);
 
   const prevTrackIdRef = useRef<string | undefined>(undefined);
@@ -90,13 +82,7 @@ export default function PlayerControls() {
     if (!currentTrack || state.isPlaying || state.playbackPosition !== 0) return;
     if (pendingStartRef.current === currentTrack.id) return;
     playFromStart(currentTrack);
-  }, [
-    state.songCacheGeneration,
-    state.isPlaying,
-    state.playbackPosition,
-    currentTrack,
-    playFromStart,
-  ]);
+  }, [state.songCacheGeneration, state.isPlaying, state.playbackPosition, currentTrack, playFromStart]);
 
   // Pause music when PlayerControls unmounts (session paused/done)
   useEffect(() => {
@@ -105,8 +91,7 @@ export default function PlayerControls() {
     };
   }, [pause]);
 
-  const playFailed =
-    currentTrack != null && state.playbackFailedId === currentTrack.id && !state.songCacheWarming;
+  const playFailed = currentTrack != null && state.playbackFailedId === currentTrack.id && !state.songCacheWarming;
 
   // VoiceOver hears it too: the row appears without any focus change.
   useEffect(() => {
@@ -234,9 +219,7 @@ export default function PlayerControls() {
                 }}
               >
                 <View style={[styles.sliderTrack, { backgroundColor: colors.textTertiary }]}>
-                  <Animated.View
-                    style={[styles.sliderFill, { backgroundColor: colors.accent }, fillStyle]}
-                  />
+                  <Animated.View style={[styles.sliderFill, { backgroundColor: colors.accent }, fillStyle]} />
                 </View>
                 <Animated.View style={[styles.sliderThumb, thumbStyle]} />
               </View>
@@ -266,11 +249,7 @@ export default function PlayerControls() {
             accessibilityRole="button"
             accessibilityLabel={state.isPlaying ? 'Pause' : 'Play'}
           >
-            <SymbolView
-              name={state.isPlaying ? 'pause.fill' : 'play.fill'}
-              size={28}
-              tintColor={colors.text}
-            />
+            <SymbolView name={state.isPlaying ? 'pause.fill' : 'play.fill'} size={28} tintColor={colors.text} />
           </TouchableOpacity>
 
           <TouchableOpacity
