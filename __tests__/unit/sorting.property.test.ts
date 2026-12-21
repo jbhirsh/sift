@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { primaryArtist, sortName, sortTracks } from '../../src/utils/sorting';
 import type { SortOrder, Track } from '../../src/types';
 
@@ -55,8 +55,8 @@ const dateMs = (t: Track) => {
 };
 
 describe('sortTracks properties', () => {
-  test('every order returns the same tracks, reordered, and leaves its input alone', () => {
-    fc.assert(
+  test('every order returns the same tracks, reordered, and leaves its input alone', async () => {
+    await fc.assert(
       fc.property(tracks, fc.constantFrom(...ORDERS), (list, order) => {
         const before = ids(list);
         const sorted = sortTracks(list, order);
@@ -66,8 +66,8 @@ describe('sortTracks properties', () => {
     );
   });
 
-  test('every order but random is settled: sorting its result again changes nothing', () => {
-    fc.assert(
+  test('every order but random is settled: sorting its result again changes nothing', async () => {
+    await fc.assert(
       fc.property(
         tracks,
         fc.constantFrom(...ORDERS.filter((o) => o !== 'random')),
@@ -79,8 +79,8 @@ describe('sortTracks properties', () => {
     );
   });
 
-  test('the play-count orders run in play-count order', () => {
-    fc.assert(
+  test('the play-count orders run in play-count order', async () => {
+    await fc.assert(
       fc.property(tracks, (list) => {
         const least = sortTracks(list, 'least-played').map((t) => t.playCount);
         const most = sortTracks(list, 'most-played').map((t) => t.playCount);
@@ -90,8 +90,8 @@ describe('sortTracks properties', () => {
     );
   });
 
-  test('the date orders put dated songs in date order, then every undated one', () => {
-    fc.assert(
+  test('the date orders put dated songs in date order, then every undated one', async () => {
+    await fc.assert(
       fc.property(tracks, fc.constantFrom<1 | -1>(1, -1), (list, direction) => {
         const sorted = sortTracks(list, direction === 1 ? 'oldest' : 'newest').map(dateMs);
         const dated = sorted.filter((ms): ms is number => ms !== null);
@@ -104,8 +104,8 @@ describe('sortTracks properties', () => {
     );
   });
 
-  test('the artist order keeps each filed-under artist together', () => {
-    fc.assert(
+  test('the artist order keeps each filed-under artist together', async () => {
+    await fc.assert(
       fc.property(tracks, (list) => {
         const runs = sortTracks(list, 'artist').map((t) => sortName(primaryArtist(t.artist)));
         // Two names are one artist when the sort's collator ties them ('0'

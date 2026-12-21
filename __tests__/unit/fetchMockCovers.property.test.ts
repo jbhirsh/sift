@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseCoverList, pictureOf } from '../../scripts/fetch-mock-covers';
 
 // Property-based tests: the fetch script reads what Apple sends and a list a
@@ -33,8 +33,8 @@ const jpegWith = (metadata: number[], comment: number[]) =>
 const bytes = fc.array(fc.integer({ min: 0, max: 255 }), { maxLength: 40 });
 
 describe('fetch-mock-covers properties', () => {
-  test('pictureOf answers or throws an Error, whatever the bytes', () => {
-    fc.assert(
+  test('pictureOf answers or throws an Error, whatever the bytes', async () => {
+    await fc.assert(
       fc.property(fc.uint8Array({ maxLength: 200 }), (input) => {
         try {
           const picture = pictureOf(input);
@@ -48,9 +48,9 @@ describe('fetch-mock-covers properties', () => {
     );
   });
 
-  test('pictureOf survives JPEG-shaped bytes cut anywhere', () => {
+  test('pictureOf survives JPEG-shaped bytes cut anywhere', async () => {
     const whole = jpegWith([1, 2, 3], [4, 5]);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: whole.length }), (cut) => {
         try {
           pictureOf(whole.subarray(0, cut));
@@ -62,17 +62,17 @@ describe('fetch-mock-covers properties', () => {
     );
   });
 
-  test('metadata and comments never change the picture hash', () => {
+  test('metadata and comments never change the picture hash', async () => {
     const base = pictureOf(jpegWith([], []));
-    fc.assert(
+    await fc.assert(
       fc.property(bytes, bytes, (metadata, comment) => {
         expect(pictureOf(jpegWith(metadata, comment))).toEqual(base);
       }),
     );
   });
 
-  test('parseCoverList answers or throws an Error, whatever the text', () => {
-    fc.assert(
+  test('parseCoverList answers or throws an Error, whatever the text', async () => {
+    await fc.assert(
       fc.property(fc.oneof(fc.string(), fc.json()), (text) => {
         try {
           const list = parseCoverList(text);

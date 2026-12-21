@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { fromCompact, toCompact } from '../../src/utils/sessionFormat';
 import { isCompactSession, isStoredTracks } from '../../src/utils/validators';
 import type { SiftSession, Track } from '../../src/types';
@@ -66,8 +66,8 @@ const sessionArb = fc
   });
 
 describe('compact session format (#150)', () => {
-  test('any session survives the round trip exactly, through JSON', () => {
-    fc.assert(
+  test('any session survives the round trip exactly, through JSON', async () => {
+    await fc.assert(
       fc.property(sessionArb, (session) => {
         const compact = JSON.parse(
           JSON.stringify(toCompact(session, { slot: 'b', version: 'v1' })),

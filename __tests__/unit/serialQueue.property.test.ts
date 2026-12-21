@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createSerialQueue } from '../../src/utils/serialQueue';
 
 // Property-based test: a native playlist removal reads the playlist and

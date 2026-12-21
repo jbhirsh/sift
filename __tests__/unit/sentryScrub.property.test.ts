@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { REDACTED, scrubEvent, scrubText } from '../../src/utils/sentryScrub';
 
 // Property-based tests (#147): whatever a song or playlist is called, a
@@ -12,8 +12,8 @@ const songName = fc
   .filter((s) => !/["“”]/.test(s));
 
 describe('sentryScrub properties', () => {
-  test('a quoted name in a message is redacted, whichever quotes it wears', () => {
-    fc.assert(
+  test('a quoted name in a message is redacted, whichever quotes it wears', async () => {
+    await fc.assert(
       fc.property(songName, fc.constantFrom(['"', '"'], ['“', '”'], ['"', '']), (song, quotes) => {
         const [open, close] = quotes;
         expect(scrubText(`Decision: keep on ${open}${song}${close}`)).toBe(
@@ -23,8 +23,8 @@ describe('sentryScrub properties', () => {
     );
   });
 
-  test("a URL's query, with the name encoded in it, is dropped", () => {
-    fc.assert(
+  test("a URL's query, with the name encoded in it, is dropped", async () => {
+    await fc.assert(
       fc.property(songName, songName, (track, artist) => {
         const url =
           'https://lrclib.net/api/get?track_name=' +
@@ -36,8 +36,8 @@ describe('sentryScrub properties', () => {
     );
   });
 
-  test('scrubbing twice changes nothing more than scrubbing once', () => {
-    fc.assert(
+  test('scrubbing twice changes nothing more than scrubbing once', async () => {
+    await fc.assert(
       fc.property(fc.string({ unit: 'grapheme', maxLength: 60 }), (text) => {
         const once = scrubText(text);
         expect(scrubText(once)).toBe(once);
@@ -45,8 +45,8 @@ describe('sentryScrub properties', () => {
     );
   });
 
-  test("an event's extra data keeps no quoted name, however deep it sits", () => {
-    fc.assert(
+  test("an event's extra data keeps no quoted name, however deep it sits", async () => {
+    await fc.assert(
       fc.property(
         songName,
         fc.array(fc.constantFrom('a', 'b', 'c'), { minLength: 1, maxLength: 4 }),
