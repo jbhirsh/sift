@@ -12,9 +12,7 @@ jest.mock('../../src/services', () => ({
   createMusicProvider: jest.fn(() => mockProvider),
 }));
 
-const wrapper = ({ children }: { children: React.ReactNode }) => (
-  <SiftProvider>{children}</SiftProvider>
-);
+const wrapper = ({ children }: { children: React.ReactNode }) => <SiftProvider>{children}</SiftProvider>;
 
 describe('useMusicProvider.previewOffset', () => {
   it("returns the provider's preview offset", async () => {

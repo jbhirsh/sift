@@ -12,9 +12,7 @@ jest.mock('../../src/services/trace', () => ({
 }));
 // Automocked, but each save resolves, as SessionStore's own does.
 jest.mock('../../src/services/SessionStore', () => ({
-  ...jest.createMockFromModule<typeof import('../../src/services/SessionStore')>(
-    '../../src/services/SessionStore',
-  ),
+  ...jest.createMockFromModule<typeof import('../../src/services/SessionStore')>('../../src/services/SessionStore'),
   saveSession: jest.fn(() => Promise.resolve()),
 }));
 // Preferences load at once, unless a test holds them back.
@@ -52,14 +50,8 @@ function Buttons() {
   seenDispatches.add(dispatch);
   return (
     <>
-      <TouchableOpacity
-        testID="decide"
-        onPress={() => dispatch({ type: 'DECIDE', decision: 'skip', at: 1 })}
-      />
-      <TouchableOpacity
-        testID="tick"
-        onPress={() => dispatch({ type: 'SET_PLAYBACK_POSITION', position: 12 })}
-      />
+      <TouchableOpacity testID="decide" onPress={() => dispatch({ type: 'DECIDE', decision: 'skip', at: 1 })} />
+      <TouchableOpacity testID="tick" onPress={() => dispatch({ type: 'SET_PLAYBACK_POSITION', position: 12 })} />
       <TouchableOpacity testID="finish" onPress={() => dispatch({ type: 'FINISH' })} />
     </>
   );
@@ -85,9 +77,7 @@ test("every action the app dispatches is a trace line, but for the poller's tick
   await fireEvent.press(getByTestId('decide'));
   await fireEvent.press(getByTestId('tick'));
   await fireEvent.press(getByTestId('finish'));
-  const actions = mockTrace.mock.calls
-    .filter(([event]) => event === 'action')
-    .map(([, data]) => data);
+  const actions = mockTrace.mock.calls.filter(([event]) => event === 'action').map(([, data]) => data);
   expect(actions).toEqual([{ type: 'DECIDE', decision: 'skip' }, { type: 'FINISH' }]);
   // The same dispatch across those renders, as React's own is.
   expect(seenDispatches.size).toBe(1);

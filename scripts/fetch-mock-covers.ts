@@ -61,10 +61,7 @@ export interface Picture {
   pictureHash: string;
 }
 
-const LIST_PATH = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../src/services/mockCovers.json',
-);
+const LIST_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/services/mockCovers.json');
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -245,24 +242,19 @@ export async function fetchMockCovers(options: FetchOptions): Promise<string | u
     const file = path.join(folder, `${entry.slug}.jpg`);
     const changed = `Apple's cover for ${entry.slug} changed: run \`node scripts/fetch-mock-covers.ts --update\` and commit the new list`;
     const same = (picture: Picture) =>
-      picture.pictureHash === entry.pictureHash &&
-      picture.width === entry.width &&
-      picture.height === entry.height;
+      picture.pictureHash === entry.pictureHash && picture.width === entry.width && picture.height === entry.height;
 
     if (!update && existsSync(file)) {
       let onDisk: Picture;
       try {
         onDisk = pictureOf(readFileSync(file));
       } catch (error) {
-        throw new Error(
-          `${file} is corrupt (${(error as Error).message}): delete it and the cache entry`,
-          { cause: error },
-        );
+        throw new Error(`${file} is corrupt (${(error as Error).message}): delete it and the cache entry`, {
+          cause: error,
+        });
       }
       if (!same(onDisk)) {
-        throw new Error(
-          `${file} isn't the cover the list names for ${entry.slug}: delete it and the cache entry`,
-        );
+        throw new Error(`${file} isn't the cover the list names for ${entry.slug}: delete it and the cache entry`);
       }
       say(`${entry.slug}: on disk, checked`);
       continue;

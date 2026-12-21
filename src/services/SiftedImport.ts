@@ -56,8 +56,7 @@ function inTurn(write: () => Promise<void>): Promise<void> {
 function rememberImported(key: string): Promise<void> {
   return inTurn(async () => {
     const keys = await lookedAtKeys();
-    if (!keys.includes(key))
-      await AsyncStorage.setItem(IMPORTED_KEY, JSON.stringify([...keys, key]));
+    if (!keys.includes(key)) await AsyncStorage.setItem(IMPORTED_KEY, JSON.stringify([...keys, key]));
   });
 }
 
@@ -80,25 +79,17 @@ async function storedIdLists(): Promise<Record<string, string[]>> {
  * its next sift: the one-time look found "- Sifted" by name, and missed it
  * if either playlist was renamed. Never rejects.
  */
-export function rememberSiftedPlaylist(
-  provider: MusicProvider,
-  source: SiftSource,
-  siftedId: string,
-): Promise<void> {
+export function rememberSiftedPlaylist(provider: MusicProvider, source: SiftSource, siftedId: string): Promise<void> {
   if (source.type !== 'playlist') return Promise.resolve();
   const key = ledgerKey(provider, source);
   return inTurn(async () => {
     const lists = await storedIdLists().catch((): Record<string, string[]> => ({}));
     const ids = lists[key] ?? [];
     if (ids.includes(siftedId)) return;
-    await AsyncStorage.setItem(
-      REMEMBERED_IDS_KEY,
-      JSON.stringify({ ...lists, [key]: [...ids, siftedId] }),
-    );
+    await AsyncStorage.setItem(REMEMBERED_IDS_KEY, JSON.stringify({ ...lists, [key]: [...ids, siftedId] }));
     // Looked at before by name only: look again, with this one.
     const keys = await lookedAtKeys();
-    if (keys.includes(key))
-      await AsyncStorage.setItem(IMPORTED_KEY, JSON.stringify(keys.filter((k) => k !== key)));
+    if (keys.includes(key)) await AsyncStorage.setItem(IMPORTED_KEY, JSON.stringify(keys.filter((k) => k !== key)));
   }).catch((err: unknown) => {
     Sentry.captureException(err, { tags: { flow: 'sifted-import' } });
   });
@@ -109,11 +100,7 @@ export function rememberSiftedPlaylist(
  * and any an older build's session named that are still in the library (a
  * deleted one is no keeps, not a failed look to retry forever).
  */
-async function siftedPlaylistIds(
-  service: MusicProviderService,
-  key: string,
-  name: string,
-): Promise<string[]> {
+async function siftedPlaylistIds(service: MusicProviderService, key: string, name: string): Promise<string[]> {
   const byName = service.findPlaylists
     ? await service.findPlaylists(name)
     : ((await service.loadPlaylists?.())?.filter((p) => p.name === name).map((p) => p.id) ?? []);
@@ -156,8 +143,7 @@ async function importNow(
       // landed, or look again next time rather than lose them.
       const stored = await storedReviewedIds(key);
       const missing = kept.filter((id) => !stored.has(id) && !takenBack(key).has(id));
-      if (missing.length > 0)
-        throw new Error(`${missing.length} of ${kept.length} kept songs weren't recorded`);
+      if (missing.length > 0) throw new Error(`${missing.length} of ${kept.length} kept songs weren't recorded`);
     }
     await rememberImported(key);
   } catch (err) {

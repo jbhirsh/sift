@@ -9,11 +9,8 @@ function showTouchesWith(tracing: boolean, launchArgument: () => unknown): boole
       __esModule: true,
       default: { get: (key: string) => (key === 'SiftShowTouches' ? launchArgument() : undefined) },
     }));
-    result = (
-      jest.requireActual(
-        '../../src/services/touchOverlay',
-      ) as typeof import('../../src/services/touchOverlay')
-    ).showTouches;
+    result = (jest.requireActual('../../src/services/touchOverlay') as typeof import('../../src/services/touchOverlay'))
+      .showTouches;
   });
   return result;
 }

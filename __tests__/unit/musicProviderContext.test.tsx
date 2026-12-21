@@ -74,9 +74,7 @@ describe('MusicProviderHost (#144)', () => {
     const { createMusicProvider } = jest.requireMock('../../src/services');
     const next = { getPlaybackState: jest.fn(() => ({ position: 34, isPlaying: true })) };
     createMusicProvider.mockClear();
-    createMusicProvider.mockImplementation((provider: string) =>
-      provider === 'next' ? next : mockService,
-    );
+    createMusicProvider.mockImplementation((provider: string) => (provider === 'next' ? next : mockService));
     let current: unknown;
     function Current() {
       const ref = useMusicProviderService();

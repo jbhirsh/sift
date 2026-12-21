@@ -194,10 +194,7 @@ export function discardConfirmation(
  * keeps a failed removal's entry after a successful restore takes the track
  * off the removed list.
  */
-export function failedRemovalCount(
-  removed: readonly Track[],
-  failedRemovalIds: readonly string[],
-): number {
+export function failedRemovalCount(removed: readonly Track[], failedRemovalIds: readonly string[]): number {
   const ids = new Set(failedRemovalIds);
   return removed.filter((t) => ids.has(t.id)).length;
 }
@@ -207,10 +204,7 @@ export function failedRemovalCount(
  * removed tracks whose name is a removal error. A name shared by another
  * removed track over-counts, the best a names-only session allows.
  */
-export function legacyFailedRemovalIds(
-  removed: readonly Track[],
-  removalErrors: readonly string[],
-): string[] {
+export function legacyFailedRemovalIds(removed: readonly Track[], removalErrors: readonly string[]): string[] {
   const names = new Set(removalErrors);
   return removed.filter((t) => names.has(t.name)).map((t) => t.id);
 }
@@ -246,11 +240,7 @@ function sourceName(source: SiftSource): string {
  * Done's title and subtitle. A sift ended early with Finish says how far it
  * got; a complete one names what was sifted, library or playlist.
  */
-export function doneHeadline(
-  source: SiftSource,
-  reviewed: number,
-  total: number,
-): { title: string; subtitle: string } {
+export function doneHeadline(source: SiftSource, reviewed: number, total: number): { title: string; subtitle: string } {
   const n = (x: number) => x.toLocaleString('en-US');
   if (reviewed < total) {
     return {
@@ -318,9 +308,7 @@ export function keptSaveRetryable({
   refused: number;
   notAdded: number;
 }): string {
-  const lines = [
-    `${plural(added, 'song')} added; ${plural(refused, 'song')} failed and can be tried again.`,
-  ];
+  const lines = [`${plural(added, 'song')} added; ${plural(refused, 'song')} failed and can be tried again.`];
   if (notAdded > 0) lines.push(`${plural(notAdded, 'song')} couldn\u2019t be found.`);
   return lines.join(' ');
 }
@@ -333,8 +321,7 @@ export function keptSaveFailure(playlistName: string, message: string): string {
 /** Done with nothing removed: point at the next thing to do. */
 export function nothingRemovedNote(remaining: number, skipped: number): string {
   if (remaining > 0) return 'Nothing removed yet. Continue sifting to keep going.';
-  if (skipped > 0)
-    return 'Nothing removed this time. Review the songs you skipped, or start a new sift.';
+  if (skipped > 0) return 'Nothing removed this time. Review the songs you skipped, or start a new sift.';
   return 'Nothing removed this time. Start a new sift any time.';
 }
 

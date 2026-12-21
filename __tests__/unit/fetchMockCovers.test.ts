@@ -19,11 +19,7 @@ const segment = (marker: number, payload: number[]) => [
  * restart in its data) and EOI.
  */
 function jpeg(options: { metadata?: number[]; scan?: number[]; width?: number; height?: number }) {
-  const {
-    metadata = [1, 2, 3],
-    scan = [0x11, 0xff, 0x00, 0x22, 0xff, 0xd0, 0x33],
-    width = 8,
-  } = options;
+  const { metadata = [1, 2, 3], scan = [0x11, 0xff, 0x00, 0x22, 0xff, 0xd0, 0x33], width = 8 } = options;
   const { height = 6 } = options;
   return Uint8Array.from([
     0xff,
@@ -68,8 +64,7 @@ function fakeFetch(answers: Record<string, (number | Uint8Array)[]>) {
   return { fn, calls };
 }
 
-const URL_OF = (slug: string) =>
-  `https://is1-ssl.mzstatic.com/image/thumb/Music/${slug}.jpg/1000x1000bb.jpg`;
+const URL_OF = (slug: string) => `https://is1-ssl.mzstatic.com/image/thumb/Music/${slug}.jpg/1000x1000bb.jpg`;
 
 let folder: string;
 beforeEach(() => {

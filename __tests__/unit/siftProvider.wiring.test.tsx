@@ -43,9 +43,7 @@ const library: SiftSource = { type: 'library' };
 const p1: SiftSource = { type: 'playlist', playlist: { id: 'p1', name: 'One', trackCount: 2 } };
 const p2: SiftSource = { type: 'playlist', playlist: { id: 'p2', name: 'Two', trackCount: 2 } };
 
-const wrapper = ({ children }: { children: React.ReactNode }) => (
-  <SiftProvider>{children}</SiftProvider>
-);
+const wrapper = ({ children }: { children: React.ReactNode }) => <SiftProvider>{children}</SiftProvider>;
 
 async function provider() {
   const view = await renderHook(() => useSift(), { wrapper });
@@ -76,10 +74,7 @@ describe('autosave', () => {
   // A sift loaded from `from`, backed out to Setup now showing `showing`.
   async function backedOut(from: SiftSource, showing: SiftSource) {
     const { send } = await provider();
-    await send(
-      { type: 'SET_SOURCE', source: from },
-      { type: 'LOAD_TRACKS', tracks: [trackA, trackB] },
-    );
+    await send({ type: 'SET_SOURCE', source: from }, { type: 'LOAD_TRACKS', tracks: [trackA, trackB] });
     await wait(600);
     jest.mocked(saveSession).mockClear();
     await send(

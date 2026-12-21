@@ -71,10 +71,7 @@ test('a reset that fails shows why instead of starting on half-cleared data', as
   const screen = await render(app());
   await act(async () => failReset(new Error('disk full')));
   expect(screen.queryByText('the app')).toBeNull();
-  expect(screen.getByTestId('reset-failed').props.children).toEqual([
-    'The E2E reset failed: ',
-    'Error: disk full',
-  ]);
+  expect(screen.getByTestId('reset-failed').props.children).toEqual(['The E2E reset failed: ', 'Error: disk full']);
   expect(mockTrace).toHaveBeenCalledWith('reset-failed', { error: 'Error: disk full' });
 });
 

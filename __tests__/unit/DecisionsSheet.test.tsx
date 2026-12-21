@@ -28,13 +28,7 @@ jest.mock('../../src/theme/ThemeContext', () => ({
 
 jest.mock('../../src/components/GlassCard', () => {
   const { View } = require('react-native');
-  return function MockGlassCard({
-    children,
-    ...props
-  }: {
-    children: React.ReactNode;
-    [key: string]: unknown;
-  }) {
+  return function MockGlassCard({ children, ...props }: { children: React.ReactNode; [key: string]: unknown }) {
     return <View {...props}>{children}</View>;
   };
 });
@@ -60,11 +54,7 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-async function renderSheet(
-  onRevise = jest.fn(async () => true),
-  onClose = jest.fn(),
-  disabled?: boolean,
-) {
+async function renderSheet(onRevise = jest.fn(async () => true), onClose = jest.fn(), disabled?: boolean) {
   const view = await render(
     <DecisionsSheet
       tracks={[b, a]}

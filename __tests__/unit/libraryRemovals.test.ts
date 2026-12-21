@@ -26,10 +26,7 @@ const record = (t: Track, overrides: Partial<RemovalRecord> = {}): RemovalRecord
 
 describe('collectedRemovalIds', () => {
   test('collects the ids of library removals with this provider', () => {
-    const ids = collectedRemovalIds(
-      [record(track('a1', 'Peaches')), record(track('a2', 'Stay'))],
-      'apple-music',
-    );
+    const ids = collectedRemovalIds([record(track('a1', 'Peaches')), record(track('a2', 'Stay'))], 'apple-music');
     expect([...ids].sort()).toEqual(['a1', 'a2']);
   });
 
@@ -61,10 +58,7 @@ describe('collectedRemovalIds', () => {
     // Spotify was removed (#140), but a history file can still hold its
     // records until they're validated out.
     const spotify = 'spotify' as unknown as MusicProvider;
-    const ids = collectedRemovalIds(
-      [record(track('a1', 'Peaches'), { provider: spotify })],
-      'apple-music',
-    );
+    const ids = collectedRemovalIds([record(track('a1', 'Peaches'), { provider: spotify })], 'apple-music');
     expect(ids.size).toBe(0);
   });
 
@@ -113,9 +107,7 @@ describe('deletionCandidates (#183)', () => {
 
   test("not a playlist entry that isn't a library song: a lookup can't tell it was deleted", () => {
     const video = { ...track('v1', 'A Video'), dateAdded: '' };
-    expect(
-      deletionCandidates([record(video, { source: roadTrip, collected: true })], 'apple-music'),
-    ).toEqual([]);
+    expect(deletionCandidates([record(video, { source: roadTrip, collected: true })], 'apple-music')).toEqual([]);
   });
 
   test("not an older playlist removal that never left the playlist, nor another provider's", () => {

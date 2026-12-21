@@ -14,8 +14,7 @@ const PREFERENCES_KEY = 'sift_preferences';
 
 /** A stored filter, each choice kept only if Setup still offers it. */
 function readFilter(value: unknown): TrackFilter {
-  const saved =
-    typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+  const saved = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
   const offered = (choices: readonly (number | null)[], choice: unknown): number | null =>
     choices.find((c) => c === choice) ?? null;
   return {
@@ -33,10 +32,7 @@ function readPreferences(json: string | null): Preferences {
   // its default.
   const saved: Record<string, unknown> = Object(parsed);
   return {
-    startAtChorus:
-      typeof saved.startAtChorus === 'boolean'
-        ? saved.startAtChorus
-        : DEFAULT_PREFERENCES.startAtChorus,
+    startAtChorus: typeof saved.startAtChorus === 'boolean' ? saved.startAtChorus : DEFAULT_PREFERENCES.startAtChorus,
     sortOrder: isSortOrder(saved.sortOrder) ? saved.sortOrder : DEFAULT_PREFERENCES.sortOrder,
     filter: readFilter(saved.filter),
   };

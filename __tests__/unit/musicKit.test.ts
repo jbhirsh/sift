@@ -35,12 +35,7 @@ const raw = (over: Partial<RawTrack> = {}): RawTrack => ({
   ...over,
 });
 
-const song = (
-  id: string,
-  title: string,
-  artist: string,
-  duration: number | null,
-): CandidateSong => ({
+const song = (id: string, title: string, artist: string, duration: number | null): CandidateSong => ({
   id,
   title,
   artist,
@@ -137,9 +132,12 @@ describe('toTrack: album order (#176)', () => {
 
 describe('toPlaylist', () => {
   test('keeps web artwork, drops the rest', () => {
-    expect(
-      toPlaylist({ id: 'p', name: 'Mix', trackCount: 3, artworkURL: 'https://a.example/p.jpg' }),
-    ).toEqual({ id: 'p', name: 'Mix', trackCount: 3, artworkURL: 'https://a.example/p.jpg' });
+    expect(toPlaylist({ id: 'p', name: 'Mix', trackCount: 3, artworkURL: 'https://a.example/p.jpg' })).toEqual({
+      id: 'p',
+      name: 'Mix',
+      trackCount: 3,
+      artworkURL: 'https://a.example/p.jpg',
+    });
     expect(toPlaylist({ id: 'p', name: 'Mix', trackCount: 0, artworkURL: null })).toEqual({
       id: 'p',
       name: 'Mix',
@@ -169,9 +167,7 @@ describe('batches', () => {
 describe('collectPages', () => {
   test('fetches pages at growing offsets until one comes back short', async () => {
     const data = Array.from({ length: 5 }, (_, i) => i);
-    const fetchPage = jest.fn(async (offset: number, limit: number) =>
-      data.slice(offset, offset + limit),
-    );
+    const fetchPage = jest.fn(async (offset: number, limit: number) => data.slice(offset, offset + limit));
     await expect(collectPages(fetchPage, 2)).resolves.toEqual([0, 1, 2, 3, 4]);
     expect(fetchPage.mock.calls).toEqual([
       [0, 2],
@@ -194,10 +190,7 @@ describe('collectPages', () => {
   });
 
   test('a failed page fails the whole load', async () => {
-    const fetchPage = jest
-      .fn()
-      .mockResolvedValueOnce([1, 2])
-      .mockRejectedValueOnce(new Error('offline'));
+    const fetchPage = jest.fn().mockResolvedValueOnce([1, 2]).mockRejectedValueOnce(new Error('offline'));
     await expect(collectPages(fetchPage, 2)).rejects.toThrow('offline');
   });
 });
@@ -268,13 +261,9 @@ describe('canonicalPairing', () => {
     expect(canonicalPairing([], [answer], requested)).toBeNull();
     expect(canonicalPairing(['req', 'other'], [answer], requested)).toBeNull();
     expect(canonicalPairing(['req'], [], requested)).toBeNull();
-    expect(
-      canonicalPairing(['req'], [answer, song('x', 'Peaches', 'Justin Bieber', 198)], requested),
-    ).toBeNull();
+    expect(canonicalPairing(['req'], [answer, song('x', 'Peaches', 'Justin Bieber', 198)], requested)).toBeNull();
     expect(canonicalPairing(['req'], [answer], undefined)).toBeNull();
-    expect(
-      canonicalPairing(['req'], [song('canon', 'Other', 'Justin Bieber', 198)], requested),
-    ).toBeNull();
+    expect(canonicalPairing(['req'], [song('canon', 'Other', 'Justin Bieber', 198)], requested)).toBeNull();
   });
 });
 
@@ -292,10 +281,7 @@ describe('bestPreviewCandidate', () => {
   });
 
   test('a tie keeps the first hit', () => {
-    const hits = [
-      song('first', 'Peaches', 'Justin Bieber', 199),
-      song('second', 'Peaches', 'Justin Bieber', 197),
-    ];
+    const hits = [song('first', 'Peaches', 'Justin Bieber', 199), song('second', 'Peaches', 'Justin Bieber', 197)];
     expect(bestPreviewCandidate(target, hits)?.id).toBe('first');
   });
 
@@ -303,17 +289,12 @@ describe('bestPreviewCandidate', () => {
     const edge = [song('edge', 'Peaches', 'Justin Bieber', 201)];
     expect(bestPreviewCandidate(target, edge)?.id).toBe('edge');
     expect(bestPreviewCandidate(target, edge, 2.9)).toBeNull();
-    expect(
-      bestPreviewCandidate(target, [song('live', 'Peaches', 'Justin Bieber', 210)]),
-    ).toBeNull();
+    expect(bestPreviewCandidate(target, [song('live', 'Peaches', 'Justin Bieber', 210)])).toBeNull();
   });
 
   test('missing durations count as 0', () => {
     const unknown = song('lib', 'Peaches', 'Justin Bieber', null);
-    const hits = [
-      song('full', 'Peaches', 'Justin Bieber', 198),
-      song('none', 'Peaches', 'Justin Bieber', null),
-    ];
+    const hits = [song('full', 'Peaches', 'Justin Bieber', 198), song('none', 'Peaches', 'Justin Bieber', null)];
     expect(bestPreviewCandidate(unknown, hits)?.id).toBe('none');
     expect(bestPreviewCandidate(target, [hits[1]])).toBeNull();
   });
@@ -332,9 +313,7 @@ describe('toCandidate', () => {
 describe('loadFailureKind (#174)', () => {
   // As the bridge passes a native error on: Expo prefixes the description.
   const native = (description: string) =>
-    new Error(
-      `Calling the 'loadPlaylistItems' function has failed\n\u2192 Caused by: ${description}`,
-    );
+    new Error(`Calling the 'loadPlaylistItems' function has failed\n\u2192 Caused by: ${description}`);
 
   test('a playlist no longer in the library', () => {
     expect(loadFailureKind(native(NO_TRACKS_FOUND))).toBe('gone');

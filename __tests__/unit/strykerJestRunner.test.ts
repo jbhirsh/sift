@@ -25,8 +25,7 @@ const MAP: TestFileMap = {
 };
 
 /** Stryker's testNamePattern for these full names (escaped, each in parentheses). */
-const patternFor = (...names: string[]) =>
-  names.map((n) => `(${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`).join('|');
+const patternFor = (...names: string[]) => names.map((n) => `(${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`).join('|');
 
 describe('recordTests', () => {
   it('maps each full name to the file it ran in', () => {
@@ -51,9 +50,9 @@ describe('filesMatching', () => {
   });
 
   it('collects the files of every alternative', () => {
-    expect(
-      filesMatching(patternFor('sorting sorts by plays', 'SiftScreen Finish shows Done'), MAP),
-    ).toEqual(new Set([A, B]));
+    expect(filesMatching(patternFor('sorting sorts by plays', 'SiftScreen Finish shows Done'), MAP)).toEqual(
+      new Set([A, B]),
+    );
   });
 
   it('includes every file holding a test of that name', () => {
@@ -83,9 +82,7 @@ describe('selectTests', () => {
   });
 
   it('never adds a file Jest did not pick', () => {
-    expect(
-      selectTests([{ path: B }], patternFor('sorting sorts by title', 'shared name'), MAP),
-    ).toEqual([]);
+    expect(selectTests([{ path: B }], patternFor('sorting sorts by title', 'shared name'), MAP)).toEqual([]);
   });
 
   it('runs every file when the pattern names no known test', () => {
@@ -247,9 +244,9 @@ describe('runCovering', () => {
       record(A, ['new test']);
       return unsubscribe;
     });
-    await expect(
-      runCovering({ tests, pattern: undefined, file: SAVED, store, run, onFilePassed }),
-    ).rejects.toThrow('worker crashed');
+    await expect(runCovering({ tests, pattern: undefined, file: SAVED, store, run, onFilePassed })).rejects.toThrow(
+      'worker crashed',
+    );
     expect(unsubscribe).toHaveBeenCalledTimes(1);
     expect(parseTestFileMap(disk.get(SAVED) ?? '')).toEqual({ 'old test': [B], 'new test': [A] });
   });

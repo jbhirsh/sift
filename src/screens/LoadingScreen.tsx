@@ -1,12 +1,5 @@
 import React, { useEffect } from 'react';
-import {
-  AccessibilityInfo,
-  View,
-  Text,
-  StyleSheet,
-  Platform,
-  TouchableOpacity,
-} from 'react-native';
+import { AccessibilityInfo, View, Text, StyleSheet, Platform, TouchableOpacity } from 'react-native';
 import { useSift } from '../context/SiftContext';
 import { useTheme } from '../theme/ThemeContext';
 import { useMusicProvider } from '../hooks/useMusicProvider';
@@ -31,8 +24,7 @@ export default function LoadingScreen() {
   // off the one before.
   const { loadMessage } = state;
   useEffect(() => {
-    if (loadMessage)
-      AccessibilityInfo.announceForAccessibilityWithOptions(loadMessage, { queue: true });
+    if (loadMessage) AccessibilityInfo.announceForAccessibilityWithOptions(loadMessage, { queue: true });
   }, [loadMessage]);
   const percent = Math.round(Math.min(state.loadProgress, 1) * 100);
 
@@ -72,10 +64,7 @@ export default function LoadingScreen() {
           </GlassCard>
         </View>
 
-        <Text
-          testID="loading-message"
-          style={[styles.messageText, { color: colors.textSecondary }]}
-        >
+        <Text testID="loading-message" style={[styles.messageText, { color: colors.textSecondary }]}>
           {state.loadMessage}
         </Text>
 

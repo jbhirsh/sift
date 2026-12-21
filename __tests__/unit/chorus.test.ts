@@ -85,9 +85,7 @@ describe('parseSyncedLyrics', () => {
 
 describe('normalizeLyric / normalizeTitle', () => {
   it('lowercases and drops bracketed asides, apostrophes and punctuation', () => {
-    expect(normalizeLyric("I'm Blinded (oh-oh) by the [chorus] LIGHTS!")).toBe(
-      'im blinded by the lights',
-    );
+    expect(normalizeLyric("I'm Blinded (oh-oh) by the [chorus] LIGHTS!")).toBe('im blinded by the lights');
     expect(normalizeLyric('Don’t—stop,  believin’')).toBe('dont stop believin');
     expect(normalizeLyric('(only an ad-lib)')).toBe('');
   });
@@ -183,9 +181,7 @@ describe('findChorusStart rules', () => {
       ),
     ).toBeNull();
     expect(findChorusStart([], { title: 'x', duration })).toBeNull();
-    expect(
-      findChorusStart(parseSyncedLyrics('[00:30.00](ad-lib)'), { title: 'x', duration }),
-    ).toBeNull();
+    expect(findChorusStart(parseSyncedLyrics('[00:30.00](ad-lib)'), { title: 'x', duration })).toBeNull();
   });
 
   it('title rule: earliest repeated title line inside the window', () => {
@@ -233,9 +229,7 @@ describe('findChorusStart rules', () => {
   });
 
   it('title rule: stops walking back at a section break', () => {
-    const lines = parseSyncedLyrics(
-      lrc([[30, 'pre'], '', [40, 'my song'], [70, 'pre'], [80, 'my song']]),
-    );
+    const lines = parseSyncedLyrics(lrc([[30, 'pre'], '', [40, 'my song'], [70, 'pre'], [80, 'my song']]));
     expect(findChorusStart(lines, { title: 'my song', duration })).toEqual({
       time: 40,
       method: 'title',
@@ -295,16 +289,7 @@ describe('findChorusStart rules', () => {
 
   it('title rule: an ad-lib line carries its section break to the next line', () => {
     const lines = parseSyncedLyrics(
-      lrc([
-        [30, 'pre'],
-        '',
-        [39, '(oh)'],
-        [40, 'my song'],
-        [70, 'pre'],
-        '',
-        [79, '(oh)'],
-        [80, 'my song'],
-      ]),
+      lrc([[30, 'pre'], '', [39, '(oh)'], [40, 'my song'], [70, 'pre'], '', [79, '(oh)'], [80, 'my song']]),
     );
     expect(findChorusStart(lines, { title: 'my song', duration })?.time).toBe(40);
   });
@@ -413,9 +398,7 @@ describe('start positions', () => {
   });
 
   it('startFromLyrics leads in before the chorus line', () => {
-    expect(startFromLyrics({ time: 58.44, method: 'title' }, 222)).toBeCloseTo(
-      58.44 - LEAD_IN_SECONDS,
-    );
+    expect(startFromLyrics({ time: 58.44, method: 'title' }, 222)).toBeCloseTo(58.44 - LEAD_IN_SECONDS);
     expect(startFromLyrics({ time: 0.2, method: 'line' }, 222)).toBe(0);
   });
 

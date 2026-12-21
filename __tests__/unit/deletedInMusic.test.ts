@@ -68,11 +68,7 @@ function relaunch() {
 beforeEach(async () => {
   jest.clearAllMocks();
   await AsyncStorage.clear();
-  mockLoadHistory.mockResolvedValue([
-    removal(track('a')),
-    removal(track('b')),
-    removal(track('c')),
-  ]);
+  mockLoadHistory.mockResolvedValue([removal(track('a')), removal(track('b')), removal(track('c'))]);
   relaunch();
 });
 
@@ -122,10 +118,7 @@ describe('songs deleted in Music (#183)', () => {
   });
 
   test("the reported list keeps only songs still collected (a restored one's records are gone)", async () => {
-    await AsyncStorage.setItem(
-      REPORTED,
-      JSON.stringify({ 'apple-music': ['restored', 'a'], spotify: ['x'] }),
-    );
+    await AsyncStorage.setItem(REPORTED, JSON.stringify({ 'apple-music': ['restored', 'a'], spotify: ['x'] }));
     relaunch();
     await expect(deletedInMusicCount(service(['b']), 'apple-music')).resolves.toBe(1);
     await markDeletedInMusicShown();
@@ -143,10 +136,7 @@ describe('songs deleted in Music (#183)', () => {
   });
 
   test("another provider's reported songs are kept as they were, ids only", async () => {
-    await AsyncStorage.setItem(
-      REPORTED,
-      JSON.stringify({ 'apple-music': 'not a list', spotify: ['x', 7] }),
-    );
+    await AsyncStorage.setItem(REPORTED, JSON.stringify({ 'apple-music': 'not a list', spotify: ['x', 7] }));
     relaunch();
     await deletedInMusicCount(service(['a']), 'apple-music');
     await markDeletedInMusicShown();
@@ -187,14 +177,12 @@ describe('songs deleted in Music (#183)', () => {
 
   test("a provider whose Remove doesn't collect, or that can't tell, has nothing to say", async () => {
     const music = service(['a']);
-    await expect(deletedInMusicCount(music, 'spotify' as unknown as 'apple-music')).resolves.toBe(
-      0,
-    );
+    await expect(deletedInMusicCount(music, 'spotify' as unknown as 'apple-music')).resolves.toBe(0);
     expect(music.isAuthorized).not.toHaveBeenCalled();
     relaunch();
-    await expect(
-      deletedInMusicCount(service(['a'], { deletedFromLibrary: undefined }), 'apple-music'),
-    ).resolves.toBe(0);
+    await expect(deletedInMusicCount(service(['a'], { deletedFromLibrary: undefined }), 'apple-music')).resolves.toBe(
+      0,
+    );
   });
 
   test('an unreadable reported list counts as empty, and is written fresh', async () => {
@@ -224,9 +212,8 @@ describe('songs deleted in Music (#183)', () => {
     });
     await expect(markDeletedInMusicShown()).resolves.toBeUndefined();
     expect(Sentry.captureException).toHaveBeenCalledTimes(2);
-    expect(Sentry.captureException).toHaveBeenLastCalledWith(
-      expect.objectContaining({ message: 'disk full' }),
-      { tags: { flow: 'deleted-in-music' } },
-    );
+    expect(Sentry.captureException).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'disk full' }), {
+      tags: { flow: 'deleted-in-music' },
+    });
   });
 });

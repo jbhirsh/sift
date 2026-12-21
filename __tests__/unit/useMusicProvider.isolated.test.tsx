@@ -8,12 +8,7 @@ import {
 } from '../../src/hooks/useMusicProvider';
 import type { SiftState } from '../../src/context/SiftContext';
 import type { MusicProviderService } from '../../src/services/MusicProviderInterface';
-import {
-  forgetRemovals,
-  loadHistory,
-  logRemoval,
-  removeFromHistory,
-} from '../../src/services/RemovalHistoryStore';
+import { forgetRemovals, loadHistory, logRemoval, removeFromHistory } from '../../src/services/RemovalHistoryStore';
 import { loadReviewedIds } from '../../src/services/ReviewedLedgerStore';
 import { APPLE_REMOVED_PLAYLIST } from '../../src/utils/libraryRemovals';
 import { importSiftedKeeps } from '../../src/services/SiftedImport';
@@ -338,9 +333,7 @@ describe('useMusicProvider: playback breadcrumbs', () => {
     });
     // A failed pause or resume leaves the playing state alone.
     if (method !== 'play') {
-      expect(mockSift.dispatch).not.toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'SET_IS_PLAYING' }),
-      );
+      expect(mockSift.dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'SET_IS_PLAYING' }));
     }
   });
 });
@@ -367,11 +360,12 @@ async function rendered(state: Partial<SiftState> = {}, provider = makeProvider(
   return { provider, dispatch: mockSift.dispatch, hook: () => view.result.current, view };
 }
 
-const record = (
-  id: string,
-  source: RemovalRecord['source'],
-  provider: MusicProvider = OTHER,
-): RemovalRecord => ({ track: song(id), source, provider, removedAt: '2026-01-01T00:00:00.000Z' });
+const record = (id: string, source: RemovalRecord['source'], provider: MusicProvider = OTHER): RemovalRecord => ({
+  track: song(id),
+  source,
+  provider,
+  removedAt: '2026-01-01T00:00:00.000Z',
+});
 
 const loaded = (dispatch: jest.Mock) =>
   dispatch.mock.calls
@@ -420,10 +414,9 @@ describe('useMusicProvider: access and loading', () => {
     await act(async () => {
       await hook().loadTracks();
     });
-    expect(Sentry.captureException).toHaveBeenCalledWith(
-      new Error('This provider does not support playlist loading'),
-      { tags: { flow: 'load-tracks' } },
-    );
+    expect(Sentry.captureException).toHaveBeenCalledWith(new Error('This provider does not support playlist loading'), {
+      tags: { flow: 'load-tracks' },
+    });
   });
 
   it.each([
@@ -575,10 +568,7 @@ describe('useMusicProvider: removals', () => {
   it("a library retry for a provider that doesn't collect takes the song out of the library", async () => {
     const p = makeProvider();
     Object.assign(p, { removeFromPlaylist: jest.fn().mockResolvedValue(undefined) });
-    const { hook } = await rendered(
-      { provider: OTHER, failedRemovalIds: ['t1'], removed: [track] },
-      p,
-    );
+    const { hook } = await rendered({ provider: OTHER, failedRemovalIds: ['t1'], removed: [track] }, p);
     await act(async () => {
       await hook().retryFailedRemovals();
     });
@@ -590,9 +580,7 @@ describe('useMusicProvider: removals', () => {
     const p = makeProvider();
     const first = deferred();
     const second = deferred();
-    (p.removeFromLibrary as jest.Mock)
-      .mockReturnValueOnce(first.promise)
-      .mockReturnValueOnce(second.promise);
+    (p.removeFromLibrary as jest.Mock).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     Object.assign(p, { restoreRemoved: jest.fn().mockResolvedValue(1) });
     const { hook } = await rendered({}, p);
     let restore: Promise<boolean> | undefined;
@@ -625,10 +613,7 @@ describe('useMusicProvider: removals', () => {
     };
     const busy = await renderHook(() => useMusicProvider());
     await act(async () => {
-      await Promise.all([
-        idle.result.current.retryFailedRemovals(),
-        busy.result.current.retryFailedRemovals(),
-      ]);
+      await Promise.all([idle.result.current.retryFailedRemovals(), busy.result.current.retryFailedRemovals()]);
     });
     expect(p.removeFromLibrary).toHaveBeenCalledWith(['t1']);
   });
@@ -652,10 +637,7 @@ describe('useMusicProvider: removals', () => {
     const first = deferred();
     (p.removeFromLibrary as jest.Mock).mockReturnValueOnce(first.promise);
     const t2 = song('t2');
-    const { hook, view } = await rendered(
-      { failedRemovalIds: ['t1', 't2'], removed: [track, t2] },
-      p,
-    );
+    const { hook, view } = await rendered({ failedRemovalIds: ['t1', 't2'], removed: [track, t2] }, p);
     let retry: Promise<void> | undefined;
     await act(async () => {
       retry = hook().retryFailedRemovals();
@@ -711,20 +693,17 @@ describe('useMusicProvider: restores', () => {
     ['to the library', { provider: OTHER }, 'addToLibrary', true],
     // Apple Music: the song isn't in "Sift — Removed" by an id it knows.
     ['out of "Sift — Removed"', {}, 'restoreRemoved', false],
-  ] as const)(
-    "a Restore the provider can't carry out %s fails, saying so",
-    async (_, state, method, landed) => {
-      const p = makeProvider();
-      (p.removalLanded as jest.Mock).mockResolvedValue(landed);
-      Object.assign(p, { [method]: undefined });
-      const { hook, dispatch } = await rendered(state, p);
-      await act(async () => {
-        await expect(hook().restoreTrack(track)).resolves.toBe(false);
-      });
-      expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'ADD_REMOVAL_ERROR' }));
-      expect(dispatch).not.toHaveBeenCalledWith({ type: 'RESTORE_TRACK', trackId: 't1' });
-    },
-  );
+  ] as const)("a Restore the provider can't carry out %s fails, saying so", async (_, state, method, landed) => {
+    const p = makeProvider();
+    (p.removalLanded as jest.Mock).mockResolvedValue(landed);
+    Object.assign(p, { [method]: undefined });
+    const { hook, dispatch } = await rendered(state, p);
+    await act(async () => {
+      await expect(hook().restoreTrack(track)).resolves.toBe(false);
+    });
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'ADD_REMOVAL_ERROR' }));
+    expect(dispatch).not.toHaveBeenCalledWith({ type: 'RESTORE_TRACK', trackId: 't1' });
+  });
 
   it('a song whose restore failed can be retried again', async () => {
     jest.mocked(forgetRemovals).mockRejectedValueOnce(new Error('disk full'));
@@ -805,9 +784,7 @@ describe('useMusicProvider: saving kept songs', () => {
     (p.loadPlaylistTracks as jest.Mock).mockResolvedValueOnce(undefined);
     const { hook } = await rendered({ source: playlist }, p);
     await act(async () => {
-      await expect(hook().saveKeptPlaylist()).rejects.toThrow(
-        'This provider does not support playlist loading',
-      );
+      await expect(hook().saveKeptPlaylist()).rejects.toThrow('This provider does not support playlist loading');
     });
   });
 
@@ -824,12 +801,8 @@ describe('useMusicProvider: saving kept songs', () => {
 
   it("adds every kept song when the existing playlist's songs can't be read", async () => {
     const p = saving(makeProvider());
-    (p.loadPlaylists as jest.Mock).mockResolvedValue([
-      { id: 'existing', name: 'Mix - Sifted', trackCount: 1 },
-    ]);
-    (p.loadPlaylistTracks as jest.Mock)
-      .mockResolvedValueOnce([track])
-      .mockResolvedValueOnce(undefined);
+    (p.loadPlaylists as jest.Mock).mockResolvedValue([{ id: 'existing', name: 'Mix - Sifted', trackCount: 1 }]);
+    (p.loadPlaylistTracks as jest.Mock).mockResolvedValueOnce([track]).mockResolvedValueOnce(undefined);
     const { hook } = await rendered({ source: playlist }, p);
     await act(async () => {
       await hook().saveKeptPlaylist();

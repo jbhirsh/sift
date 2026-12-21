@@ -72,8 +72,7 @@ export function a11yViolations(tree: Rendered): string[] {
     if (role && role in SELECTABLE_ROLES) {
       const key = SELECTABLE_ROLES[role];
       const state = (p.accessibilityState ?? {}) as Record<string, unknown>;
-      if (typeof state[key] !== 'boolean')
-        out.push(`${describe(node)}: ${role} without accessibilityState.${key}`);
+      if (typeof state[key] !== 'boolean') out.push(`${describe(node)}: ${role} without accessibilityState.${key}`);
     }
     if (IMAGE_TYPES.has(node.type) && !grouped && !p.accessibilityLabel && p.accessible !== false) {
       out.push(`${describe(node)}: image without a label or hidden flag`);

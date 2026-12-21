@@ -13,11 +13,7 @@ import {
 import { AddShortfallError } from '../../src/utils/musicKit';
 import { QueueStallError } from '../../src/utils/serialQueue';
 import { forgetRemovals } from '../../src/services/RemovalHistoryStore';
-import {
-  loadReviewedIds,
-  markReviewed,
-  unmarkReviewed,
-} from '../../src/services/ReviewedLedgerStore';
+import { loadReviewedIds, markReviewed, unmarkReviewed } from '../../src/services/ReviewedLedgerStore';
 import { Track } from '../../src/types';
 
 // React Native's index loads each component the first time it's read, and
@@ -1039,9 +1035,7 @@ describe('useMusicProvider', () => {
 
     describe('saveKeptPlaylist (Done\'s "Save kept songs as a playlist")', () => {
       const NAME = 'My Playlist - Sifted';
-      const result = (
-        over: Partial<Record<'kept' | 'added' | 'notAdded' | 'leftOut', number>>,
-      ) => ({
+      const result = (over: Partial<Record<'kept' | 'added' | 'notAdded' | 'leftOut', number>>) => ({
         playlistName: NAME,
         sourceName: 'My Playlist',
         kept: 0,
@@ -1071,9 +1065,7 @@ describe('useMusicProvider', () => {
         expect(mockProvider.findPlaylists).toHaveBeenCalledWith(NAME);
         expect(mockProvider.createPlaylist).toHaveBeenCalledTimes(1);
         expect(mockProvider.createPlaylist).toHaveBeenCalledWith(NAME);
-        expect((mockProvider.addToPlaylist as jest.Mock).mock.calls).toEqual([
-          ['new-1', ['1', '2']],
-        ]);
+        expect((mockProvider.addToPlaylist as jest.Mock).mock.calls).toEqual([['new-1', ['1', '2']]]);
         // A playlist just made has nothing in it to read.
         expect(mockProvider.loadPlaylistTracks).not.toHaveBeenCalledWith('new-1');
       });
@@ -1085,9 +1077,7 @@ describe('useMusicProvider', () => {
         mockProvider.createPlaylist.mockResolvedValue('new-7');
         await renderOnPlaylist([]);
         await act(async () => {
-          await expect(api.saveKeptPlaylist()).resolves.toEqual(
-            result({ kept: kept.length, added: kept.length }),
-          );
+          await expect(api.saveKeptPlaylist()).resolves.toEqual(result({ kept: kept.length, added: kept.length }));
         });
         const ids = kept.map((t) => t.id);
         expect(KEPT_SAVE_BATCH).toBe(10);
@@ -1135,9 +1125,7 @@ describe('useMusicProvider', () => {
         mockProvider.createPlaylist.mockResolvedValue('new-1');
         await renderOnPlaylist([]);
         await act(async () => {
-          await expect(api.saveKeptPlaylist()).resolves.toEqual(
-            result({ kept: 1, added: 1, leftOut: 2 }),
-          );
+          await expect(api.saveKeptPlaylist()).resolves.toEqual(result({ kept: 1, added: 1, leftOut: 2 }));
         });
         expect((mockProvider.addToPlaylist as jest.Mock).mock.calls).toEqual([['new-1', ['1']]]);
       });
@@ -1193,9 +1181,7 @@ describe('useMusicProvider', () => {
           .mockResolvedValueOnce(undefined);
         await renderOnPlaylist([]);
         await act(async () => {
-          await expect(api.saveKeptPlaylist()).resolves.toEqual(
-            result({ kept: 15, added: 12, notAdded: 3 }),
-          );
+          await expect(api.saveKeptPlaylist()).resolves.toEqual(result({ kept: 15, added: 12, notAdded: 3 }));
         });
         expect(mockProvider.addToPlaylist).toHaveBeenCalledTimes(2);
         expect(Sentry.captureException).not.toHaveBeenCalled();
@@ -1205,14 +1191,10 @@ describe('useMusicProvider', () => {
         (loadReviewedIds as jest.Mock).mockResolvedValue(new Set(['1', '2']));
         holding([mockTrack, mockTrackB]);
         mockProvider.createPlaylist.mockResolvedValue('new-1');
-        mockProvider.addToPlaylist.mockRejectedValueOnce(
-          new AddShortfallError({ added: 0, unresolved: 2, failed: 0 }),
-        );
+        mockProvider.addToPlaylist.mockRejectedValueOnce(new AddShortfallError({ added: 0, unresolved: 2, failed: 0 }));
         await renderOnPlaylist([]);
         await act(async () => {
-          await expect(api.saveKeptPlaylist()).resolves.toEqual(
-            result({ kept: 2, added: 0, notAdded: 2 }),
-          );
+          await expect(api.saveKeptPlaylist()).resolves.toEqual(result({ kept: 2, added: 0, notAdded: 2 }));
         });
       });
 
@@ -1360,9 +1342,7 @@ describe('useMusicProvider', () => {
           jest.advanceTimersByTime(1);
         });
         await expect(retry).rejects.toThrow(STILL_FINISHING);
-        expect(STILL_FINISHING).toBe(
-          'Music is still finishing an earlier change. Try again in a moment.',
-        );
+        expect(STILL_FINISHING).toBe('Music is still finishing an earlier change. Try again in a moment.');
         expect(mockProvider.addToPlaylist).toHaveBeenCalledTimes(1);
         // Once it landed, the next save reads it and adds nothing twice.
         holding([mockTrack], { 'sifted-1': [mockTrack] });

@@ -1,11 +1,6 @@
 import { act, render } from '@testing-library/react-native';
 import TouchOverlay from '../../src/components/TouchOverlay';
-import {
-  createTouchMarkStore,
-  followTouch,
-  liftTouch,
-  touchMarks,
-} from '../../src/services/touchOverlay';
+import { createTouchMarkStore, followTouch, liftTouch, touchMarks } from '../../src/services/touchOverlay';
 import { PRESS_OUT_MS } from '../../src/utils/touchMarks';
 import { a11yViolations } from '../helpers/a11yScan';
 
@@ -166,8 +161,7 @@ describe('TouchOverlay', () => {
   it("only one overlay draws: a Modal's while it's up, the root's otherwise", async () => {
     mockShowTouches = true;
     const screen = await render(<TouchOverlay />);
-    const layers = () =>
-      screen.queryAllByTestId('touch-overlay', { includeHiddenElements: true }).length;
+    const layers = () => screen.queryAllByTestId('touch-overlay', { includeHiddenElements: true }).length;
     expect(layers()).toBe(1);
     await screen.rerender(
       <>
@@ -202,9 +196,7 @@ describe('TouchOverlay', () => {
     );
     const opacity = () => {
       const ring = screen.getByTestId('touch-ring', { includeHiddenElements: true });
-      return (ring.props.style as { opacity?: number }[]).find(
-        (style) => style.opacity !== undefined,
-      )?.opacity;
+      return (ring.props.style as { opacity?: number }[]).find((style) => style.opacity !== undefined)?.opacity;
     };
     await act(async () => {
       jest.advanceTimersByTime(30);

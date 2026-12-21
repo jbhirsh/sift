@@ -1,13 +1,5 @@
 import { Settings } from 'react-native';
-import {
-  NO_MARKS,
-  prune,
-  touchDown,
-  touchFollow,
-  touchMove,
-  touchUp,
-  type TouchMarks,
-} from '../utils/touchMarks';
+import { NO_MARKS, prune, touchDown, touchFollow, touchMove, touchUp, type TouchMarks } from '../utils/touchMarks';
 import { launchFlagOn } from '../utils/launchArgs';
 import { tracing } from './trace';
 

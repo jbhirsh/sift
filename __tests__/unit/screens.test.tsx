@@ -94,18 +94,9 @@ jest.mock('../../src/hooks/useResolvedArtwork', () => ({
 }));
 
 // Must import after mocks
-import {
-  renderWithProviders,
-  mockTrackA,
-  mockTrackB,
-  mockTrackC,
-} from '../helpers/renderWithProviders';
+import { renderWithProviders, mockTrackA, mockTrackB, mockTrackC } from '../helpers/renderWithProviders';
 import { a11yViolations } from '../helpers/a11yScan';
-import {
-  FINISH_IN_MUSIC_NOTE,
-  FINISH_IN_MUSIC_STEPS,
-  FINISH_IN_MUSIC_WAYS,
-} from '../../src/utils/sessionCopy';
+import { FINISH_IN_MUSIC_NOTE, FINISH_IN_MUSIC_STEPS, FINISH_IN_MUSIC_WAYS } from '../../src/utils/sessionCopy';
 import { clearHistoryForSource } from '../../src/services/RemovalHistoryStore';
 import { clearSession } from '../../src/services/SessionStore';
 import { useSift } from '../../src/context/SiftContext';
@@ -122,17 +113,7 @@ import { useMusicProvider } from '../../src/hooks/useMusicProvider';
 // first render took 2-3 s of the first test's 5-second timeout, and opening
 // the playlist picker (Modal, FlatList) a second more. Read here, that
 // loading happens once as the file loads, inside no test's timeout.
-void [
-  View,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  Pressable,
-  FlatList,
-  Modal,
-  Switch,
-  ActivityIndicator,
-];
+void [View, ScrollView, Text, TouchableOpacity, Pressable, FlatList, Modal, Switch, ActivityIndicator];
 
 describe('SetupScreen', () => {
   // Start Sifting and Start Over read the saved session from disk before
@@ -143,9 +124,7 @@ describe('SetupScreen', () => {
     (loadSession as jest.Mock).mockReset();
     (loadSession as jest.Mock).mockResolvedValue(null);
     // Setup's pickers save their choices (#175): each test starts from none.
-    await require('@react-native-async-storage/async-storage').default.removeItem(
-      'sift_preferences',
-    );
+    await require('@react-native-async-storage/async-storage').default.removeItem('sift_preferences');
   });
 
   test('renders brand text', async () => {
@@ -177,23 +156,12 @@ describe('SetupScreen', () => {
   });
 
   test('pressing sort button opens action sheet', async () => {
-    const spy = jest
-      .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
-      .mockImplementation(() => {});
+    const spy = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => {});
     const { getByText } = await renderWithProviders(<SetupScreen />);
     await fireEvent.press(getByText('Least Played'));
     expect(spy).toHaveBeenCalledWith(
       expect.objectContaining({
-        options: [
-          'Least Played',
-          'Most Played',
-          'Oldest Added',
-          'Newest Added',
-          'Artist',
-          'Album',
-          'Random',
-          'Cancel',
-        ],
+        options: ['Least Played', 'Most Played', 'Oldest Added', 'Newest Added', 'Artist', 'Album', 'Random', 'Cancel'],
         cancelButtonIndex: 7,
       }),
       expect.any(Function),
@@ -202,11 +170,9 @@ describe('SetupScreen', () => {
   });
 
   test('selecting a sort option from action sheet dispatches sort order', async () => {
-    const spy = jest
-      .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
-      .mockImplementation((_opts, cb) => {
-        cb(1);
-      });
+    const spy = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((_opts, cb) => {
+      cb(1);
+    });
     const { getByText } = await renderWithProviders(<SetupScreen />);
     // Mock calls callback with index 1 ("Most Played") immediately
     await fireEvent.press(getByText('Least Played'));
@@ -217,11 +183,9 @@ describe('SetupScreen', () => {
   test('a sort or a Plays/Added pick is saved for the next launch (#175)', async () => {
     const AsyncStorage = require('@react-native-async-storage/async-storage').default;
     let pick = 1;
-    const spy = jest
-      .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
-      .mockImplementation((_opts, cb) => {
-        cb(pick);
-      });
+    const spy = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((_opts, cb) => {
+      cb(pick);
+    });
     const { getByText, getByTestId } = await renderWithProviders(<SetupScreen />);
     await fireEvent.press(getByText('Least Played'));
     pick = 2;
@@ -240,11 +204,9 @@ describe('SetupScreen', () => {
       return <Text testID="probe-filter">{JSON.stringify(state.filter)}</Text>;
     }
     let pick = 0;
-    const spy = jest
-      .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
-      .mockImplementation((_opts, cb) => {
-        cb(pick);
-      });
+    const spy = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((_opts, cb) => {
+      cb(pick);
+    });
     const { getByTestId } = await renderWithProviders(
       <>
         <SetupScreen />
@@ -305,9 +267,7 @@ describe('SetupScreen', () => {
   });
 
   test('tapping Playlist opens playlist picker', async () => {
-    mockProvider.loadPlaylists.mockResolvedValue([
-      { id: 'p1', name: 'Test Playlist', trackCount: 5 },
-    ]);
+    mockProvider.loadPlaylists.mockResolvedValue([{ id: 'p1', name: 'Test Playlist', trackCount: 5 }]);
     const { getByTestId } = await renderWithProviders(<SetupScreen />);
     await act(async () => {
       await fireEvent.press(getByTestId('source-playlist'));
@@ -316,9 +276,7 @@ describe('SetupScreen', () => {
   });
 
   test('selecting a playlist from picker shows playlist name', async () => {
-    mockProvider.loadPlaylists.mockResolvedValue([
-      { id: 'p1', name: 'My Playlist', trackCount: 8 },
-    ]);
+    mockProvider.loadPlaylists.mockResolvedValue([{ id: 'p1', name: 'My Playlist', trackCount: 8 }]);
     const { getByTestId, getByText } = await renderWithProviders(<SetupScreen />);
     await act(async () => {
       await fireEvent.press(getByTestId('source-playlist'));
@@ -344,9 +302,7 @@ describe('SetupScreen', () => {
   });
 
   test('Change button reopens playlist picker', async () => {
-    mockProvider.loadPlaylists.mockResolvedValue([
-      { id: 'p1', name: 'My Playlist', trackCount: 8 },
-    ]);
+    mockProvider.loadPlaylists.mockResolvedValue([{ id: 'p1', name: 'My Playlist', trackCount: 8 }]);
     const { getByTestId, getByText } = await renderWithProviders(<SetupScreen />);
     // Select a playlist
     await act(async () => {
@@ -414,9 +370,7 @@ describe('SetupScreen', () => {
 
     expect(alertSpy).toHaveBeenCalledWith(
       'Discard your current sift?',
-      expect.stringContaining(
-        '2 decisions so far (1 kept, 1 removed, 0 skipped) in your sift of "Mix"',
-      ),
+      expect.stringContaining('2 decisions so far (1 kept, 1 removed, 0 skipped) in your sift of "Mix"'),
       expect.arrayContaining([
         expect.objectContaining({ text: 'Cancel', style: 'cancel' }),
         expect.objectContaining({ text: 'Discard', style: 'destructive' }),
@@ -457,9 +411,7 @@ describe('SetupScreen', () => {
     expect(alertSpy).toHaveBeenCalledWith(
       'Start Over?',
       expect.stringContaining('1 decision so far'),
-      expect.arrayContaining([
-        expect.objectContaining({ text: 'Discard and Start Over', style: 'destructive' }),
-      ]),
+      expect.arrayContaining([expect.objectContaining({ text: 'Discard and Start Over', style: 'destructive' })]),
     );
     expect(clearSession).not.toHaveBeenCalled();
     alertSpy.mockRestore();
@@ -733,11 +685,7 @@ describe('SetupScreen', () => {
     await act(async () => {
       await fireEvent.press(getByTestId('resume-modal-resume'));
     });
-    expect(alertSpy).toHaveBeenCalledWith(
-      'Music Access Required',
-      expect.any(String),
-      expect.any(Array),
-    );
+    expect(alertSpy).toHaveBeenCalledWith('Music Access Required', expect.any(String), expect.any(Array));
     expect(getByTestId('probe-phase').props.children).toBe('setup');
     alertSpy.mockRestore();
   });
@@ -767,9 +715,7 @@ describe('SetupScreen', () => {
     await act(async () => {
       await fireEvent.press(getByText('Start Sifting'));
     });
-    expect(logRemoval).toHaveBeenCalledWith(
-      expect.objectContaining({ track: mockTrackB, source: mix }),
-    );
+    expect(logRemoval).toHaveBeenCalledWith(expect.objectContaining({ track: mockTrackB, source: mix }));
     // Collected in "Sift — Removed", like any Remove; the playlist isn't edited.
     expect(mockProvider.removeFromLibrary).toHaveBeenCalledWith([mockTrackB.id]);
     expect(mockProvider.removeFromPlaylist).not.toHaveBeenCalled();
@@ -857,9 +803,7 @@ describe('SetupScreen', () => {
   test('Resume marks the cache warming until each warm-up is done, so the card can retry', async () => {
     function CacheProbe() {
       const { state } = useSift();
-      return (
-        <Text testID="probe-cache">{`${state.songCacheWarming}:${state.songCacheGeneration}`}</Text>
-      );
+      return <Text testID="probe-cache">{`${state.songCacheWarming}:${state.songCacheGeneration}`}</Text>;
     }
     let finishFirst!: () => void;
     const warm = jest
@@ -1028,9 +972,7 @@ describe('SetupScreen', () => {
       'Start Over?',
       // Apple Music collects removals, so nothing about the history.
       'You have 1 decision so far (1 kept, 0 removed, 0 skipped) in your sift of "Mix". You won’t be able to resume it.',
-      expect.arrayContaining([
-        expect.objectContaining({ text: 'Discard and Start Over', style: 'destructive' }),
-      ]),
+      expect.arrayContaining([expect.objectContaining({ text: 'Discard and Start Over', style: 'destructive' })]),
     );
     // Nothing goes before the user confirms.
     expect(clearHistoryForSource).not.toHaveBeenCalled();
@@ -1061,9 +1003,7 @@ describe('SetupScreen', () => {
     await act(async () => {
       buttons.find((b) => b.style === 'destructive')?.onPress?.();
     });
-    expect(getByTestId('setup-error').props.children).toBe(
-      'Could not clear the removal history. Try again.',
-    );
+    expect(getByTestId('setup-error').props.children).toBe('Could not clear the removal history. Try again.');
     expect(clearSession).not.toHaveBeenCalled();
     alertSpy.mockRestore();
   });
@@ -1082,9 +1022,7 @@ describe('SetupScreen', () => {
     expect(alertSpy).toHaveBeenCalledWith(
       'Start Over?',
       'This starts "Mix" over. Songs you removed stay in "Sift \u2014 Removed".',
-      expect.arrayContaining([
-        expect.objectContaining({ text: 'Start Over', style: 'destructive' }),
-      ]),
+      expect.arrayContaining([expect.objectContaining({ text: 'Start Over', style: 'destructive' })]),
     );
     expect(clearHistoryForSource).not.toHaveBeenCalled();
     const buttons = (alertSpy.mock.calls[0][2] ?? []) as { style?: string; onPress?: () => void }[];
@@ -1104,9 +1042,7 @@ describe('SetupScreen', () => {
     // resume sheet, and Resume restored it over the newer sift.
     function Probe() {
       const { state } = useSift();
-      return (
-        <Text testID="probe-cursor">{`${state.phase}:${state.cursor}:${state.skipped.length}`}</Text>
-      );
+      return <Text testID="probe-cursor">{`${state.phase}:${state.cursor}:${state.skipped.length}`}</Text>;
     }
     const BackedOut = () => {
       const { dispatch, decide } = useSift();
@@ -1134,9 +1070,7 @@ describe('SetupScreen', () => {
       provider: 'apple-music',
       source: { type: 'library' },
     });
-    mockProvider.loadPlaylists.mockResolvedValue([
-      { id: 'p1', name: 'My Playlist', trackCount: 8 },
-    ]);
+    mockProvider.loadPlaylists.mockResolvedValue([{ id: 'p1', name: 'My Playlist', trackCount: 8 }]);
     const { getByTestId, getByText, queryByTestId } = await renderWithProviders(
       <>
         <BackedOut />
@@ -1393,10 +1327,7 @@ describe('SetupScreen: songs sifted before (#143)', () => {
   });
 
   test('says how many kept songs a library sift leaves out, and the switch brings them back', async () => {
-    await AsyncStorage.setItem(
-      'sift_reviewed_ledger',
-      JSON.stringify({ 'apple-music:library': ['a', 'b', 'c'] }),
-    );
+    await AsyncStorage.setItem('sift_reviewed_ledger', JSON.stringify({ 'apple-music:library': ['a', 'b', 'c'] }));
     const { getByTestId } = await renderWithProviders(
       <>
         <SetupScreen />
@@ -1404,9 +1335,7 @@ describe('SetupScreen: songs sifted before (#143)', () => {
       </>,
     );
     await act(async () => {});
-    expect(getByTestId('reviewed-note').props.children).toBe(
-      '3 songs you’ve already kept are left out of new sifts.',
-    );
+    expect(getByTestId('reviewed-note').props.children).toBe('3 songs you’ve already kept are left out of new sifts.');
     await act(async () => {
       await fireEvent.press(getByTestId('include-sifted-switch'));
     });
@@ -1473,9 +1402,7 @@ describe('SetupScreen: songs sifted before (#143)', () => {
       </>,
     );
     await act(async () => {});
-    expect(getByTestId('reviewed-note').props.children).toBe(
-      '1 song you’ve already kept is left out of new sifts.',
-    );
+    expect(getByTestId('reviewed-note').props.children).toBe('1 song you’ve already kept is left out of new sifts.');
     await act(async () => {
       await fireEvent.press(getByTestId('source-playlist'));
     });
@@ -1490,9 +1417,7 @@ describe('SetupScreen: songs sifted before (#143)', () => {
     await act(async () => {
       await fireEvent.press(getByTestId('playlist-row-p1'));
     });
-    expect(getByTestId('reviewed-note').props.children).toBe(
-      '2 songs you’ve already kept are left out of new sifts.',
-    );
+    expect(getByTestId('reviewed-note').props.children).toBe('2 songs you’ve already kept are left out of new sifts.');
     await act(async () => {
       await fireEvent.press(getByTestId('include-sifted-switch'));
     });
@@ -1503,10 +1428,7 @@ describe('SetupScreen: songs sifted before (#143)', () => {
   });
 
   test('the switch only counts for a source it shows for', async () => {
-    await AsyncStorage.setItem(
-      'sift_reviewed_ledger',
-      JSON.stringify({ 'apple-music:library': ['x'] }),
-    );
+    await AsyncStorage.setItem('sift_reviewed_ledger', JSON.stringify({ 'apple-music:library': ['x'] }));
     mockProvider.loadPlaylists.mockResolvedValue([{ id: 'p2', name: 'Other', trackCount: 3 }]);
     const { getByTestId } = await renderWithProviders(
       <>
@@ -1532,10 +1454,7 @@ describe('SetupScreen: songs sifted before (#143)', () => {
   });
 
   test('left off, a new library sift filters them out', async () => {
-    await AsyncStorage.setItem(
-      'sift_reviewed_ledger',
-      JSON.stringify({ 'apple-music:library': ['a'] }),
-    );
+    await AsyncStorage.setItem('sift_reviewed_ledger', JSON.stringify({ 'apple-music:library': ['a'] }));
     const { getByTestId } = await renderWithProviders(
       <>
         <SetupScreen />
@@ -1543,9 +1462,7 @@ describe('SetupScreen: songs sifted before (#143)', () => {
       </>,
     );
     await act(async () => {});
-    expect(getByTestId('reviewed-note').props.children).toBe(
-      '1 song you’ve already kept is left out of new sifts.',
-    );
+    expect(getByTestId('reviewed-note').props.children).toBe('1 song you’ve already kept is left out of new sifts.');
     await act(async () => {
       await fireEvent.press(getByTestId('setup-start-sifting'));
     });
@@ -1588,39 +1505,30 @@ describe('SetupScreen: Start Over and songs sifted before (#143)', () => {
   test.each([
     [false, 'loading:false'],
     [true, 'loading:true'],
-  ])(
-    'a playlist Start Over follows the switch too, not "- Sifted" (on: %s)',
-    async (on, expected) => {
-      jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
-        buttons?.find((b) => b.style === 'destructive')?.onPress?.();
-      });
-      mockProvider.loadPlaylists.mockClear();
-      await AsyncStorage.setItem(
-        'sift_reviewed_ledger',
-        JSON.stringify({ 'apple-music:playlist:p1': ['x'] }),
-      );
-      // Its "- Sifted" was looked for once already (services/SiftedImport).
-      await AsyncStorage.setItem(
-        'sift_sifted_imported',
-        JSON.stringify(['apple-music:playlist:p1']),
-      );
-      const { getByTestId } = await renderWithProviders(<BackedOut playlist />);
-      await act(async () => {});
-      if (on) {
-        await act(async () => {
-          await fireEvent.press(getByTestId('include-sifted-switch'));
-        });
-      }
+  ])('a playlist Start Over follows the switch too, not "- Sifted" (on: %s)', async (on, expected) => {
+    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
+      buttons?.find((b) => b.style === 'destructive')?.onPress?.();
+    });
+    mockProvider.loadPlaylists.mockClear();
+    await AsyncStorage.setItem('sift_reviewed_ledger', JSON.stringify({ 'apple-music:playlist:p1': ['x'] }));
+    // Its "- Sifted" was looked for once already (services/SiftedImport).
+    await AsyncStorage.setItem('sift_sifted_imported', JSON.stringify(['apple-music:playlist:p1']));
+    const { getByTestId } = await renderWithProviders(<BackedOut playlist />);
+    await act(async () => {});
+    if (on) {
       await act(async () => {
-        await fireEvent.press(getByTestId('setup-start-over'));
+        await fireEvent.press(getByTestId('include-sifted-switch'));
       });
-      await act(async () => {});
-      expect(getByTestId('probe-skip').props.children).toBe(expected);
-      expect(clearHistoryForSource).toHaveBeenCalledWith('p1');
-      expect(mockProvider.loadPlaylists).not.toHaveBeenCalled();
-      jest.restoreAllMocks();
-    },
-  );
+    }
+    await act(async () => {
+      await fireEvent.press(getByTestId('setup-start-over'));
+    });
+    await act(async () => {});
+    expect(getByTestId('probe-skip').props.children).toBe(expected);
+    expect(clearHistoryForSource).toHaveBeenCalledWith('p1');
+    expect(mockProvider.loadPlaylists).not.toHaveBeenCalled();
+    jest.restoreAllMocks();
+  });
 
   test.each([
     [false, 'loading:false'],
@@ -1629,10 +1537,7 @@ describe('SetupScreen: Start Over and songs sifted before (#143)', () => {
     jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
       buttons?.find((b) => b.style === 'destructive')?.onPress?.();
     });
-    await AsyncStorage.setItem(
-      'sift_reviewed_ledger',
-      JSON.stringify({ 'apple-music:library': ['x'] }),
-    );
+    await AsyncStorage.setItem('sift_reviewed_ledger', JSON.stringify({ 'apple-music:library': ['x'] }));
     const { getByTestId } = await renderWithProviders(<BackedOut />);
     await act(async () => {});
     // Shown beside the resume block too: it decides what Start Over loads.
@@ -1678,11 +1583,7 @@ describe('LoadingScreen', () => {
     let api!: ReturnType<typeof useSift>;
     const Probe = () => {
       api = useSift();
-      return api.state.phase === 'loading' ? (
-        <LoadingScreen />
-      ) : (
-        <Text testID="probe-phase">{api.state.phase}</Text>
-      );
+      return api.state.phase === 'loading' ? <LoadingScreen /> : <Text testID="probe-phase">{api.state.phase}</Text>;
     };
     const Start = () => {
       const { dispatch } = useSift();
@@ -1707,9 +1608,7 @@ describe('LoadingScreen', () => {
   });
 
   test('the bar is a progress bar VoiceOver reads, and each step is announced (#174)', async () => {
-    const announce = jest
-      .spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions')
-      .mockImplementation(() => {});
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {});
     let api!: ReturnType<typeof useSift>;
     const Probe = () => {
       api = useSift();
@@ -1799,9 +1698,7 @@ describe('DoneScreen', () => {
     });
     expect(alertSpy).toHaveBeenCalledWith(
       'Start Over?',
-      expect.stringContaining(
-        'You made 1 decision (1 kept, 0 removed, 0 skipped) in your sift of your library.',
-      ),
+      expect.stringContaining('You made 1 decision (1 kept, 0 removed, 0 skipped) in your sift of your library.'),
       expect.arrayContaining([
         expect.objectContaining({ text: 'Cancel', style: 'cancel' }),
         expect.objectContaining({ text: 'Discard and Start Over', style: 'destructive' }),
@@ -1888,10 +1785,7 @@ describe('DoneScreen', () => {
     expect(alertSpy).toHaveBeenCalledWith(
       'Start Over?',
       'This starts "Mix" over. Songs you removed stay in "Sift \u2014 Removed".',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        expect.objectContaining({ text: 'Start Over', style: 'destructive' }),
-      ],
+      [{ text: 'Cancel', style: 'cancel' }, expect.objectContaining({ text: 'Start Over', style: 'destructive' })],
     );
     expect(clearHistoryForSource).not.toHaveBeenCalled();
     const buttons = (alertSpy.mock.calls[0][2] ?? []) as { style?: string; onPress?: () => void }[];
@@ -1907,10 +1801,9 @@ describe('DoneScreen', () => {
     (clearSession as jest.Mock).mockClear();
     (clearHistoryForSource as jest.Mock).mockClear().mockResolvedValueOnce(false);
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    const { getByText, getByTestId } = await renderWithProviders(
-      <PlaylistDecided decisions={['skip']} />,
-      { initialTracks: tracks },
-    );
+    const { getByText, getByTestId } = await renderWithProviders(<PlaylistDecided decisions={['skip']} />, {
+      initialTracks: tracks,
+    });
     await act(async () => {});
     await act(async () => {
       await fireEvent.press(getByText('Start Over'));
@@ -1919,9 +1812,7 @@ describe('DoneScreen', () => {
     await act(async () => {
       buttons.find((b) => b.style === 'destructive')?.onPress?.();
     });
-    expect(getByTestId('start-over-error').props.children).toBe(
-      'Could not clear the removal history. Try again.',
-    );
+    expect(getByTestId('start-over-error').props.children).toBe('Could not clear the removal history. Try again.');
     expect(clearSession).not.toHaveBeenCalled();
     expect(getByTestId('done-start-over').props.accessibilityState?.disabled).toBe(false);
     alertSpy.mockRestore();
@@ -1941,10 +1832,9 @@ describe('DoneScreen', () => {
   };
 
   test('a Remove that reached "Sift \u2014 Removed" gets the Finish in Music card, first thing (#173)', async () => {
-    const { getByText, getByTestId, getByLabelText } = await renderWithProviders(
-      <RemoveThenDone />,
-      { initialTracks: tracks },
-    );
+    const { getByText, getByTestId, getByLabelText } = await renderWithProviders(<RemoveThenDone />, {
+      initialTracks: tracks,
+    });
     expect(getByText('Tracks Removed')).toBeTruthy();
     const title = getByTestId('finish-in-music');
     expect(title.props.children).toBe('Finish in Music');
@@ -2000,10 +1890,7 @@ describe('DoneScreen', () => {
       openURL.mockRejectedValueOnce(new Error('no Music app'));
       await fireEvent.press(getByTestId('open-music'));
       await act(async () => {});
-      expect(alert).toHaveBeenCalledWith(
-        'Couldn\u2019t open Music',
-        'Open the Music app yourself to finish.',
-      );
+      expect(alert).toHaveBeenCalledWith('Couldn\u2019t open Music', 'Open the Music app yourself to finish.');
     } finally {
       openURL.mockRestore();
       alert.mockRestore();
@@ -2011,9 +1898,7 @@ describe('DoneScreen', () => {
   });
 
   test('Share List shares the removed songs; a sheet that fails to open is no error (#173)', async () => {
-    const share = jest
-      .spyOn(Share, 'share')
-      .mockResolvedValueOnce({ action: 'sharedAction', activityType: undefined });
+    const share = jest.spyOn(Share, 'share').mockResolvedValueOnce({ action: 'sharedAction', activityType: undefined });
     try {
       const { getByTestId } = await renderWithProviders(<RemoveThenDone />, {
         initialTracks: tracks,
@@ -2118,10 +2003,9 @@ describe('DoneScreen', () => {
       if (state.removed.length === 0) return null;
       return <DoneScreen />;
     };
-    const { getByTestId, getByText, queryByText } = await renderWithProviders(
-      <WithRemovalErrors />,
-      { initialTracks: tracks },
-    );
+    const { getByTestId, getByText, queryByText } = await renderWithProviders(<WithRemovalErrors />, {
+      initialTracks: tracks,
+    });
 
     // The warning block names the track whose removal failed…
     expect(getByTestId('removal-errors')).toBeTruthy();
@@ -2131,9 +2015,7 @@ describe('DoneScreen', () => {
     expect(queryByText('These tracks have been added to "Sift — Removed" in Music.')).toBeNull();
     // The effect above re-fires: three tracks get removed and the error for
     // Track A is recorded more than once. Only Track A's removal failed.
-    expect(
-      getByText('2 of 3 have been added to "Sift — Removed" in Music; 1 could not be.'),
-    ).toBeTruthy();
+    expect(getByText('2 of 3 have been added to "Sift — Removed" in Music; 1 could not be.')).toBeTruthy();
     // Some landed, so Done says how to finish in Music.
     expect(getByTestId('finish-in-music')).toBeTruthy();
     mockProvider.removeFromLibrary.mockReset().mockResolvedValue(undefined);
@@ -2166,10 +2048,9 @@ describe('DoneScreen: Finish, Continue, Review skipped (#142)', () => {
   }
 
   test('a sift ended early says how far it got and offers Continue sifting', async () => {
-    const { getByTestId, queryByTestId } = await renderWithProviders(
-      <DoneAfter decisions={['keep']} />,
-      { initialTracks: tracks },
-    );
+    const { getByTestId, queryByTestId } = await renderWithProviders(<DoneAfter decisions={['keep']} />, {
+      initialTracks: tracks,
+    });
     await act(async () => {});
     expect(getByTestId('done-title').props.children).toBe('Finished for now.');
     expect(getByTestId('done-subtitle').props.children).toBe(
@@ -2223,17 +2104,14 @@ describe('DoneScreen: Finish, Continue, Review skipped (#142)', () => {
     );
     await act(async () => {});
     expect(getByTestId('done-title').props.children).toBe('All done.');
-    expect(getByTestId('done-subtitle').props.children).toBe(
-      'You reviewed every song in this sift of your library.',
-    );
+    expect(getByTestId('done-subtitle').props.children).toBe('You reviewed every song in this sift of your library.');
     expect(queryByTestId('done-continue')).toBeNull();
   });
 
   test('Review N skipped starts a sift of just the skipped songs', async () => {
-    const { getByTestId, getByText } = await renderWithProviders(
-      <DoneAfter decisions={['skip', 'keep', 'skip']} />,
-      { initialTracks: tracks },
-    );
+    const { getByTestId, getByText } = await renderWithProviders(<DoneAfter decisions={['skip', 'keep', 'skip']} />, {
+      initialTracks: tracks,
+    });
     await act(async () => {});
     expect(getByText('Review 2 skipped')).toBeTruthy();
     await act(async () => {
@@ -2245,10 +2123,9 @@ describe('DoneScreen: Finish, Continue, Review skipped (#142)', () => {
 
   test('Review skipped asks first when it would clear removals and their Restore buttons', async () => {
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    const { getByTestId } = await renderWithProviders(
-      <DoneAfter decisions={['remove', 'skip', 'keep']} />,
-      { initialTracks: tracks },
-    );
+    const { getByTestId } = await renderWithProviders(<DoneAfter decisions={['remove', 'skip', 'keep']} />, {
+      initialTracks: tracks,
+    });
     await act(async () => {});
     await act(async () => {
       await fireEvent.press(getByTestId('done-review-skipped'));
@@ -2264,10 +2141,9 @@ describe('DoneScreen: Finish, Continue, Review skipped (#142)', () => {
   });
 
   test('Restore is a labeled button, not a bare "+"', async () => {
-    const { getByTestId } = await renderWithProviders(
-      <DoneAfter decisions={['remove', 'keep', 'keep']} />,
-      { initialTracks: tracks },
-    );
+    const { getByTestId } = await renderWithProviders(<DoneAfter decisions={['remove', 'keep', 'keep']} />, {
+      initialTracks: tracks,
+    });
     await act(async () => {});
     const restore = getByTestId(`restore-track-${mockTrackA.id}`);
     expect(restore.props.accessibilityLabel).toBe(`Restore ${mockTrackA.name}`);
@@ -2281,10 +2157,9 @@ describe('DoneScreen: Finish, Continue, Review skipped (#142)', () => {
 
   test('a song restored here counts as kept, and later sifts leave it out like one', async () => {
     await emptyLedger();
-    const { getByTestId } = await renderWithProviders(
-      <DoneAfter decisions={['remove', 'skip', 'skip']} />,
-      { initialTracks: tracks },
-    );
+    const { getByTestId } = await renderWithProviders(<DoneAfter decisions={['remove', 'skip', 'skip']} />, {
+      initialTracks: tracks,
+    });
     await act(async () => {});
     await act(async () => {
       await fireEvent.press(getByTestId(`restore-track-${mockTrackA.id}`));
@@ -2335,10 +2210,9 @@ describe('DoneScreen: Finish, Continue, Review skipped (#142)', () => {
   test('a Restore that fails remembers nothing', async () => {
     await emptyLedger();
     mockProvider.restoreRemoved.mockRejectedValueOnce(new Error('offline'));
-    const { getByTestId } = await renderWithProviders(
-      <DoneAfter decisions={['remove', 'skip', 'skip']} />,
-      { initialTracks: tracks },
-    );
+    const { getByTestId } = await renderWithProviders(<DoneAfter decisions={['remove', 'skip', 'skip']} />, {
+      initialTracks: tracks,
+    });
     await act(async () => {});
     await act(async () => {
       await fireEvent.press(getByTestId(`restore-track-${mockTrackA.id}`));
@@ -2352,9 +2226,7 @@ describe('DoneScreen: Finish, Continue, Review skipped (#142)', () => {
       initialTracks: tracks,
     });
     await act(async () => {});
-    expect(getByTestId('nothing-removed').props.children).toBe(
-      'Nothing removed yet. Continue sifting to keep going.',
-    );
+    expect(getByTestId('nothing-removed').props.children).toBe('Nothing removed yet. Continue sifting to keep going.');
   });
 });
 
@@ -2412,10 +2284,7 @@ describe('DoneScreen: Save kept songs as a playlist', () => {
     );
   }
 
-  const renderMix = async (
-    decisions: ('keep' | 'remove' | 'skip')[],
-    source?: typeof mix | { type: 'library' },
-  ) => {
+  const renderMix = async (decisions: ('keep' | 'remove' | 'skip')[], source?: typeof mix | { type: 'library' }) => {
     const view = await renderWithProviders(<MixDone decisions={decisions} source={source} />);
     await act(async () => {});
     return view;
@@ -2451,20 +2320,14 @@ describe('DoneScreen: Save kept songs as a playlist', () => {
   });
 
   test('keeps from an earlier sift of the playlist are enough', async () => {
-    await AsyncStorage.setItem(
-      'sift_reviewed_ledger',
-      JSON.stringify({ 'apple-music:playlist:p1': ['old'] }),
-    );
+    await AsyncStorage.setItem('sift_reviewed_ledger', JSON.stringify({ 'apple-music:playlist:p1': ['old'] }));
     const { getByTestId } = await renderMix(['skip']);
     expect(getByTestId('save-kept-playlist')).toBeTruthy();
   });
 
   test('pressed: Saving… while it runs, then what it saved, and the button steps aside', async () => {
     // A keep from an earlier sift whose song has since left "Mix".
-    await AsyncStorage.setItem(
-      'sift_reviewed_ledger',
-      JSON.stringify({ 'apple-music:playlist:p1': ['old'] }),
-    );
+    await AsyncStorage.setItem('sift_reviewed_ledger', JSON.stringify({ 'apple-music:playlist:p1': ['old'] }));
     const add = gate();
     mockProvider.addToPlaylist.mockImplementationOnce(() => add.promise);
     const { getByTestId, getByText, queryByTestId } = await renderMix(['keep']);
@@ -2490,17 +2353,13 @@ describe('DoneScreen: Save kept songs as a playlist', () => {
   });
 
   test('all already there: says so', async () => {
-    mockProvider.loadPlaylists.mockResolvedValue([
-      { id: 's1', name: 'Mix - Sifted', trackCount: 1 },
-    ]);
+    mockProvider.loadPlaylists.mockResolvedValue([{ id: 's1', name: 'Mix - Sifted', trackCount: 1 }]);
     holding({ s1: [mockTrackA] });
     const { getByTestId } = await renderMix(['keep']);
     await act(async () => {
       await fireEvent.press(getByTestId('save-kept-playlist'));
     });
-    expect(getByTestId('save-kept-status').props.children).toBe(
-      'All kept songs are already in "Mix - Sifted".',
-    );
+    expect(getByTestId('save-kept-status').props.children).toBe('All kept songs are already in "Mix - Sifted".');
     expect(mockProvider.addToPlaylist).not.toHaveBeenCalled();
     expect(mockProvider.createPlaylist).not.toHaveBeenCalled();
   });
@@ -2528,9 +2387,7 @@ describe('DoneScreen: Save kept songs as a playlist', () => {
 
   test('songs Music refused show as a failure with Retry, not as "couldn\'t be added"', async () => {
     const { AddShortfallError } = require('../../src/utils/musicKit');
-    mockProvider.addToPlaylist.mockRejectedValueOnce(
-      new AddShortfallError({ added: 0, unresolved: 0, failed: 1 }),
-    );
+    mockProvider.addToPlaylist.mockRejectedValueOnce(new AddShortfallError({ added: 0, unresolved: 0, failed: 1 }));
     const { getByTestId, getByText } = await renderMix(['keep']);
     await act(async () => {
       await fireEvent.press(getByTestId('save-kept-playlist'));
@@ -2547,9 +2404,7 @@ describe('DoneScreen: Save kept songs as a playlist', () => {
 
   test('songs with nothing to add are counted, and the save still counts as done', async () => {
     const { AddShortfallError } = require('../../src/utils/musicKit');
-    mockProvider.addToPlaylist.mockRejectedValueOnce(
-      new AddShortfallError({ added: 0, unresolved: 1, failed: 0 }),
-    );
+    mockProvider.addToPlaylist.mockRejectedValueOnce(new AddShortfallError({ added: 0, unresolved: 1, failed: 0 }));
     const { getByTestId, queryByTestId } = await renderMix(['keep']);
     await act(async () => {
       await fireEvent.press(getByTestId('save-kept-playlist'));
@@ -2596,9 +2451,7 @@ describe('DoneScreen: Save kept songs as a playlist', () => {
     expect(getByTestId('done-change-decisions').props.accessibilityState).toEqual(
       expect.objectContaining({ disabled: true }),
     );
-    expect(getByTestId('done-continue').props.accessibilityState).toEqual(
-      expect.objectContaining({ disabled: true }),
-    );
+    expect(getByTestId('done-continue').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
     await act(async () => {
       await fireEvent.press(getByTestId('done-continue'));
     });
@@ -2609,9 +2462,7 @@ describe('DoneScreen: Save kept songs as a playlist', () => {
     expect(getByTestId('done-change-decisions').props.accessibilityState).toEqual(
       expect.objectContaining({ disabled: false }),
     );
-    expect(getByTestId('done-continue').props.accessibilityState).toEqual(
-      expect.objectContaining({ disabled: false }),
-    );
+    expect(getByTestId('done-continue').props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
   });
 
   test('leaving Done mid-save is fine: the save finishes on its own', async () => {
@@ -2651,12 +2502,7 @@ describe('PlaylistPicker', () => {
 
   test('renders playlist rows', async () => {
     const { getByTestId, getByText } = await renderWithProviders(
-      <PlaylistPicker
-        playlists={mockPlaylists}
-        loading={false}
-        onSelect={jest.fn()}
-        onCancel={jest.fn()}
-      />,
+      <PlaylistPicker playlists={mockPlaylists} loading={false} onSelect={jest.fn()} onCancel={jest.fn()} />,
     );
     expect(getByTestId('playlist-picker-list')).toBeTruthy();
     expect(getByText('Chill Vibes')).toBeTruthy();
@@ -2668,12 +2514,7 @@ describe('PlaylistPicker', () => {
   test('tapping a row calls onSelect with the playlist', async () => {
     const onSelect = jest.fn();
     const { getByTestId } = await renderWithProviders(
-      <PlaylistPicker
-        playlists={mockPlaylists}
-        loading={false}
-        onSelect={onSelect}
-        onCancel={jest.fn()}
-      />,
+      <PlaylistPicker playlists={mockPlaylists} loading={false} onSelect={onSelect} onCancel={jest.fn()} />,
     );
     await fireEvent.press(getByTestId('playlist-row-p1'));
     expect(onSelect).toHaveBeenCalledWith(mockPlaylists[0]);
@@ -2682,12 +2523,7 @@ describe('PlaylistPicker', () => {
   test('tapping cancel calls onCancel', async () => {
     const onCancel = jest.fn();
     const { getByTestId } = await renderWithProviders(
-      <PlaylistPicker
-        playlists={mockPlaylists}
-        loading={false}
-        onSelect={jest.fn()}
-        onCancel={onCancel}
-      />,
+      <PlaylistPicker playlists={mockPlaylists} loading={false} onSelect={jest.fn()} onCancel={onCancel} />,
     );
     await fireEvent.press(getByTestId('playlist-picker-cancel'));
     expect(onCancel).toHaveBeenCalled();
@@ -2696,12 +2532,7 @@ describe('PlaylistPicker', () => {
   test('renders singular "track" for count of 1', async () => {
     const single = [{ id: 'p1', name: 'Solo', trackCount: 1 }];
     const { getByText } = await renderWithProviders(
-      <PlaylistPicker
-        playlists={single}
-        loading={false}
-        onSelect={jest.fn()}
-        onCancel={jest.fn()}
-      />,
+      <PlaylistPicker playlists={single} loading={false} onSelect={jest.fn()} onCancel={jest.fn()} />,
     );
     expect(getByText('1 track')).toBeTruthy();
   });

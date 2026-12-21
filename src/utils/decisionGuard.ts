@@ -41,8 +41,7 @@ export function createDecisionGuard(): DecisionGuard {
   let unshown = 0;
   return {
     press(atMs, holdMs, canWait) {
-      if (atMs < until || (unshown > 0 && !canWait))
-        return { verdict: 'busy', sinceMs: atMs - lastPress };
+      if (atMs < until || (unshown > 0 && !canWait)) return { verdict: 'busy', sinceMs: atMs - lastPress };
       lastPress = atMs;
       until = atMs + holdMs;
       unshown += 1;

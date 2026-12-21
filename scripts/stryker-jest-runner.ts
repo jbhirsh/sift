@@ -33,11 +33,7 @@ import JestRunner, { type Test, type TestRunnerOptions, type TestWatcher } from 
 export type TestFileMap = Record<string, string[]>;
 
 /** `map` with the tests of one file's run recorded. */
-export function recordTests(
-  map: TestFileMap,
-  testPath: string,
-  fullNames: readonly string[],
-): TestFileMap {
+export function recordTests(map: TestFileMap, testPath: string, fullNames: readonly string[]): TestFileMap {
   const next: TestFileMap = { ...map };
   for (const name of fullNames) {
     const files = next[name] ?? [];
@@ -187,11 +183,7 @@ const store = testFileMapStore(
 );
 
 export default class StrykerCoveringFilesRunner extends JestRunner {
-  override runTests(
-    tests: Test[],
-    watcher: TestWatcher,
-    options: TestRunnerOptions,
-  ): Promise<void> {
+  override runTests(tests: Test[], watcher: TestWatcher, options: TestRunnerOptions): Promise<void> {
     return runCovering({
       tests,
       pattern: this._globalConfig.testNamePattern,

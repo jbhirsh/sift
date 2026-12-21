@@ -12,8 +12,7 @@ const DEFAULT_GAP_MS = 250;
 /** LRCLIB's own /get matches durations within ±2 s; search results get a little more room. */
 const DURATION_TOLERANCE_SECONDS = 3;
 
-export type LyricsLookup =
-  { status: 'synced'; lyrics: string } | { status: 'instrumental' } | { status: 'not-found' };
+export type LyricsLookup = { status: 'synced'; lyrics: string } | { status: 'instrumental' } | { status: 'not-found' };
 
 interface LrclibRecord {
   duration: number;
@@ -142,9 +141,7 @@ export function createLrclibClient(options: LrclibClientOptions = {}): LrclibCli
     const candidates = body
       .filter(isRecord)
       .filter((r) => Math.abs(r.duration - track.duration) <= DURATION_TOLERANCE_SECONDS)
-      .sort(
-        (a, b) => Math.abs(a.duration - track.duration) - Math.abs(b.duration - track.duration),
-      );
+      .sort((a, b) => Math.abs(a.duration - track.duration) - Math.abs(b.duration - track.duration));
     const synced = candidates.find((r) => r.syncedLyrics)?.syncedLyrics;
     if (synced) return { status: 'synced', lyrics: synced };
     if (candidates.some((r) => r.instrumental)) return { status: 'instrumental' };

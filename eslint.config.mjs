@@ -60,10 +60,7 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
-      ],
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       // A lint error is fixed, never suppressed: ban every inline
       // eslint control comment (eslint-disable, disable-next-line,
       // eslint-enable, …) so suppressions can't hide in the code. The
@@ -110,8 +107,7 @@ export default tseslint.config(
                 '!../**',
               ],
               caseSensitive: false,
-              message:
-                'Use expo-symbols (SymbolView), or @expo/vector-icons as the fallback; no other icon package.',
+              message: 'Use expo-symbols (SymbolView), or @expo/vector-icons as the fallback; no other icon package.',
             },
           ],
         },
@@ -163,11 +159,7 @@ export default tseslint.config(
     // fallback — so the require is deliberate, not a lint workaround. Scoped to
     // exactly the three files that need it; the same rule is already relaxed
     // for tests below.
-    files: [
-      'src/hooks/useResolvedArtwork.ts',
-      'src/services/index.ts',
-      'src/services/AppleMusicProvider.ts',
-    ],
+    files: ['src/hooks/useResolvedArtwork.ts', 'src/services/index.ts', 'src/services/AppleMusicProvider.ts'],
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
     },

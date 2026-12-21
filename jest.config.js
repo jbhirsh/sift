@@ -1,9 +1,6 @@
 module.exports = {
   preset: 'jest-expo',
-  setupFilesAfterEnv: [
-    '@testing-library/react-native/matchers',
-    '<rootDir>/__tests__/helpers/clock.setup.ts',
-  ],
+  setupFilesAfterEnv: ['@testing-library/react-native/matchers', '<rootDir>/__tests__/helpers/clock.setup.ts'],
   // performance.now() follows Date.now() (helpers/clock.setup.ts), which fake
   // timers do move.
   fakeTimers: { doNotFake: ['performance'] },

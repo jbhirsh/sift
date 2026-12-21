@@ -28,9 +28,7 @@ const sessionArb = fc
     const kept: Track[] = [];
     let removed: Track[] = [];
     const skipped: Track[] = [];
-    decided.forEach((d, i) =>
-      (d === 'keep' ? kept : d === 'remove' ? removed : skipped).push(tracks[i]),
-    );
+    decided.forEach((d, i) => (d === 'keep' ? kept : d === 'remove' ? removed : skipped).push(tracks[i]));
     for (const r of restores) {
       if (removed.length === 0) break;
       const t = removed[r % removed.length];
@@ -69,9 +67,7 @@ describe('compact session format (#150)', () => {
   test('any session survives the round trip exactly, through JSON', async () => {
     await fc.assert(
       fc.property(sessionArb, (session) => {
-        const compact = JSON.parse(
-          JSON.stringify(toCompact(session, { slot: 'b', version: 'v1' })),
-        );
+        const compact = JSON.parse(JSON.stringify(toCompact(session, { slot: 'b', version: 'v1' })));
         const stored = JSON.parse(JSON.stringify({ version: 'v1', tracks: session.tracks }));
         expect(isCompactSession(compact)).toBe(true);
         expect(isStoredTracks(stored)).toBe(true);

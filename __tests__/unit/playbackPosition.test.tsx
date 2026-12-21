@@ -108,11 +108,7 @@ describe('playback position with one shared provider', () => {
         <ChorusOn />
       </>,
       {
-        initialTracks: [
-          track('a', 'Peaches'),
-          track('b', 'drivers license'),
-          track('c', 'Montero'),
-        ],
+        initialTracks: [track('a', 'Peaches'), track('b', 'drivers license'), track('c', 'Montero')],
       },
     );
     const elapsed = () => toSeconds(String(getByTestId('elapsed-time').props.children));

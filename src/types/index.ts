@@ -30,8 +30,7 @@ export interface PendingDecision {
 
 export type AppPhase = 'setup' | 'loading' | 'sifting' | 'done';
 
-export type SortOrder =
-  'least-played' | 'most-played' | 'oldest' | 'newest' | 'artist' | 'album' | 'random';
+export type SortOrder = 'least-played' | 'most-played' | 'oldest' | 'newest' | 'artist' | 'album' | 'random';
 
 /**
  * Apple Music only. Spotify was removed (#140): its token lacked the scope

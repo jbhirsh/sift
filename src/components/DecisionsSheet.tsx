@@ -1,12 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { RADIUS, SPACING } from '../theme';
 import BottomSheet from './BottomSheet';
@@ -67,20 +60,13 @@ export default function DecisionsSheet({
   );
 
   const decisionColor = (decision: Decision) =>
-    decision === 'keep'
-      ? colors.keepText
-      : decision === 'remove'
-        ? colors.removeText
-        : colors.skipText;
+    decision === 'keep' ? colors.keepText : decision === 'remove' ? colors.removeText : colors.skipText;
 
   const renderItem = ({ item }: { item: Track }) => {
     const current = decisionFor(item.id);
     const busy = busyIds.has(item.id) || disabled;
     return (
-      <View
-        style={[styles.row, { borderBottomColor: colors.quaternary }]}
-        testID={`decision-row-${item.id}`}
-      >
+      <View style={[styles.row, { borderBottomColor: colors.quaternary }]} testID={`decision-row-${item.id}`}>
         <View style={styles.rowHeader}>
           <View style={styles.trackText}>
             <Text style={[styles.trackName, { color: colors.text }]} numberOfLines={1}>
@@ -91,11 +77,7 @@ export default function DecisionsSheet({
             </Text>
           </View>
           {busyIds.has(item.id) && (
-            <ActivityIndicator
-              size="small"
-              color={colors.textSecondary}
-              testID={`decision-busy-${item.id}`}
-            />
+            <ActivityIndicator size="small" color={colors.textSecondary} testID={`decision-busy-${item.id}`} />
           )}
         </View>
         <View style={styles.choices}>
@@ -133,10 +115,7 @@ export default function DecisionsSheet({
           })}
         </View>
         {failedIds.has(item.id) && (
-          <Text
-            style={[styles.failed, { color: colors.removeText }]}
-            testID={`decision-failed-${item.id}`}
-          >
+          <Text style={[styles.failed, { color: colors.removeText }]} testID={`decision-failed-${item.id}`}>
             Couldn{'’'}t change it. Check your connection and try again.
           </Text>
         )}

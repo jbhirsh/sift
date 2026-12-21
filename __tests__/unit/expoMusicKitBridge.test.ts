@@ -61,8 +61,6 @@ test.each(calls)('%s(%j) asks Swift with %j and returns its answer', async (name
 });
 
 test('every wrapper the bridge exports is checked above', () => {
-  const exported = Object.keys(bridge).filter(
-    (key) => typeof (bridge as Record<string, unknown>)[key] === 'function',
-  );
+  const exported = Object.keys(bridge).filter((key) => typeof (bridge as Record<string, unknown>)[key] === 'function');
   expect(new Set(calls.map(([name]) => name))).toEqual(new Set(exported));
 });

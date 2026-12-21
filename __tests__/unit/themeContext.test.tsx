@@ -72,16 +72,12 @@ describe('ThemeContext', () => {
         <TestConsumer />
       </ThemeProvider>,
     );
-    expect(JSON.parse(getByTestId('gradient-sifting').props.children)).toEqual(
-      GRADIENTS.sifting.dark,
-    );
+    expect(JSON.parse(getByTestId('gradient-sifting').props.children)).toEqual(GRADIENTS.sifting.dark);
   });
 
   test('useTheme throws when used outside ThemeProvider', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
-    await expect(render(<TestConsumer />)).rejects.toThrow(
-      'useTheme must be used within a ThemeProvider',
-    );
+    await expect(render(<TestConsumer />)).rejects.toThrow('useTheme must be used within a ThemeProvider');
     consoleError.mockRestore();
   });
 });

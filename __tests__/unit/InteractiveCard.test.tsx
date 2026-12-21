@@ -157,12 +157,8 @@ describe('InteractiveCard', () => {
 
   test('renders the play count and add date as one meta line', async () => {
     const { getByTestId } = await renderCard();
-    expect(getByTestId('card-play-count').props.children).toBe(
-      'Played 42\u00D7 \u00B7 Added Jan 2020',
-    );
-    expect(getByTestId('card-play-count').props.accessibilityLabel).toBe(
-      'Played 42 times, added January 2020',
-    );
+    expect(getByTestId('card-play-count').props.children).toBe('Played 42\u00D7 \u00B7 Added Jan 2020');
+    expect(getByTestId('card-play-count').props.accessibilityLabel).toBe('Played 42 times, added January 2020');
   });
 
   test('a provider without play counts shows only the add date', async () => {
@@ -219,9 +215,7 @@ describe('InteractiveCard', () => {
       jest.mocked(useResolvedArtwork).mockReturnValue('mock-cover:sour');
       try {
         const { getByLabelText } = await renderCard();
-        expect(getByLabelText('Album art, Test Album').props.source).toBe(
-          'file:///Sift.app/mock-covers/sour.jpg',
-        );
+        expect(getByLabelText('Album art, Test Album').props.source).toBe('file:///Sift.app/mock-covers/sour.jpg');
       } finally {
         jest.mocked(useResolvedArtwork).mockReturnValue('https://example.com/art.jpg');
       }
@@ -402,11 +396,7 @@ describe('InteractiveCard', () => {
     const programmaticOffset = { value: 100 };
     const { getByTestId } = await render(
       <ThemeProvider>
-        <InteractiveCard
-          track={mockTrack}
-          onDecide={onDecide}
-          programmaticOffset={programmaticOffset as never}
-        />
+        <InteractiveCard track={mockTrack} onDecide={onDecide} programmaticOffset={programmaticOffset as never} />
       </ThemeProvider>,
     );
     expect(getByTestId('card-track-name')).toHaveTextContent('Test Track');
@@ -417,11 +407,7 @@ describe('InteractiveCard VoiceOver (#146)', () => {
   test('Keep, Remove and Skip are actions on the song name', async () => {
     const { getByTestId, onDecide } = await renderCard();
     const name = getByTestId('card-track-name');
-    expect(name.props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual([
-      'keep',
-      'remove',
-      'skip',
-    ]);
+    expect(name.props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual(['keep', 'remove', 'skip']);
     await fireEvent(name, 'accessibilityAction', { nativeEvent: { actionName: 'remove' } });
     expect(onDecide).toHaveBeenLastCalledWith('remove');
     await fireEvent(name, 'accessibilityAction', { nativeEvent: { actionName: 'skip' } });

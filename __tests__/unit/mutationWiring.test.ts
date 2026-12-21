@@ -13,12 +13,9 @@ function isStrings(value: unknown): value is string[] {
 
 function wiring(): string[] {
   const ci: unknown = JSON.parse(readFileSync('.github/ci.json', 'utf8'));
-  const mutation: unknown =
-    typeof ci === 'object' && ci !== null && 'mutation' in ci ? ci.mutation : undefined;
+  const mutation: unknown = typeof ci === 'object' && ci !== null && 'mutation' in ci ? ci.mutation : undefined;
   const list: unknown =
-    typeof mutation === 'object' && mutation !== null && 'wiring' in mutation
-      ? mutation.wiring
-      : undefined;
+    typeof mutation === 'object' && mutation !== null && 'wiring' in mutation ? mutation.wiring : undefined;
   if (!isStrings(list)) throw new Error('.github/ci.json has no mutation.wiring list');
   return list;
 }
@@ -30,9 +27,7 @@ describe('mutation wiring', () => {
     // jest.config.js is CommonJS; read its setup file lists as text.
     const config = readFileSync('jest.config.js', 'utf8');
     const lists = [...config.matchAll(/setupFiles(?:AfterEnv)?:\s*\[([^\]]*)\]/g)];
-    const local = lists.flatMap(([, list]) =>
-      [...list.matchAll(/'<rootDir>\/([^']+)'/g)].map(([, file]) => file),
-    );
+    const local = lists.flatMap(([, list]) => [...list.matchAll(/'<rootDir>\/([^']+)'/g)].map(([, file]) => file));
     expect(local.length).toBeGreaterThan(0);
     for (const file of local) expect([file, listed(file)]).toEqual([file, true]);
   });

@@ -32,16 +32,12 @@ describe('Button', () => {
   });
 
   test('renders with secondary variant', async () => {
-    const { getByText } = await render(
-      <Button title="Secondary" onPress={jest.fn()} variant="secondary" />,
-    );
+    const { getByText } = await render(<Button title="Secondary" onPress={jest.fn()} variant="secondary" />);
     expect(getByText('Secondary')).toBeTruthy();
   });
 
   test('renders with plain variant', async () => {
-    const { getByText } = await render(
-      <Button title="Plain" onPress={jest.fn()} variant="plain" />,
-    );
+    const { getByText } = await render(<Button title="Plain" onPress={jest.fn()} variant="plain" />);
     expect(getByText('Plain')).toBeTruthy();
   });
 
@@ -56,30 +52,22 @@ describe('Button', () => {
   });
 
   test('renders with custom color', async () => {
-    const { getByText } = await render(
-      <Button title="Custom" onPress={jest.fn()} color="#FF0000" />,
-    );
+    const { getByText } = await render(<Button title="Custom" onPress={jest.fn()} color="#FF0000" />);
     expect(getByText('Custom')).toBeTruthy();
   });
 
   test('renders with testID', async () => {
-    const { getByTestId } = await render(
-      <Button title="Test" onPress={jest.fn()} testID="my-button" />,
-    );
+    const { getByTestId } = await render(<Button title="Test" onPress={jest.fn()} testID="my-button" />);
     expect(getByTestId('my-button')).toBeTruthy();
   });
 
   test('secondary variant disabled shows default text color', async () => {
-    const { getByText } = await render(
-      <Button title="SecDisabled" onPress={jest.fn()} variant="secondary" disabled />,
-    );
+    const { getByText } = await render(<Button title="SecDisabled" onPress={jest.fn()} variant="secondary" disabled />);
     expect(getByText('SecDisabled')).toBeTruthy();
   });
 
   test('plain variant disabled shows default text color', async () => {
-    const { getByText } = await render(
-      <Button title="PlainDisabled" onPress={jest.fn()} variant="plain" disabled />,
-    );
+    const { getByText } = await render(<Button title="PlainDisabled" onPress={jest.fn()} variant="plain" disabled />);
     expect(getByText('PlainDisabled')).toBeTruthy();
   });
 });

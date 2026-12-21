@@ -92,23 +92,13 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
       case 'connected':
         return (
           <View testID="connection-status-indicator">
-            <SymbolView
-              accessibilityElementsHidden
-              name="checkmark.circle.fill"
-              size={28}
-              tintColor={COLORS.keep}
-            />
+            <SymbolView accessibilityElementsHidden name="checkmark.circle.fill" size={28} tintColor={COLORS.keep} />
           </View>
         );
       case 'disconnected':
         return (
           <View testID="connection-status-indicator">
-            <SymbolView
-              accessibilityElementsHidden
-              name="xmark.circle.fill"
-              size={28}
-              tintColor={COLORS.remove}
-            />
+            <SymbolView accessibilityElementsHidden name="xmark.circle.fill" size={28} tintColor={COLORS.remove} />
           </View>
         );
     }
@@ -124,10 +114,7 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
       <View style={styles.header}>
         <Text style={[styles.headerTitle, { color: colors.text }]}>Settings</Text>
         {appVersion != null && (
-          <Text
-            style={[styles.headerVersion, { color: colors.textSecondary }]}
-            testID="settings-version"
-          >
+          <Text style={[styles.headerVersion, { color: colors.textSecondary }]} testID="settings-version">
             Version {appVersion}
           </Text>
         )}
@@ -156,13 +143,8 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
               style={styles.providerIcon}
             />
             <View style={styles.providerInfo}>
-              <Text style={[styles.providerName, { color: colors.text }]}>
-                {PROVIDER_DISPLAY[state.provider]}
-              </Text>
-              <Text
-                testID="connection-status-label"
-                style={[styles.connectionLabel, { color: connectionLabelColor }]}
-              >
+              <Text style={[styles.providerName, { color: colors.text }]}>{PROVIDER_DISPLAY[state.provider]}</Text>
+              <Text testID="connection-status-label" style={[styles.connectionLabel, { color: connectionLabelColor }]}>
                 {connectionLabelText}
               </Text>
             </View>
@@ -174,19 +156,14 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
             <TouchableOpacity
               testID="check-connection-button"
               accessibilityRole="button"
-              style={[
-                styles.checkButton,
-                state.connectionStatus === 'checking' && { opacity: 0.5 },
-              ]}
+              style={[styles.checkButton, state.connectionStatus === 'checking' && { opacity: 0.5 }]}
               onPress={handleCheckConnection}
               disabled={state.connectionStatus === 'checking'}
               activeOpacity={0.8}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <SymbolView name="arrow.clockwise" size={16} tintColor={colors.accent} />
-                <Text style={[styles.checkButtonText, { color: colors.accent }]}>
-                  Check Connection
-                </Text>
+                <Text style={[styles.checkButtonText, { color: colors.accent }]}>Check Connection</Text>
               </View>
             </TouchableOpacity>
           </GlassCard>
@@ -195,10 +172,7 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
               alone is a dead end: only Settings can turn it back on. */}
           {state.connectionStatus === 'disconnected' && (
             <>
-              <Text
-                style={[styles.settingDescription, { color: colors.textSecondary }]}
-                testID="connection-help"
-              >
+              <Text style={[styles.settingDescription, { color: colors.textSecondary }]} testID="connection-help">
                 {'Turn on Media & Apple Music for Sift in Settings, then check again.'}
               </Text>
               <GlassCard intensity="thin" radius={RADIUS.sm}>
@@ -213,9 +187,7 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <SymbolView name="gearshape" size={16} tintColor={colors.accent} />
-                    <Text style={[styles.checkButtonText, { color: colors.accent }]}>
-                      Open Settings
-                    </Text>
+                    <Text style={[styles.checkButtonText, { color: colors.accent }]}>Open Settings</Text>
                   </View>
                 </TouchableOpacity>
               </GlassCard>
@@ -237,12 +209,7 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
               onValueChange={setStartAtChorus}
               style={styles.settingRow}
             >
-              <SymbolView
-                accessibilityElementsHidden
-                name="music.mic"
-                size={22}
-                tintColor={colors.text}
-              />
+              <SymbolView accessibilityElementsHidden name="music.mic" size={22} tintColor={colors.text} />
               <View style={styles.settingText}>
                 <Text style={[styles.settingTitle, { color: colors.text }]}>Start at chorus</Text>
                 <Text style={[styles.settingDescription, { color: colors.textSecondary }]}>

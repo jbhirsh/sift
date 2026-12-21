@@ -85,19 +85,14 @@ describe('isSiftSource', () => {
   test('accepts library and playlist sources', () => {
     expect(isSiftSource({ type: 'library' })).toBe(true);
     expect(isSiftSource(stored(playlistSource))).toBe(true);
-    expect(
-      isSiftSource({ type: 'playlist', playlist: { ...playlistSource.playlist, artworkURL: 'x' } }),
-    ).toBe(true);
+    expect(isSiftSource({ type: 'playlist', playlist: { ...playlistSource.playlist, artworkURL: 'x' } })).toBe(true);
   });
 
   test.each([
     ['null', null],
     ['an unknown type', { type: 'album' }],
     ['a playlist without a playlist', { type: 'playlist' }],
-    [
-      'a playlist with a numeric id',
-      { type: 'playlist', playlist: { ...playlistSource.playlist, id: 1 } },
-    ],
+    ['a playlist with a numeric id', { type: 'playlist', playlist: { ...playlistSource.playlist, id: 1 } }],
     ['a playlist with no name', { type: 'playlist', playlist: { id: 'p1', trackCount: 1 } }],
     [
       'a playlist with a string trackCount',
@@ -115,12 +110,8 @@ describe('isSiftSource', () => {
 describe('isRemovalRecord', () => {
   test('accepts a well-formed record for each source type', () => {
     expect(isRemovalRecord(stored(record))).toBe(true);
-    expect(
-      isRemovalRecord(stored({ ...record, source: playlistSource, provider: 'apple-music' })),
-    ).toBe(true);
-    expect(isRemovalRecord(stored({ ...record, source: playlistSource, collected: true }))).toBe(
-      true,
-    );
+    expect(isRemovalRecord(stored({ ...record, source: playlistSource, provider: 'apple-music' }))).toBe(true);
+    expect(isRemovalRecord(stored({ ...record, source: playlistSource, collected: true }))).toBe(true);
   });
 
   test('tolerates drift in fields the app never reads from history', () => {
@@ -146,10 +137,7 @@ describe('isRemovalRecord', () => {
     ['a source with no type', { ...record, source: {} }],
     ['an unknown source type', { ...record, source: { type: 'album' } }],
     ['a playlist source without a playlist', { ...record, source: { type: 'playlist' } }],
-    [
-      'a playlist source with no id',
-      { ...record, source: { type: 'playlist', playlist: { name: 'Mix' } } },
-    ],
+    ['a playlist source with no id', { ...record, source: { type: 'playlist', playlist: { name: 'Mix' } } }],
     ['a non-boolean collected', { ...record, source: playlistSource, collected: 'yes' }],
   ])('rejects %s', (_label, value) => {
     expect(isRemovalRecord(value)).toBe(false);
@@ -195,12 +183,8 @@ describe('isSiftSession', () => {
   test('accepts a session still carrying the old "- Sifted" fields, whatever they hold', () => {
     // pendingKeeps and siftedPlaylistId went with the automatic "- Sifted"
     // playlist; a bad value in one no longer costs the whole session.
-    expect(
-      isSiftSession(stored({ ...session, pendingKeeps: [track], siftedPlaylistId: 'sifted-1' })),
-    ).toBe(true);
-    expect(isSiftSession(stored({ ...session, pendingKeeps: 'x', siftedPlaylistId: 7 }))).toBe(
-      true,
-    );
+    expect(isSiftSession(stored({ ...session, pendingKeeps: [track], siftedPlaylistId: 'sifted-1' }))).toBe(true);
+    expect(isSiftSession(stored({ ...session, pendingKeeps: 'x', siftedPlaylistId: 7 }))).toBe(true);
   });
 
   test.each([
@@ -232,9 +216,10 @@ describe('isSiftSession', () => {
 describe('legacyPendingKeeps', () => {
   test("the usable tracks of an old session's pendingKeeps", () => {
     const other = { ...track, id: 't2' };
-    expect(
-      legacyPendingKeeps({ ...session, pendingKeeps: [track, {}, other, { ...track, id: 3 }] }),
-    ).toEqual([track, other]);
+    expect(legacyPendingKeeps({ ...session, pendingKeeps: [track, {}, other, { ...track, id: 3 }] })).toEqual([
+      track,
+      other,
+    ]);
   });
 
   test("none for a session without them, or one where they aren't a list", () => {
@@ -381,9 +366,7 @@ describe('isSiftSession: provider, source and pending shapes', () => {
 
 describe('isRemovalRecord source types', () => {
   test('rejects a source of another type, even one carrying a playlist id', () => {
-    expect(isRemovalRecord({ ...record, source: { type: 'album', playlist: { id: 'p1' } } })).toBe(
-      false,
-    );
+    expect(isRemovalRecord({ ...record, source: { type: 'album', playlist: { id: 'p1' } } })).toBe(false);
   });
 });
 

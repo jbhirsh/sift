@@ -2,11 +2,7 @@ import * as Sentry from '@sentry/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { MusicProvider } from '../types';
 import type { MusicProviderService } from './MusicProviderInterface';
-import {
-  collectedRemovalIds,
-  collectsRemovals,
-  deletionCandidates,
-} from '../utils/libraryRemovals';
+import { collectedRemovalIds, collectsRemovals, deletionCandidates } from '../utils/libraryRemovals';
 import { loadHistory } from './RemovalHistoryStore';
 import { trace } from './trace';
 
@@ -44,10 +40,7 @@ let shown = false;
 async function storedReported(): Promise<Record<string, string[]>> {
   // Anything but an object of lists reads as none (Object.entries of a
   // number or string has no lists; of null, it throws: callers catch).
-  const parsed = JSON.parse((await AsyncStorage.getItem(REPORTED_KEY)) ?? '{}') as Record<
-    string,
-    unknown
-  >;
+  const parsed = JSON.parse((await AsyncStorage.getItem(REPORTED_KEY)) ?? '{}') as Record<string, unknown>;
   const lists: Record<string, string[]> = {};
   for (const [provider, value] of Object.entries(parsed)) {
     if (!Array.isArray(value)) continue;
@@ -65,9 +58,7 @@ async function lookNow(service: MusicProviderService, provider: MusicProvider): 
     if (!(await service.isAuthorized())) return nothing;
     const history = await loadHistory();
     // A provider with no list yet has none reported (new Set(undefined) is empty).
-    const reported = new Set(
-      (await storedReported().catch((): Record<string, string[]> => ({})))[provider],
-    );
+    const reported = new Set((await storedReported().catch((): Record<string, string[]> => ({})))[provider]);
     const candidates = deletionCandidates(history, provider).filter((t) => !reported.has(t.id));
     if (candidates.length === 0) return nothing;
     const deleted = await service.deletedFromLibrary(candidates);
@@ -87,10 +78,7 @@ async function lookNow(service: MusicProviderService, provider: MusicProvider): 
  * until a Setup shows it (markDeletedInMusicShown), then 0. 0 without
  * library access or when the look fails. Never rejects.
  */
-export async function deletedInMusicCount(
-  service: MusicProviderService,
-  provider: MusicProvider,
-): Promise<number> {
+export async function deletedInMusicCount(service: MusicProviderService, provider: MusicProvider): Promise<number> {
   look ??= lookNow(service, provider);
   const result = await look;
   return shown ? 0 : result.deleted.length;

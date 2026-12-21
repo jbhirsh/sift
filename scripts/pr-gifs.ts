@@ -38,8 +38,7 @@ export function prGifs(input: {
   const given = (env as Record<string, string | undefined>).CI_TOOLING_DIR;
   const tooling = given ? path.resolve(given) : path.resolve(root, '..', 'ci');
   // Runs git, its output shown; says whether it worked.
-  const git = (gitArgs: string[]) =>
-    spawnSync('git', gitArgs, { stdio: 'inherit', env }).status === 0;
+  const git = (gitArgs: string[]) => spawnSync('git', gitArgs, { stdio: 'inherit', env }).status === 0;
 
   if (!given) {
     if (existsSync(path.join(tooling, '.git'))) {

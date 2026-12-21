@@ -12,16 +12,7 @@
   "ignoreStatic": true,
   "timeoutMS": 60000,
   "dryRunTimeoutMinutes": 15,
-  "ignorePatterns": [
-    "ios",
-    "android",
-    ".expo",
-    ".claude",
-    "assets",
-    "build",
-    "coverage",
-    ".maestro"
-  ],
+  "ignorePatterns": ["ios", "android", ".expo", ".claude", "assets", "build", "coverage", ".maestro"],
   "mutate": [
     "src/context/**/*.{ts,tsx}",
     "src/services/**/*.ts",

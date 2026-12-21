@@ -7,18 +7,14 @@ import { REDACTED, scrubEvent, scrubText } from '../../src/utils/sentryScrub';
 // nobody thought to write down (emoji, apostrophes, brackets, spaces).
 
 // A name as it could appear inside quotes: anything but the quote marks.
-const songName = fc
-  .string({ unit: 'grapheme', minLength: 1, maxLength: 20 })
-  .filter((s) => !/["“”]/.test(s));
+const songName = fc.string({ unit: 'grapheme', minLength: 1, maxLength: 20 }).filter((s) => !/["“”]/.test(s));
 
 describe('sentryScrub properties', () => {
   test('a quoted name in a message is redacted, whichever quotes it wears', async () => {
     await fc.assert(
       fc.property(songName, fc.constantFrom(['"', '"'], ['“', '”'], ['"', '']), (song, quotes) => {
         const [open, close] = quotes;
-        expect(scrubText(`Decision: keep on ${open}${song}${close}`)).toBe(
-          `Decision: keep on "${REDACTED}"`,
-        );
+        expect(scrubText(`Decision: keep on ${open}${song}${close}`)).toBe(`Decision: keep on "${REDACTED}"`);
       }),
     );
   });
@@ -47,24 +43,14 @@ describe('sentryScrub properties', () => {
 
   test("an event's extra data keeps no quoted name, however deep it sits", async () => {
     await fc.assert(
-      fc.property(
-        songName,
-        fc.array(fc.constantFrom('a', 'b', 'c'), { minLength: 1, maxLength: 4 }),
-        (song, path) => {
-          // { a: { b: { c: 'Saved "<song>"' } } }, at most four levels down,
-          // within the depth the scrubber walks.
-          const extra = path.reduceRight<unknown>(
-            (inner, key) => ({ [key]: inner }),
-            `Saved "${song}"`,
-          );
-          const scrubbed = scrubEvent({ extra: extra as Record<string, unknown> });
-          const leaf = path.reduce<unknown>(
-            (node, key) => (node as Record<string, unknown>)[key],
-            scrubbed.extra,
-          );
-          expect(leaf).toBe(`Saved "${REDACTED}"`);
-        },
-      ),
+      fc.property(songName, fc.array(fc.constantFrom('a', 'b', 'c'), { minLength: 1, maxLength: 4 }), (song, path) => {
+        // { a: { b: { c: 'Saved "<song>"' } } }, at most four levels down,
+        // within the depth the scrubber walks.
+        const extra = path.reduceRight<unknown>((inner, key) => ({ [key]: inner }), `Saved "${song}"`);
+        const scrubbed = scrubEvent({ extra: extra as Record<string, unknown> });
+        const leaf = path.reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], scrubbed.extra);
+        expect(leaf).toBe(`Saved "${REDACTED}"`);
+      }),
     );
   });
 });

@@ -67,9 +67,7 @@ export const RECENT_PLAYLIST_SECONDS = 60;
  */
 function getNativeModule(): NativeMusicKit {
   if (Platform.OS !== 'ios') {
-    throw new Error(
-      'AppleMusicProvider is only available on iOS. ' + `Current platform: ${Platform.OS}`,
-    );
+    throw new Error('AppleMusicProvider is only available on iOS. ' + `Current platform: ${Platform.OS}`);
   }
 
   const mod: NativeMusicKit | undefined = require('../../modules/expo-musickit/src/index');
@@ -110,10 +108,7 @@ export class AppleMusicProvider implements MusicProviderService {
   }
 
   async loadLibrary(): Promise<Track[]> {
-    const raw = await collectPages(
-      (offset, limit) => this.native.loadLibraryPage(offset, limit),
-      LIBRARY_PAGE_SIZE,
-    );
+    const raw = await collectPages((offset, limit) => this.native.loadLibraryPage(offset, limit), LIBRARY_PAGE_SIZE);
     return raw.map(toTrack);
   }
 
@@ -241,8 +236,7 @@ export class AppleMusicProvider implements MusicProviderService {
       RECENT_PLAYLIST_SECONDS,
       PLAYLISTS_PAGE_SIZE,
     )) {
-      if ((await this.native.loadPlaylistItems(id)).some((item) => item.id === trackID))
-        return true;
+      if ((await this.native.loadPlaylistItems(id)).some((item) => item.id === trackID)) return true;
     }
     return false;
   }
@@ -297,9 +291,7 @@ export class AppleMusicProvider implements MusicProviderService {
     // A shortfall means some tracks couldn't be resolved or added; turn it
     // into a visible failure, with the counts of each, so the caller can
     // tell what's worth trying again.
-    const shortfall = AddShortfallError.of(
-      await this.native.addEachToPlaylist(playlistID, trackIDs),
-    );
+    const shortfall = AddShortfallError.of(await this.native.addEachToPlaylist(playlistID, trackIDs));
     if (shortfall) throw shortfall;
   }
 
@@ -376,10 +368,7 @@ export class AppleMusicProvider implements MusicProviderService {
     let url = info.previewURL;
     if (!url && info.isrc) url = await this.native.catalogPreviewForISRC(info.isrc);
     if (!url) {
-      const hits = await this.native.searchCatalogSongs(
-        `${info.title} ${info.artist}`,
-        PREVIEW_SEARCH_LIMIT,
-      );
+      const hits = await this.native.searchCatalogSongs(`${info.title} ${info.artist}`, PREVIEW_SEARCH_LIMIT);
       const song = { id: trackID, title: info.title, artist: info.artist, duration: info.duration };
       url = bestPreviewCandidate(song, hits)?.previewURL ?? null;
     }
@@ -395,11 +384,8 @@ export class AppleMusicProvider implements MusicProviderService {
     const kinds = this.native.cachedKinds(trackIDs);
     const missing = uniqueInOrder(trackIDs.filter((_, i) => kinds[i] !== 'song'));
     for (const batch of batches(missing, LOOKUP_BATCH_SIZE)) {
-      const failed = (await this.native.lookupLibrarySongs(batch)).filter(
-        (result) => result.failed,
-      ).length;
-      if (failed > 0)
-        throw new Error(`Library lookup failed for ${failed} of ${batch.length} songs`);
+      const failed = (await this.native.lookupLibrarySongs(batch)).filter((result) => result.failed).length;
+      if (failed > 0) throw new Error(`Library lookup failed for ${failed} of ${batch.length} songs`);
     }
   }
 
@@ -412,10 +398,7 @@ export class AppleMusicProvider implements MusicProviderService {
    * requested one (see canonicalPairing). Without it, such an answer stays
    * unpaired, the safe default.
    */
-  private async resolveIntoCaches(
-    trackIDs: string[],
-    known?: ReadonlyMap<string, CandidateSong>,
-  ): Promise<void> {
+  private async resolveIntoCaches(trackIDs: string[], known?: ReadonlyMap<string, CandidateSong>): Promise<void> {
     const kinds = this.native.cachedKinds(trackIDs);
     const missing = uniqueInOrder(trackIDs.filter((_, i) => kinds[i] == null));
     const notInLibrary: string[] = [];

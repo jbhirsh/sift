@@ -7,15 +7,7 @@ import type { SortOrder, Track } from '../../src/types';
 // a sort only reorders it and puts it in the order it promises. The example
 // tests in sorting.test.ts pin the orders themselves.
 
-const ORDERS: SortOrder[] = [
-  'least-played',
-  'most-played',
-  'oldest',
-  'newest',
-  'artist',
-  'album',
-  'random',
-];
+const ORDERS: SortOrder[] = ['least-played', 'most-played', 'oldest', 'newest', 'artist', 'album', 'random'];
 
 const name = fc.oneof(
   fc.constantFrom('', 'The Weeknd', 'the xx', 'Doja Cat feat. SZA', 'ABBA', 'Album 10', 'Album 9'),
@@ -24,9 +16,7 @@ const name = fc.oneof(
 const dateAdded = fc.oneof(
   fc.constant(''),
   fc.constant('not a date'),
-  fc
-    .integer({ min: Date.UTC(2000, 0, 1), max: Date.UTC(2030, 0, 1) })
-    .map((ms) => new Date(ms).toISOString()),
+  fc.integer({ min: Date.UTC(2000, 0, 1), max: Date.UTC(2030, 0, 1) }).map((ms) => new Date(ms).toISOString()),
 );
 
 const tracks = fc
@@ -68,14 +58,10 @@ describe('sortTracks properties', () => {
 
   test('every order but random is settled: sorting its result again changes nothing', async () => {
     await fc.assert(
-      fc.property(
-        tracks,
-        fc.constantFrom(...ORDERS.filter((o) => o !== 'random')),
-        (list, order) => {
-          const once = sortTracks(list, order);
-          expect(ids(sortTracks(once, order))).toEqual(ids(once));
-        },
-      ),
+      fc.property(tracks, fc.constantFrom(...ORDERS.filter((o) => o !== 'random')), (list, order) => {
+        const once = sortTracks(list, order);
+        expect(ids(sortTracks(once, order))).toEqual(ids(once));
+      }),
     );
   });
 

@@ -1,11 +1,5 @@
 import { NO_FILTER, Track } from '../../src/types';
-import {
-  ADDED_AGES,
-  addedAgeLabel,
-  matchesFilter,
-  PLAY_LIMITS,
-  playLimitLabel,
-} from '../../src/utils/trackFilter';
+import { ADDED_AGES, addedAgeLabel, matchesFilter, PLAY_LIMITS, playLimitLabel } from '../../src/utils/trackFilter';
 
 const song = (playCount: number, dateAdded: string): Track => ({
   id: 'x',
@@ -22,12 +16,7 @@ describe('trackFilter', () => {
   test('the choices Setup offers, no limit first', () => {
     expect(PLAY_LIMITS).toEqual([null, 0, 5, 20]);
     expect(ADDED_AGES).toEqual([null, 1, 3, 5]);
-    expect(PLAY_LIMITS.map(playLimitLabel)).toEqual([
-      'Any',
-      'Never played',
-      '5 or fewer',
-      '20 or fewer',
-    ]);
+    expect(PLAY_LIMITS.map(playLimitLabel)).toEqual(['Any', 'Never played', '5 or fewer', '20 or fewer']);
     expect(ADDED_AGES.map(addedAgeLabel)).toEqual([
       'Any time',
       'Over a year ago',

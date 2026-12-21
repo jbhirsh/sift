@@ -53,10 +53,7 @@ function SiftProbe() {
   return (
     <>
       <Text testID="sort-order">{state.sortOrder}</Text>
-      <Pressable
-        testID="change-sort"
-        onPress={() => dispatch({ type: 'SET_SORT_ORDER', sortOrder: 'most-played' })}
-      />
+      <Pressable testID="change-sort" onPress={() => dispatch({ type: 'SET_SORT_ORDER', sortOrder: 'most-played' })} />
     </>
   );
 }
@@ -98,13 +95,10 @@ describe('ErrorBoundary', () => {
 
     expect(getByTestId('error-fallback')).toBeTruthy();
     expect(getByText('Something went wrong')).toBeTruthy();
-    expect(Sentry.captureException).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'render exploded' }),
-      {
-        tags: { flow: 'render' },
-        contexts: { react: { componentStack: expect.any(String) } },
-      },
-    );
+    expect(Sentry.captureException).toHaveBeenCalledWith(expect.objectContaining({ message: 'render exploded' }), {
+      tags: { flow: 'render' },
+      contexts: { react: { componentStack: expect.any(String) } },
+    });
   });
 
   test('Restart remounts the children', async () => {

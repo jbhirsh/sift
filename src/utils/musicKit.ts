@@ -104,10 +104,7 @@ export function uniqueInOrder(ids: readonly string[]): string[] {
 }
 
 /** Playlist entries, each replaced by its library song when one was found. */
-export function preferSongs(
-  items: readonly RawTrack[],
-  songs: ReadonlyMap<string, RawTrack>,
-): RawTrack[] {
+export function preferSongs(items: readonly RawTrack[], songs: ReadonlyMap<string, RawTrack>): RawTrack[] {
   return items.map((item) => songs.get(item.id) ?? item);
 }
 
@@ -128,15 +125,7 @@ export class AddShortfallError extends Error {
   readonly failed: number;
   readonly requested: number;
 
-  constructor({
-    added,
-    unresolved,
-    failed,
-  }: {
-    added: number;
-    unresolved: number;
-    failed: number;
-  }) {
+  constructor({ added, unresolved, failed }: { added: number; unresolved: number; failed: number }) {
     const requested = added + unresolved + failed;
     super(`${requested - added} of ${requested} tracks could not be added to the playlist`);
     this.name = 'AddShortfallError';

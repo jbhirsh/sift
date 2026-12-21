@@ -13,19 +13,12 @@ interface GlassCardProps {
   children: React.ReactNode;
 }
 
-export default function GlassCard({
-  intensity = 'regular',
-  radius = RADIUS.md,
-  style,
-  children,
-}: GlassCardProps) {
+export default function GlassCard({ intensity = 'regular', radius = RADIUS.md, style, children }: GlassCardProps) {
   const { glass, isDark } = useTheme();
   const material = GLASS[intensity];
 
   return (
-    <View
-      style={[styles.container, { borderRadius: radius, borderColor: glass.borderColor }, style]}
-    >
+    <View style={[styles.container, { borderRadius: radius, borderColor: glass.borderColor }, style]}>
       <BlurView intensity={material.intensity} tint={glass.tint} style={StyleSheet.absoluteFill} />
       <View
         style={[

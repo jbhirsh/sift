@@ -189,12 +189,7 @@ export default function InteractiveCard({
                 end={{ x: 1, y: 1 }}
                 style={styles.placeholderArtwork}
               >
-                <SymbolView
-                  name="music.note"
-                  size={48}
-                  tintColor={colors.textTertiary}
-                  accessibilityElementsHidden
-                />
+                <SymbolView name="music.note" size={48} tintColor={colors.textTertiary} accessibilityElementsHidden />
               </LinearGradient>
             )}
 
@@ -226,8 +221,7 @@ export default function InteractiveCard({
                     accessibilityActions={CARD_ACTIONS}
                     onAccessibilityAction={(event) => {
                       const decision = event.nativeEvent.actionName;
-                      if (decision === 'keep' || decision === 'remove' || decision === 'skip')
-                        handleDecide(decision);
+                      if (decision === 'keep' || decision === 'remove' || decision === 'skip') handleDecide(decision);
                     }}
                   >
                     <Text style={styles.trackName} numberOfLines={2}>
@@ -243,11 +237,7 @@ export default function InteractiveCard({
                     {track.album}
                   </Text>
                   {meta.text !== '' && (
-                    <Text
-                      style={styles.playCount}
-                      accessibilityLabel={meta.label}
-                      testID="card-play-count"
-                    >
+                    <Text style={styles.playCount} accessibilityLabel={meta.label} testID="card-play-count">
                       {meta.text}
                     </Text>
                   )}
