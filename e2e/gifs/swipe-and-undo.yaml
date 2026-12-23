@@ -1,7 +1,8 @@
 appId: com.jessicahirsh.sift
 name: "GIF: swipe to keep, skip, undo"
 ---
-# A PR GIF (scripts/take-gifs.sh, scripts/pr-gifs.ts). Not a test: it
+# A PR GIF (scripts/take-gifs.sh, scripts/pr-gifs.ts). CI records it on a
+# PR that changes this file (scripts/changed-flows.ts). Not a test: it
 # waits only as much as it needs to reach the next step. No fixed pause
 # between steps: Maestro finding the next element already leaves a
 # person's pause. Only the end holds still for a moment, for whoever
