@@ -579,8 +579,6 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
-      # The job summary reads this run's steps and earlier runs.
-      actions: read
 
     steps:
       - uses: actions/checkout@v7
@@ -683,20 +681,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # The job's summary and report (jbhirsh/ci's job-summary): its steps,
-      # flows (re-runs included) and the machine's CPU beside its recent
-      # runs, published on the repository's Pages by the Job reports workflow
-      # (job-reports.yml).
-      - name: Job summary
-        if: ${{ !cancelled() }}
-        uses: jbhirsh/ci/job-summary@main
-        with:
-          job: E2E Tests (Maestro)
-          junit: maestro-results/*.xml
-          noun: flow
-          notes: maestro-results/job-notes.json
-          load: maestro-results/machine-cpu.csv
-
   # Xcode's accessibility audit, its own check: it fails the PR on an issue
   # it finds, where the screenshots and GIFs only make pictures.
   a11y:
@@ -709,8 +693,6 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: read
-      # The job summary reads this run's steps and earlier runs.
-      actions: read
 
     steps:
       - uses: actions/checkout@v7
@@ -756,17 +738,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # The job's summary and report (jbhirsh/ci's job-summary): its steps
-      # and the machine's CPU beside its recent runs, published on the
-      # repository's Pages by the Job reports workflow (job-reports.yml).
-      - name: Job summary
-        if: ${{ !cancelled() }}
-        uses: jbhirsh/ci/job-summary@main
-        with:
-          job: Accessibility audit
-          notes: a11y-audit/job-notes.json
-          load: a11y-audit/machine-cpu.csv
-
   # Pictures, not a gate itself: the screenshots visual review compares with
   # main's (visual-review.yml) and the README (readme-screenshots.yml takes
   # this run's ios-screenshots artifact), and the GIF scenarios' videos
@@ -787,8 +758,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      # The job summary reads this run's steps and earlier runs.
-      actions: read
 
     steps:
       # Two commits deep: on a PR the checkout is its merge commit, whose
@@ -857,6 +826,19 @@ jobs:
           path: screenshots
           if-no-files-found: warn
           retention-days: 14
+
+      # A gifs-only run takes no screenshots, so its job summary's notes and
+      # CPU samples go up by themselves, for the Job summaries job.
+      - name: Upload the job's notes
+        if: ${{ !cancelled() && inputs.gifs_only == true }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: gifs-run-notes
+          path: |
+            screenshots/job-notes.json
+            screenshots/machine-cpu.csv
+          if-no-files-found: ignore
+          retention-days: 7
 
       # The shots alone, for visual review (jbhirsh/ci#64): the ones the
       # screenshot script leaves at the top of its folder, not Maestro's
@@ -959,13 +941,88 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      # The job's summary and report (jbhirsh/ci's job-summary): its steps
-      # and the machine's CPU beside its recent runs, published on the
-      # repository's Pages by the Job reports workflow (job-reports.yml).
-      - name: Job summary
-        if: ${{ !cancelled() }}
+  # The three simulator jobs' summaries and reports (jbhirsh/ci's
+  # job-summary: each job's steps, tests and CPU beside its recent runs,
+  # published on the repository's Pages by the Job reports workflow), written
+  # here so that no Mac is held for them (jbhirsh/ci#89). What only a Mac
+  # job's runner had (its notes, CPU samples and JUnit) is already in the
+  # artifact it uploads. A job that skipped or was cancelled gets none.
+  # Not on a mockup run, which makes no report.
+  # Not a required check, and a summary that can't be written never fails it.
+  job-summaries:
+    name: Job summaries
+    needs: [e2e, a11y, pictures]
+    if: >-
+      ${{ !cancelled() && !inputs.mockup_patch &&
+        (needs.e2e.result != 'skipped' || needs.a11y.result != 'skipped' || needs.pictures.result != 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The summaries read this run's steps and earlier runs.
+      actions: read
+
+    steps:
+      # For each test's file and line in the report.
+      - uses: actions/checkout@v7
+
+      # A job that broke before its upload has no artifact: its summary is
+      # still written, from its steps.
+      - name: Download the E2E results
+        if: needs.e2e.result == 'success' || needs.e2e.result == 'failure'
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: maestro-results
+          path: job-results/e2e
+
+      # That artifact also holds ~/.maestro, so it's rooted above the
+      # checkout: find the results folder inside it.
+      - name: Find the E2E results
+        id: e2e
+        if: needs.e2e.result == 'success' || needs.e2e.result == 'failure'
+        run: |
+          dir=$(find job-results/e2e -type d -name maestro-results 2>/dev/null | head -1)
+          echo "dir=${dir:-job-results/e2e}" >> "$GITHUB_OUTPUT"
+
+      - name: E2E summary
+        if: needs.e2e.result == 'success' || needs.e2e.result == 'failure'
+        uses: jbhirsh/ci/job-summary@main
+        with:
+          job: E2E Tests (Maestro)
+          junit: ${{ steps.e2e.outputs.dir }}/*.xml
+          noun: flow
+          notes: ${{ steps.e2e.outputs.dir }}/job-notes.json
+          load: ${{ steps.e2e.outputs.dir }}/machine-cpu.csv
+
+      - name: Download the audit's results
+        if: needs.a11y.result == 'success' || needs.a11y.result == 'failure'
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: a11y-audit
+          path: job-results/a11y
+
+      - name: Accessibility audit summary
+        if: needs.a11y.result == 'success' || needs.a11y.result == 'failure'
+        uses: jbhirsh/ci/job-summary@main
+        with:
+          job: Accessibility audit
+          notes: job-results/a11y/job-notes.json
+          load: job-results/a11y/machine-cpu.csv
+
+      - name: Download the screenshots job's results
+        if: needs.pictures.result == 'success' || needs.pictures.result == 'failure'
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.gifs_only == true && 'gifs-run-notes' || 'ios-screenshots' }}
+          path: job-results/screenshots
+
+      - name: Screenshots and GIFs summary
+        if: needs.pictures.result == 'success' || needs.pictures.result == 'failure'
         uses: jbhirsh/ci/job-summary@main
         with:
           job: Screenshots and GIFs
-          notes: screenshots/job-notes.json
-          load: screenshots/machine-cpu.csv
+          notes: job-results/screenshots/job-notes.json
+          load: job-results/screenshots/machine-cpu.csv
