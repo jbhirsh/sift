@@ -35,7 +35,7 @@ in-memory mock library.
 | `make test-mutation`                        | Stryker over the whole mutation scope (slow; `npx stryker run --mutate <file>` while iterating) |
 | `make doctor`                               | Expo Doctor (needs the network; CI runs it as advice)                                        |
 | `npx knip` / `npm run jscpd`                | what the weekly audit reports: dead code / duplicated code                                   |
-| `npm run pr-gifs -- <PR> --out <dir>`       | a PR's before/after GIFs into a folder, unattached. A push that changes a flow in `e2e/gifs/` attaches them on its own |
+| `npm run pr-gifs -- <PR> --out <dir>`       | a PR's before/after GIFs into a folder, unattached. CI attaches the GIFs of flows a PR changes in `e2e/gifs/` |
 
 The git hooks:
 
@@ -108,6 +108,19 @@ The `main` branch rule requires these jobs by name, and each reports on every PR
 fog-and-frontier and BoardGames from [jbhirsh/ci](https://github.com/jbhirsh/ci), run from its
 `main`. This repo's settings for each tool are its key in `.github/ci.json`. Dependabot's npm PRs
 merge themselves once every required check is green.
+
+## PR GIFs
+
+CI's `Screenshots and GIFs` job records only the GIF flows a PR changes: a `.yaml` added or
+edited in `e2e/gifs/`. For a change in `src/` alone that moves something:
+
+- edit the flow that shows it (a comment is enough), and its GIFs attach on their own; or
+- record every flow by hand and make the GIFs on your machine (needs `ffmpeg`):
+
+  ```sh
+  gh workflow run ci.yml --ref <the PR's branch> -f gifs_only=true
+  npm run pr-gifs -- <PR> --after-run <that run's id> --out <dir>
+  ```
 
 ## Visual review
 
