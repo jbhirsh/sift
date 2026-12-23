@@ -111,7 +111,7 @@ jobs:
               - '!LICENSE'
               - '!.github/*'
               - '!.github/workflows/!(ci).yml'
-              - '!scripts/!(run-e2e.sh|run-a11y-audit.sh|take-screenshots.sh|take-gifs.sh|build-simulator-app.sh|e2e-env.sh|bundle-js.sh|apply-js-bundle.sh|fetch-mock-covers.ts|app-trace.sh|build-a11y-audit.sh|machine-load.sh|job-note.sh|simulator-device.sh|settle-simulator.sh|restore-simulator.sh)'
+              - '!scripts/!(run-e2e.sh|run-a11y-audit.sh|take-screenshots.sh|take-gifs.sh|build-simulator-app.sh|e2e-env.sh|bundle-js.sh|apply-js-bundle.sh|fetch-mock-covers.ts|app-trace.sh|build-a11y-audit.sh|machine-load.sh|job-note.sh|simulator-device.sh|settle-simulator.sh|restore-simulator.sh|changed-flows.ts)'
               - '!stryker.config.json'
               - '!.prettierrc.json'
               - '!.prettierignore'
@@ -902,9 +902,10 @@ jobs:
       # The GIF scenarios in e2e/gifs, recorded on the Simulator with the
       # touches drawn (components/TouchOverlay), as videos that
       # pr-gif-attach.yml (or pr-gif.yml, or scripts/pr-gifs.ts) turns into
-      # a PR's before/after GIFs. A gifs-only run on main can record another
-      # commit's scenarios (the PR's), for its "before". It never fails the
-      # job.
+      # a PR's before/after GIFs. A PR records only the scenarios it changes,
+      # and none when it changes none (scripts/changed-flows.ts); a run by
+      # hand records them all, and a gifs-only run on main can record another
+      # commit's (the PR's), for its "before". Recording never fails the job.
       - name: Fetch the GIF scenarios to record
         id: gif-scenarios
         if: inputs.gif_scenarios_from != '' && inputs.gif_scenarios_from != null
@@ -923,32 +924,52 @@ jobs:
       # Not when the PR's scenarios couldn't be fetched: main's own, under
       # the same names, would pass for its "before". Nor on a push to main
       # or a mockup, which take only the screenshots: nothing reads their
-      # videos.
+      # videos. `flows` is empty for a run by hand, which records the folder.
+      - name: Choose the GIF flows to record
+        id: gif-flows
+        if: ${{ !cancelled() && steps.gif-scenarios.outcome != 'failure' && github.event_name != 'push' && !inputs.mockup_patch }}
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          flows=
+          if [ "$EVENT" = pull_request ]; then
+            flows=$(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/changed-flows.ts)
+            if [ -z "$flows" ]; then
+              echo "This PR changes no flow in e2e/gifs: recording none."
+              exit 0
+            fi
+          fi
+          echo "flows=$flows" >> "$GITHUB_OUTPUT"
+          echo "record=true" >> "$GITHUB_OUTPUT"
+
       # The app's trace for the recordings too, uploaded with the videos
       # (the GIF tool reads only <scenario>.mp4): a scenario that stops
       # early says where its taps went.
       - name: Start recording the app's trace for the GIFs
-        if: ${{ !cancelled() && steps.gif-scenarios.outcome != 'failure' && github.event_name != 'push' && !inputs.mockup_patch }}
+        if: ${{ !cancelled() && steps.gif-flows.outputs.record == 'true' }}
         run: scripts/app-trace.sh start gif-videos
 
       - name: Record GIF videos
-        if: ${{ !cancelled() && steps.gif-scenarios.outcome != 'failure' && github.event_name != 'push' && !inputs.mockup_patch }}
+        if: ${{ !cancelled() && steps.gif-flows.outputs.record == 'true' }}
         timeout-minutes: 10
         continue-on-error: true
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
           MAESTRO_CLI_NO_ANALYTICS: "1"
+          FLOWS: ${{ steps.gif-flows.outputs.flows }}
         run: |
           export PATH="$HOME/.maestro/bin:$PATH"
           xcrun simctl ui booted appearance light
-          scripts/take-gifs.sh gif-videos
+          # Unquoted to split the names, which changed-flows.ts holds to
+          # letters, digits, ".", "_" and "-".
+          scripts/take-gifs.sh gif-videos $FLOWS
 
       - name: Stop recording the GIFs' trace
-        if: ${{ !cancelled() && steps.gif-scenarios.outcome != 'failure' && github.event_name != 'push' && !inputs.mockup_patch }}
+        if: ${{ !cancelled() && steps.gif-flows.outputs.record == 'true' }}
         run: scripts/app-trace.sh stop gif-videos
 
       - name: Upload GIF videos
-        if: ${{ !cancelled() && github.event_name != 'push' && !inputs.mockup_patch }}
+        if: ${{ !cancelled() && steps.gif-flows.outputs.record == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: ios-gif-videos

@@ -3,7 +3,7 @@
 // other apps (gif/videos.ts there says what it does and which options it
 // takes; this app's settings for it are the `gif` key of .github/ci.json).
 // What it turns into GIFs stays here: CI records each scenario in e2e/gifs
-// on the Simulator, touches drawn (components/TouchOverlay), as a video
+// that the PR changes on the Simulator, touches drawn (components/TouchOverlay), as a video
 // (scripts/take-gifs.sh, the ios-gif-videos artifact), and a run by hand on
 // main with gifs_only records the "before".
 //

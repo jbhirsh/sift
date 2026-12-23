@@ -9,7 +9,9 @@
 # (scripts/run-e2e.sh). Recording the real app keeps its SF Symbols, materials
 # and animations, at native resolution and real speed.
 #
-# Usage: scripts/take-gifs.sh [out-dir]   (default: gif-videos)
+# Usage: scripts/take-gifs.sh [out-dir [name...]]   (default: gif-videos)
+# Records the named scenarios, or every one when none is named. CI names the
+# ones a PR changes (scripts/changed-flows.ts).
 # Writes <name>.mp4 for each scenario that finished, a failed/ folder for
 # the ones that stopped early (never made into GIFs), and Maestro's log.
 # Never fails: a scenario that stops early is a warning, not a broken build.
@@ -21,7 +23,15 @@ OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 MARKER="$(mktemp)"
 shopt -s nullglob
 
-flows=(e2e/gifs/*.yaml)
+if [ "$#" -gt 1 ]; then
+  shift
+  flows=()
+  for name in "$@"; do flows+=("e2e/gifs/$name.yaml"); done
+  targets=("${flows[@]}")
+else
+  flows=(e2e/gifs/*.yaml)
+  targets=(e2e/gifs)
+fi
 if [ "${#flows[@]}" -eq 0 ]; then
   echo "No GIF scenarios in e2e/gifs."
   exit 0
@@ -34,7 +44,7 @@ xcrun simctl status_bar booted override --time "9:41" --dataNetwork wifi \
   --batteryState charged --batteryLevel 100 || true
 
 if ! maestro test --debug-output "$OUT_DIR/debug" --flatten-debug-output \
-  e2e/gifs > "$OUT_DIR/maestro.log" 2>&1; then
+  "${targets[@]}" > "$OUT_DIR/maestro.log" 2>&1; then
   echo "::warning::A GIF scenario stopped early. See maestro.log in the ios-gif-videos artifact."
 fi
 xcrun simctl status_bar booted clear || true
