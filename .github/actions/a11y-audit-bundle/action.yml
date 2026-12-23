@@ -5,7 +5,7 @@ description: >-
   compiled it in about 5 minutes on a fresh runner, every run, though it
   depends only on e2e/a11y-audit, that script and Xcode, which make its key.
   The build job runs this, so a push to main that builds the app fills the
-  cache PRs restore; the audit job runs it too, building only on a miss (a
+  cache PRs restore; the E2E job runs it too, building only on a miss (a
   PR that changes the audit, a runner image with a new Xcode, or an audit
   change main hasn't rebuilt the app since).
 

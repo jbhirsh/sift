@@ -49,7 +49,8 @@ the `screenshots` branch). Both do nothing when `$CI` is set; CI re-runs everyth
 | E2E      | whole flows on the iOS Simulator                | Maestro flows in `.maestro/`, on every PR that can affect the app                |
 | Mutation | how much the unit tests check                   | Stryker over each PR's changed lines, and a monthly full sweep                   |
 
-CI also runs Xcode's accessibility audit on Setup, Sift, Settings and Done in light and dark, and
+CI also runs Xcode's accessibility audit on Setup, Sift, Settings and Done in light and dark (on
+the E2E job's Mac, after the flows; its results are the `a11y-audit` artifact), and
 takes screenshots of the main screens, which visual review compares with main's.
 
 **When a simulator job fails or flakes,** its run summary gives the verdict and what needs
@@ -82,8 +83,8 @@ The `main` branch rule requires these jobs by name, and each reports on every PR
 | ----------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `Lint, Typecheck & Unit Test` | `ci.yml`           | commit messages, pins, autofix triggers, lint, Prettier, typecheck, type coverage, layering, the native bridge, Jest with coverage, unmeasured source files, `npm audit --omit=dev` (critical) |
 | `Build iOS simulator app`     | `ci.yml`           | the E2E app: the native code's compile gate when a PR changes native files, and otherwise built when it isn't cached |
-| `E2E Tests (Maestro)`         | `ci.yml`           | the Maestro suite on the Simulator                                                                                 |
-| `Accessibility audit`         | `ci.yml`           | Xcode's accessibility audit                                                                                        |
+| `E2E Tests (Maestro)`         | `ci.yml`           | the Maestro suite on the Simulator, then the accessibility audit on the same Mac                                   |
+| `Accessibility audit`         | `ci.yml`           | what Xcode's accessibility audit found, reported from the E2E job                                                  |
 | `Mutation Tests (Stryker)`    | `mutation.yml`     | mutation testing of the lines a PR changed                                                                         |
 | `Claude Review`               | `claude-review.yml` | jbhirsh/ci's AI review; this repo's guide is `.github/claude-review.md`                                           |
 | `Description Check`           | `pr-description.yml` | the PR's description in the shared shape (headings, the goal's issue, each change's commit, Revisions naming the head) |

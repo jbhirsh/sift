@@ -1,7 +1,8 @@
 name: Simulator with the app
 description: >-
   Boots an iPhone simulator and installs the E2E app on it, for ci.yml's
-  three simulator jobs (E2E, the accessibility audit, screenshots and GIFs).
+  two simulator jobs (E2E with the accessibility audit, and screenshots and
+  GIFs).
   The device boots from the settled snapshot ci.yml's simulator-snapshot
   job caches, when there is one (scripts/restore-simulator.sh), so its
   first-boot work is already done; otherwise it boots fresh.
@@ -11,17 +12,13 @@ description: >-
   job's JavaScript and the mock library's covers into it
   (scripts/apply-js-bundle.sh; the covers are fetched and cached below, so
   no flow downloads one), then launches it once and quits it, so the job's
-  own launch isn't its first. With
-  `maestro`, it also puts Maestro on the PATH, cached under the release
-  the check job looked up (`maestro-version`).
+  own launch isn't its first. It also puts Maestro on the PATH, cached
+  under the release the check job looked up (`maestro-version`).
 
 inputs:
   app-key:
     description: The native app's cache key (the check job's app_key output)
     required: true
-  maestro:
-    description: Also install Maestro (the audit doesn't use it)
-    default: 'true'
   maestro-version:
     description: >-
       Which Maestro to install and cache it under: the check job's
@@ -157,7 +154,7 @@ runs:
     # under no version.
     - name: Restore Maestro
       id: maestro-cache
-      if: inputs.maestro == 'true' && inputs.maestro-version != ''
+      if: inputs.maestro-version != ''
       uses: actions/cache/restore@v6
       with:
         path: |
@@ -171,7 +168,6 @@ runs:
     # most of it this call, while the simulator's boot held the CPU. A
     # fresh install is asked.
     - name: Install Maestro
-      if: inputs.maestro == 'true'
       shell: bash
       env:
         MAESTRO_VERSION: ${{ inputs.maestro-version }}
@@ -188,7 +184,7 @@ runs:
         scripts/job-note.sh "$JOB_NOTES" Maestro "$version"
 
     - name: Save Maestro
-      if: inputs.maestro == 'true' && inputs.save-cache == 'true' && inputs.maestro-version != '' && steps.maestro-cache.outputs.cache-hit != 'true'
+      if: inputs.save-cache == 'true' && inputs.maestro-version != '' && steps.maestro-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
       continue-on-error: true
       with:
