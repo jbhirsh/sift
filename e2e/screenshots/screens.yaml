@@ -1,23 +1,12 @@
 appId: com.jessicahirsh.sift
 name: "Screenshots"
 ---
-# CI's Screenshots and GIFs job runs this to photograph the main screens on
-# the iOS Simulator, once in light and once in dark, for PR descriptions,
-# the README, and visual review, which compares them with main's
-# (visual-review.yml). A web export can't draw SF Symbols; this is the
-# real app.
-# MODE (light or dark) comes from scripts/take-screenshots.sh, which
-# gathers the shots from Maestro's output folder (it refuses an absolute
-# path). Nothing here asserts more than it needs to reach the next screen.
-# Each shot waits for its screen to stop moving: the E2E build's song clock
-# stands still (MockMusicProvider), so Sift shows the same time on every
-# run and the wait ends once the screen's own motion has.
-# No shot depends on the network or a timer: the mock library's covers are
-# files in the app (services/mockCovers, put there by CI), so a Sift shot
-# first waits for the card to say its cover has loaded (card-artwork-shown,
-# components/InteractiveCard; a cover that fails to load never says it, and
-# the flow fails rather than photographing a blank card), and for the
-# elements that appear after an async step (the swipe hint, the Undo pill).
+# CI photographs main screens, light and dark, for PRs, README, visual
+# review. take-screenshots.sh sets MODE.
+#
+# Shots wait for motion to stop; E2E's song clock is still. No network or
+# timers needed. Sift shots await card-artwork-shown, async elements (Undo
+# pill).
 - launchApp:
     # A fresh start without a reinstall (services/e2eReset).
     arguments:
@@ -76,8 +65,8 @@ name: "Screenshots"
       id: "stat-skipped"
       text: "1 skipped"
     timeout: 10000
-# The third card's cover, which 05's sheet also leaves in view, and the Undo
-# pill, which stands in for the REMOVE/SKIP/KEEP words while it shows.
+# The third card's cover (also visible in 05's sheet), and the Undo pill
+# replacing the REMOVE/SKIP/KEEP words.
 - extendedWaitUntil:
     visible:
       id: "card-artwork-shown"

@@ -1,21 +1,13 @@
 appId: com.jessicahirsh.sift
 name: "GIF: swipe to keep, skip, undo"
 ---
-# A PR GIF (scripts/take-gifs.sh, scripts/pr-gifs.ts). CI records it on a
-# PR that changes this file (scripts/changed-flows.ts). Not a test: it
-# waits only as much as it needs to reach the next step. No fixed pause
-# between steps: Maestro finding the next element already leaves a
-# person's pause. Only the end holds still for a moment, for whoever
-# watches, so the loop doesn't jump straight back (jbhirsh/ci#58's GIF
-# hold).
-# Everything before startRecording gets the app to where the GIF begins;
-# the recording is named after this file. It must end with the `-end` screenshot, which
-# says the steps all ran (take-gifs.sh drops a recording without one).
+# A PR GIF (take-gifs.sh, pr-gifs.ts), recorded when a PR changes it, not a test. No pauses
+# except the end hold (jbhirsh/ci#58). Steps before startRecording set up; the file names the
+# recording. End with the `-end` screenshot, or take-gifs.sh drops it.
 
-# SiftShowTouches turns on the drawn touches (components/TouchOverlay) and
-# SiftResetState starts fresh without a reinstall (services/e2eReset); only
-# the E2E build reads either. Keep "true" quoted: Maestro passes an
-# unquoted boolean in a form iOS doesn't read.
+# SiftShowTouches draws touches (TouchOverlay); SiftResetState resets
+# (services/e2eReset). E2E build only. Keep "true" quoted: unquoted booleans iOS
+# can't read.
 - launchApp:
     arguments:
       SiftResetState: "true"
@@ -35,8 +27,8 @@ name: "GIF: swipe to keep, skip, undo"
 
 - startRecording: swipe-and-undo
 
-# Keep, by swiping the card right, at a person's speed: Maestro's default
-# is quicker than a hand, and the drag would be a few frames.
+# Keep by swiping right at human speed; Maestro's default drag is only a few
+# frames.
 - swipe:
     from:
       id: "card-track-name"
@@ -65,8 +57,8 @@ name: "GIF: swipe to keep, skip, undo"
       id: "stat-skipped"
       text: "0 skipped"
     timeout: 10000
-# The end hold, for the viewer: a wait for an element no screen has, which
-# only its 1.5 s ends (ci's gif/video.ts keeps 1.5 s after the last touch).
+# End hold for viewers: waiting for a nonexistent element, ended by its 1.5 s
+# (ci's gif/video.ts).
 - extendedWaitUntil:
     visible:
       id: "gif-end-hold"
