@@ -113,9 +113,8 @@ export async function createEmptyPlaylist(name: string): Promise<string> {
 }
 
 /**
- * The ids of every library playlist with exactly this name (read `pageSize`
- * at a time), then any created here within the last `recentSeconds` that the
- * library doesn't list yet.
+ * Ids of library playlists with this exact name (`pageSize` at a time), then unlisted ones created
+ * here within `recentSeconds`.
  */
 export async function findPlaylistsByName(name: string, recentSeconds: number, pageSize: number): Promise<string[]> {
   return ExpoMusicKit.findPlaylistsByName(name, recentSeconds, pageSize);
