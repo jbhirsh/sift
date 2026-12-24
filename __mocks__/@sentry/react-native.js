@@ -1,7 +1,5 @@
-// Manual mock for @sentry/react-native, applied automatically to any test
-// suite that does not provide its own jest.mock factory. The real module
-// starts a cleanup setInterval at import time (AsyncExpiringMap), which
-// leaks a timer handle and keeps Jest workers from exiting gracefully.
+// Auto-applied mock for suites without their own. The real module's import-time setInterval leaks a
+// timer, keeping Jest workers alive.
 module.exports = {
   init: jest.fn(),
   wrap: jest.fn((component) => component),
