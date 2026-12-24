@@ -36,7 +36,14 @@ env:
 jobs:
   autofix:
     name: Auto-Fix Unresolved Review Comments
-    if: github.event.workflow_run.event == 'pull_request'
+    # The action leaves a person's PR alone, so this skips theirs without taking
+    # a runner. It runs for Dependabot's and the audit's branches, and for any
+    # run a bot started.
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      (startsWith(github.event.workflow_run.head_branch, 'dependabot/') ||
+      startsWith(github.event.workflow_run.head_branch, 'autofix/') ||
+      github.event.workflow_run.actor.type == 'Bot')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
