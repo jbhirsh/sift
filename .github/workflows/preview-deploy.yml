@@ -1,21 +1,15 @@
 name: Preview deploy
 
-# Keeps the preview build on the owner's phone current with main, without
-# spending EAS cloud builds (the plan has 15 iOS builds a month).
+# Keeps the owner's preview build current without EAS cloud builds (15 a month).
 #
-# On every push to main, fingerprint the native layer (the app's
-# runtimeVersion, app.json) and look for an EAS build with that fingerprint:
-#   - found: only JavaScript changed, so publish an EAS Update to the
-#     "preview" channel. The installed app downloads it on launch and runs it
-#     from the next cold launch (swipe Sift away, then reopen it).
-#   - not found: native code changed (Swift, a native package, an SDK bump),
-#     which an update can't carry. Build the preview app on this repo's free
-#     GitHub macOS runner (eas build --local, so no EAS build is used) and
-#     upload it to EAS for an install link (eas upload).
+# Each main push fingerprints the native layer:
+#   - build exists: publish an EAS Update to "preview", which runs from the
+#     next cold launch after it downloads.
+#   - none: build on the free macOS runner (--local) and upload for an install
+#     link.
 #
-# A run started by hand with "Build a new preview app" ticked builds even when
-# a matching build exists: that is how a newly registered iPhone gets a build
-# it can install (eas device:create, then run this).
+# "Build a new preview app" forces a build, so a new iPhone (eas device:create)
+# gets one.
 on:
   push:
     branches: [main]
@@ -26,8 +20,7 @@ on:
         type: boolean
         default: false
 
-# Never run two deploys at once: a second merge waits, then finds the first
-# merge's build (if it built) and publishes an update to it.
+# Never two deploys at once: the second waits, then updates the first's build.
 concurrency:
   group: preview-deploy-${{ github.ref }}
   cancel-in-progress: false
@@ -59,9 +52,8 @@ jobs:
           HASH=$(npx expo-updates fingerprint:generate --platform ios | jq -r .hash)
           echo "hash=$HASH" >> "$GITHUB_OUTPUT"
           echo "Native fingerprint: $HASH"
-      # Local builds are only uploaded once finished, so there is no
-      # in-progress build to wait for, and the concurrency group above keeps
-      # two runs from both missing and both building.
+      # Local builds upload only when finished, so the concurrency group above
+      # stops duplicate builds.
       - name: Find a preview build with this fingerprint
         id: existing
         env:
@@ -111,18 +103,14 @@ jobs:
       - run: npm ci
       - name: Install EAS CLI
         run: npm install -g eas-cli
-      # Local build: signs with the EAS-managed ad hoc credentials and, with the
-      # project's App Store Connect API key on EAS, first adds any iPhone
-      # registered with `eas device:create` to the provisioning profile.
+      # Local build with EAS-managed ad hoc credentials; adds newly registered
+      # iPhones (`eas device:create`) to the profile.
       - name: Build the preview app
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          # --refresh-ad-hoc-provisioning-profile rebuilds the ad hoc profile
-          # from the iPhones registered on EAS (eas device:create). Unattended,
-          # it reads only the App Store Connect API key assigned to the app
-          # for EAS Submit (eas credentials -p ios), which carries no Apple
-          # team, and without one the refresh prompts for it, which fails
-          # non-interactively. Not a secret: every signed build carries it.
+          # Rebuilds the ad hoc profile from registered iPhones. Unattended, it
+          # uses the App Store Connect key for EAS Submit. That key carries no
+          # Apple team, and without one it prompts and fails. Not secret.
           EXPO_APPLE_TEAM_ID: 76AYYJCJP5
           USE_CCACHE: '1'
         run: |

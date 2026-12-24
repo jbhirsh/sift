@@ -1,25 +1,14 @@
-# Fixes Dependabot's PRs: a failed check's mechanical breakage, then the
-# review threads Claude Review or the owner left. jbhirsh/ci's autofix
-# action does it (autofix/action.yml there says how); this repo's part is
-# the trigger below and "autofix" in .github/ci.json (the commands a fix
-# must pass), read from main. It also turns on auto-merge for Dependabot's
-# npm PRs, once, when the first check on each completes (a workflow on the
-# PR would show as a skipped check on every other PR); the main branch rule
-# does the gating, merging only once every required check is green.
+# Fixes Dependabot's PRs: failed checks, then review threads (jbhirsh/ci's
+# autofix action). This repo's part is the trigger and "autofix" in
+# .github/ci.json, read from main. It enables auto-merge once for npm PRs;
+# required checks gate it.
 name: Claude Auto-Fix PR Comments
 
 on:
   workflow_run:
-    # Claude Review (its own workflow) brings the review threads. Any of
-    # these completing runs the review fixer, which acts once CI and Claude
-    # Review are both green on the head. The rest are the other gating
-    # workflows a dependency bump can break; when one fails on a Dependabot
-    # PR, the CI fixer takes it.
-    # Every pull-request workflow belongs here unless "autofix.exempt" in
-    # .github/ci.json says why not: the CI fixer acts once no pull-request
-    # run on the head is still going, so the last to finish must wake it.
-    # CI's "Autofix triggers" step (jbhirsh/ci's autofix/check-triggers)
-    # fails a PR that leaves one out or names a workflow that doesn't exist.
+    # Claude Review brings threads; the fixer acts once CI and Review are
+    # green. The CI fixer waits for every PR run, so the last must wake it.
+    # List every PR workflow unless exempt, or "Autofix triggers" fails.
     workflows: ["CI", "Claude Review", "Mutation Testing"]
     types: [completed]
 
@@ -57,9 +46,9 @@ jobs:
     steps:
       - uses: jbhirsh/ci/autofix@main
         with:
-          # Signs in by workload identity federation (the Anthropic Console's
-          # Workload identity): the job's OIDC token for a short-lived Claude
-          # API token, so no secret is stored. These IDs aren't secret.
+          # Workload identity federation: the job's OIDC token buys a
+          # short-lived Claude token, so no secret is stored. These IDs aren't
+          # secret.
           anthropic_federation_rule_id: fdrl_011yy4LgkpgNokhLaLnYCdhF
           anthropic_organization_id: 22970ab4-b9f2-4f4b-a7d7-d2e0bab4fcac
           anthropic_service_account_id: svac_012datm3gmcLfqiZFCNtjUX3

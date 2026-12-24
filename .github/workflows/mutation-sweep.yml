@@ -1,24 +1,14 @@
 name: Mutation sweep
 
-# The monthly full mutation sweep: Stryker over every file in the mutation
-# scope, in 8 parallel shards, each file gated whole, saved as the baseline
-# pull requests' runs start from (jbhirsh/ci's
-# .github/workflows/mutation-sweep.yml says how; this app's settings are the
-# `mutation` key of .github/ci.json). A file of its own, not a job in
-# mutation.yml, so pull requests don't list it as a skipped check. The
-# pull-request runs, which mutate only the lines a PR changed, are
-# mutation.yml.
+# Monthly full Stryker sweep in 8 shards, the baseline PR runs start from
+# (jbhirsh/ci's mutation-sweep.yml). Its own file, so PRs list no skipped check.
 #
-# A failed sweep goes to Claude (jbhirsh/ci#289): `autofix: true` makes the
-# sweep write a report instead of its issue, and the `autofix` job hands it
-# to jbhirsh/ci's scheduled-autofix.yml, whose draft PR is proved by
-# mutation/recheck.ts in a job Claude never ran in. `retry: true` first runs
-# again, once, shards that lost their runners (mutation-sweep-retry.yml).
+# A failure goes to Claude (jbhirsh/ci#289), whose draft PR mutation/recheck.ts
+# proves. `retry: true` reruns lost shards once.
 on:
   schedule:
-    # 06:00 UTC on the 1st. Not "the first Monday": GitHub's cron ORs the
-    # day-of-month and day-of-week fields, so '0 6 1-7 * 1' would run on
-    # every Monday as well as the 1st to the 7th.
+    # 06:00 UTC on the 1st. Cron ORs day-of-month and weekday, so '0 6 1-7 * 1'
+    # would also run every Monday.
     - cron: '0 6 1 * *'
   workflow_dispatch:
 

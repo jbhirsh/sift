@@ -41,9 +41,9 @@ inputs:
 runs:
   using: composite
   steps:
-    # First, so the samples cover the simulator's boot too. The job's notes
-    # (scripts/job-note.sh) go beside the samples, for the job summary's
-    # report: the steps below add what they learn about the machine.
+    # First, so samples cover the simulator's boot. The job's notes
+    # (scripts/job-note.sh) go beside them, for the job summary's report. Later
+    # steps add to them.
     - name: Start sampling the machine's load
       shell: bash
       env:
@@ -54,23 +54,19 @@ runs:
         scripts/job-note.sh "$PWD/$LOAD_DIR/job-notes.json" Runner "${ImageOS:-?} ${ImageVersion:-}, $(sysctl -n hw.ncpu) cores"
         scripts/job-note.sh "$PWD/$LOAD_DIR/job-notes.json" Xcode "$(xcodebuild -version 2>/dev/null | head -1)"
 
-    # Spotlight indexes what each job writes to the runner's disk (the
-    # caches it restores, the app, the simulator's data): on sift#244's
-    # audit its mdworker_shared, mds_stores and mds held the 3 cores at
-    # 50-100% for the whole job, so the audit's wait for a quiet machine
-    # (scripts/run-a11y-audit.sh) never saw one, and every job shared the
-    # CPU with it. Nothing in CI searches with Spotlight. Best effort.
+    # Spotlight indexes what each job writes, and held the 3 cores at 50-100%
+    # all job (sift#244). The audit's quiet-machine wait
+    # (scripts/run-a11y-audit.sh) never passed. Nothing in CI uses Spotlight.
+    # Best effort.
     - name: Stop Spotlight indexing on the runner
       shell: bash
       run: |
         sudo mdutil -a -i off >/dev/null 2>&1 || true
         scripts/job-note.sh "$JOB_NOTES" Spotlight "$(mdutil -s / 2>/dev/null | tail -1 | sed 's/^[[:space:]]*//')"
 
-    # The model and runtime to boot, and the settled snapshot's cache key,
-    # from scripts/simulator-device.sh, which ci.yml's simulator-snapshot
-    # job reads too, so the snapshot it makes is the one looked up here.
-    # It stops the job when the runner has no such device, listing what it
-    # has (the script's header says why the model is pinned).
+    # The model, runtime and snapshot cache key (scripts/simulator-device.sh).
+    # ci.yml's simulator-snapshot job reads it too, so keys match. It fails,
+    # listing devices, when the runner lacks the pinned model (see the script).
     - name: Find the simulator
       id: device
       shell: bash
@@ -87,14 +83,10 @@ runs:
         # The restore's time, download included, starts here.
         echo "SNAPSHOT_FROM=$(date +%s)" >> "$GITHUB_ENV"
 
-    # A device that has already done its first-boot work (ci.yml's
-    # simulator-snapshot job, scripts/settle-simulator.sh): its data folder,
-    # restored into this runner's device before it boots, so the boot
-    # doesn't spend minutes on photo analysis, Health, Siri suggestions and
-    # indexing while the tests run. Exact key only (the runtime's build, the
-    # model and the snapshot's version): another device's data must never
-    # load into this one. On a miss, or anything going wrong, the device
-    # boots fresh as it always has.
+    # Restores a settled device (scripts/settle-simulator.sh), skipping
+    # first-boot chores. Exact key only (runtime build, model, snapshot
+    # version): another device's data must never load. On any failure it boots
+    # fresh.
     - name: Restore the settled simulator
       id: snapshot
       if: steps.device.outputs.SIM_SNAPSHOT_KEY != ''
@@ -104,11 +96,9 @@ runs:
         path: ~/simulator-snapshot
         key: ${{ steps.device.outputs.SIM_SNAPSHOT_KEY }}
 
-    # Booting takes 1.5-3 min fresh, less from the snapshot, so it starts
-    # here and runs while Maestro and the app are fetched; the wait for it
-    # comes just before installing. The snapshot goes in first, as the
-    # device must be shut down for it (scripts/restore-simulator.sh, which
-    # leaves the device to boot fresh if anything fails).
+    # Booting takes 1.5-3 min fresh, so it starts here, beside fetching Maestro
+    # and the app. The snapshot goes in first, as restoring needs the device
+    # shut down (scripts/restore-simulator.sh).
     - name: Start booting the iOS Simulator
       shell: bash
       env:
@@ -146,12 +136,9 @@ runs:
         echo "Simulator snapshot: $note" >> "$GITHUB_STEP_SUMMARY"
         scripts/job-note.sh "$JOB_NOTES" "Simulator snapshot" "$note"
 
-    # Maestro's latest release (the check job looks it up), cached under
-    # its version: every run tests with the newest Maestro without
-    # downloading it each time (the install took about 4.5 minutes). The
-    # install script fetches exactly that version. With no version (the
-    # lookup failed), it installs the latest uncached rather than file it
-    # under no version.
+    # Maestro's latest release (from the check job), cached by version, saving a
+    # 4.5 minute install. The install script fetches exactly it. A failed lookup
+    # installs latest, uncached.
     - name: Restore Maestro
       id: maestro-cache
       if: inputs.maestro-version != ''
@@ -162,11 +149,9 @@ runs:
           ~/.maestro/lib
         key: maestro-${{ runner.os }}-${{ runner.arch }}-${{ inputs.maestro-version }}
 
-    # Notes the version so every run records which Maestro it tested with.
-    # A cache hit is that version (its key names it), so it isn't asked:
-    # `maestro --version` starts a JVM: the step took 41 s on a cache hit,
-    # most of it this call, while the simulator's boot held the CPU. A
-    # fresh install is asked.
+    # Records the Maestro version each run tested with. A cache hit's key names
+    # it: `maestro --version` starts a JVM, which took 41 s during the
+    # simulator's boot. A fresh install is asked.
     - name: Install Maestro
       shell: bash
       env:
@@ -200,8 +185,8 @@ runs:
         path: build/e2e
         key: ${{ inputs.app-key }}
 
-    # The build job saves the app to the cache; its artifact covers a save
-    # that didn't land (two runs racing for the same key).
+    # The build job caches the app; its artifact covers a save that didn't land
+    # (racing runs).
     - name: Take the build job's app
       if: steps.app-cache.outputs.cache-hit != 'true'
       uses: actions/download-artifact@v8
@@ -216,24 +201,17 @@ runs:
         mkdir -p build/e2e
         tar -xzf build/Sift-e2e.tar.gz -C build/e2e
 
-    # This commit's JavaScript (ci.yml's bundle job), in place of the one
-    # the cached app was built with: the app is cached by its native
-    # fingerprint alone, so a JavaScript-only change needs no native build.
+    # This commit's JavaScript (ci.yml's bundle job) replaces the cached app's:
+    # the app is cached by native fingerprint alone.
     - name: Take the bundle job's JavaScript
       uses: actions/download-artifact@v7
       with:
         name: sift-js-bundle
         path: build/js
 
-    # The mock library's covers (src/services/mockCovers.json), put into the
-    # app so a flow never fetches one from Apple's artwork server: a slow
-    # download was screenshotted as a blank card, and that card became main's
-    # visual-review reference (#248). Cached under the list's hash. The fetch
-    # runs on a hit too: it downloads only what's missing but checks every
-    # file, so a corrupt cache entry fails the job here, naming the cover,
-    # and Apple changing one fails it with the command that updates the
-    # list. Dependency-free Node (no npm ci on this runner); 24 reads a .ts
-    # script as it is. Two jobs racing on a cold cache both fetch: harmless.
+    # The mock library's covers (mockCovers.json), bundled so no flow downloads
+    # one: a slow one became main's blank reference (#248). Every file is
+    # verified, hits too. A change by Apple fails, naming the update command.
     - uses: actions/setup-node@v7
       with:
         node-version: 24
@@ -268,24 +246,12 @@ runs:
       shell: bash
       run: xcrun simctl bootstatus "$SIM_UDID" -b
 
-    # apsd, the simulator's Apple Push Service daemon, holds the connection
-    # to Apple's push servers (APNs). On CI it can't, and retries with no
-    # backoff: about 35 connection attempts a second, each with keychain and
-    # certificate work, 150k-190k log lines a minute, for the whole job. It
-    # ran through the slow runs on PR #211, where a touch reached the app up
-    # to 6.5 s late and a screenshot pass and an E2E flow failed. Sift uses
-    # no push notifications, so it's disabled (not restarted) and stopped in
-    # both domains: it runs in user/foreground, and stopping only system's
-    # left it logging (#215). The check after the warm-up says whether it
-    # stayed stopped.
+    # apsd, the Push daemon, retries ceaselessly on CI (PR #211: taps 6.5 s
+    # late). Sift uses no push: stop both domains (#215).
     #
-    # mediaanalysisd analyses the simulator's photos and media in the
-    # background. On #215 it took 231% of the 3-core runner once setup was
-    # done, and the simulator jobs ran 40-70% slower; the tests use no
-    # media. It's stopped the same way.
+    # mediaanalysisd took 231% of 3 cores; tests use no media.
     #
-    # The settled snapshot carries neither disable, so this runs after
-    # every boot.
+    # Disables aren't snapshotted.
     - name: Stop apsd and media analysis in the simulator
       shell: bash
       run: |
@@ -299,9 +265,8 @@ runs:
               || $sim kill SIGKILL "$service" >/dev/null 2>&1 || true
           done
         done
-        # Once the stop has gone through: apsd logs thousands of lines a
-        # second while it runs, so a time taken before it would count the
-        # seconds spent getting to it as lines "since" it stopped.
+        # Only after the stop: apsd logs thousands of lines a second, which
+        # would count as "since" it stopped.
         date '+%Y-%m-%d %H:%M:%S' > "$RUNNER_TEMP/apsd-stopped-at"
         echo "apsd log lines in the 20 s before it was stopped: ${before:-0}"
         echo "${before:-0}" > "$RUNNER_TEMP/apsd-before"
@@ -310,20 +275,8 @@ runs:
       shell: bash
       run: xcrun simctl install booted build/e2e/*.app
 
-    # One launch before the job's own, which then isn't the app's first on
-    # this simulator: a first launch loads the baked JS bundle and warms the
-    # dyld and simulator caches, and minutes after the runner booted it
-    # stalled JavaScript for seconds (on PR #211 a tap reached it 3.9 s late,
-    # then a 5 s stall, and the screenshot pass gave up on Setup). It waits
-    # for the app to say Setup is up (its E2E trace line): the log stream
-    # is opened first, and once its header says it's filtering, the app is
-    # launched and the stream read until that line, so it returns the
-    # moment Setup is up. read -t only ends it if Setup hasn't come a
-    # minute after the launch (macOS has no timeout command), and a grep
-    # -m1 on the pipe would wait on the stream, which dies only on its next
-    # write. Lines start with a date; log's header, which quotes the
-    # predicate, doesn't. Then it quits the app and the stream. Best effort: a warm-up hiccup never fails the job, and
-    # each job's own launch resets or reinstalls the app.
+    # A first launch stalls JavaScript (PR #211: 3.9 s late taps), so warm up first. Open the log stream, launch, read
+    # until Setup is up. macOS lacks `timeout`; `read -t` ends after a minute. Best effort.
     - name: Warm up the app (its first launch, before the job's)
       shell: bash
       continue-on-error: true
@@ -334,6 +287,8 @@ runs:
           --predicate 'subsystem == "com.facebook.react.log" AND eventMessage CONTAINS "screen name=setup at=up"' 2>/dev/null)
         stream=$!
         ready=""
+        # The first read takes log's header, which quotes the predicate; real lines start with a date.
+        # A grep -m1 pipe would wait on the stream, which dies only on its next write.
         IFS= read -r -t 60 -u 3 _ || true
         start=$SECONDS
         xcrun simctl launch booted com.jessicahirsh.sift || true
@@ -353,8 +308,8 @@ runs:
         fi
         xcrun simctl terminate booted com.jessicahirsh.sift || true
 
-    # Whether apsd stayed stopped through the install and warm-up, in the
-    # job's summary: a loop that came back is a warning, not a failure.
+    # Whether apsd stayed stopped, in the job summary. A returning loop warns,
+    # not fails.
     - name: Check apsd stayed stopped
       shell: bash
       run: |
@@ -382,10 +337,8 @@ runs:
           echo "::warning::apsd is still logging (${recent} lines in the last 30 s): its reconnect loop is back."
         fi
 
-    # What's busiest once the setup is done, with each process's path, so
-    # the report says whether a daemon left running is the simulator's or
-    # the Mac's (machine-load.txt has the same list every 10 s, in the
-    # artifact; this puts the one at the end of setup on the report).
+    # The busiest processes with paths, showing whether a leftover daemon is the
+    # simulator's or Mac's. machine-load.txt samples every 10 s.
     - name: Note the busiest processes
       shell: bash
       continue-on-error: true
