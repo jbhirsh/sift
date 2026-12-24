@@ -2,12 +2,9 @@ appId: com.jessicahirsh.sift
 name: "Sort Picker - Action Sheet Changes Track Order"
 ---
 
-# The sort picker is a native ActionSheetIOS sheet. This flow verifies the
-# full path end-to-end: open the sheet, pick a different order, see the
-# label update, and confirm the loaded sift actually honors it. Under Artist
-# (#176), "The" and case ignored, the mock library starts with Doja Cat
-# ("Kiss Me More"), then Dua Lipa ("Levitating"); the default Least Played
-# would lead with "Peaches".
+# The native ActionSheetIOS sort picker end to end: pick Artist, see the label,
+# confirm the sift honors it. By Artist (#176) the mock starts Doja Cat, then
+# Dua Lipa; Least Played would lead with "Peaches".
 - launchApp:
     # A fresh start without a reinstall (services/e2eReset).
     arguments:
@@ -19,11 +16,8 @@ name: "Sort Picker - Action Sheet Changes Track Order"
     timeout: 30000
 - assertVisible: "Least Played"
 
-# Open the native action sheet and pick Artist.
-# Let the sheet finish sliding in before tapping: its buttons are in the
-# accessibility tree (so the wait above passes) while it is still animating,
-# and a tap landing mid-animation can dismiss the sheet without selecting —
-# seen in CI as the label never changing.
+# Pick Artist. Let the sheet finish sliding first. Its buttons are accessible
+# while animating, and an early tap can dismiss it unselected.
 - tapOn: "Least Played"
 - extendedWaitUntil:
     visible: "Artist"

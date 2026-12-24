@@ -2,15 +2,11 @@ appId: com.jessicahirsh.sift
 name: "Library Sift Skips Removed Songs"
 ---
 
-# An Apple Music library Remove only moves the song into "Sift — Removed";
-# it stays in the library. The next library sift must not offer it again,
-# unless the removal failed (#139). The E2E build's mock provider is Apple
-# Music.
+# A library Remove only moves songs to "Sift — Removed"; the next sift must skip
+# them unless removal failed (#139).
 #
-# Default sort is Least Played: Peaches (playCount 28), drivers license
-# (31), Montero (39), ... The build fails the library removal of the first
-# song removed in each launch, retries included (see flow 11), so Peaches'
-# removal fails and drivers license's succeeds.
+# Least Played: Peaches, drivers license, Montero. Peaches' removal fails (flow
+# 11).
 - launchApp:
     # A fresh start without a reinstall (services/e2eReset).
     arguments:
@@ -46,8 +42,7 @@ name: "Library Sift Skips Removed Songs"
       text: "2 removed"
     timeout: 10000
 
-# Each tap waits until the screen stops changing, which with the E2E
-# build's still song clock is soon after the card has gone.
+# Each tap waits for the screen to settle, soon after the card goes.
 - repeat:
     times: 8
     commands:
@@ -63,9 +58,8 @@ name: "Library Sift Skips Removed Songs"
     id: "summary-count-removed"
     text: "2"
 
-# The finished session is on disk before stopApp, which kills the app with
-# no background flush: SiftContext writes it as Done shows, and its E2E mark
-# says once it has.
+# stopApp kills with no background flush; SiftContext writes the finished
+# session as Done shows, marked for E2E.
 - extendedWaitUntil:
     visible:
       id: "session-saved"
@@ -81,8 +75,7 @@ name: "Library Sift Skips Removed Songs"
       id: "setup-brand"
     timeout: 30000
 
-# The 8 kept songs would be left out too (#143, flow 17): include them, so
-# only the removal filter is in play. It applies either way.
+# Include the 8 kept songs (#143, flow 17), so only the removal filter applies.
 - extendedWaitUntil:
     visible:
       id: "include-sifted-switch"
@@ -97,8 +90,8 @@ name: "Library Sift Skips Removed Songs"
 
 - runFlow: shared/start_sifting.yaml
 
-# Peaches' removal failed, so it is offered again; drivers license was
-# removed, so the sift goes from Peaches straight to Montero, one short.
+# Peaches' removal failed, so it's offered again. drivers license was removed,
+# so Peaches goes straight to Montero.
 - extendedWaitUntil:
     visible:
       id: "card-track-name"

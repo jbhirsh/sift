@@ -2,9 +2,8 @@ appId: com.jessicahirsh.sift
 name: "Undo a Remove"
 ---
 
-# The latest decision waits a few seconds before it reaches the music
-# service, and Undo takes it back: the same card returns, and nothing was
-# removed (#152).
+# The latest decision waits a few seconds; Undo takes it back before it reaches
+# the music service (#152).
 - launchApp:
     # A fresh start without a reinstall (services/e2eReset).
     arguments:
@@ -23,12 +22,9 @@ name: "Undo a Remove"
       text: "Peaches"
     timeout: 30000
 
-# Undo has to land inside the undo window. The app's is 5 s, which a slow
-# runner can spend just finding the pill (a run failed this way), so the
-# E2E build lengthens it to 30 s (eas.json EXPO_PUBLIC_UNDO_WINDOW_MS; unit
-# tests pin the 5 s). After a tap Maestro also waits for the screen to
-# stop changing, which with the E2E build's still song clock is soon after
-# the card has gone. The Undo tap waits for the pill itself.
+# The app's 5 s undo window is too tight for slow runners (one run failed). The
+# E2E build uses 30 s (EXPO_PUBLIC_UNDO_WINDOW_MS; unit tests pin 5 s). The Undo
+# tap waits for the pill.
 - tapOn:
     id: "action-remove"
 

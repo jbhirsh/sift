@@ -2,9 +2,8 @@ appId: com.jessicahirsh.sift
 name: "Plays and Added Filters"
 ---
 
-# Setup's Plays and Added pick which songs a sift takes. Every song in the
-# mock library has been played more than 20 times, so "20 or fewer" leaves
-# none, and Setup says so instead of starting an empty sift.
+# Setup's Plays and Added filter songs. Every mock song has over 20 plays, so
+# "20 or fewer" leaves none.
 - launchApp:
     # A fresh start without a reinstall (services/e2eReset).
     arguments:
@@ -30,8 +29,8 @@ name: "Plays and Added Filters"
       text: "20 or fewer"
     timeout: 10000
 
-# Expected to stay on Setup with an error, so not the shared step (which
-# checks that Setup goes away); the error wait below checks the tap.
+# Expects an error on Setup, so not the shared step. The error wait checks the
+# tap.
 - tapOn:
     id: "setup-start-sifting"
 
