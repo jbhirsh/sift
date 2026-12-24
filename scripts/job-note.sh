@@ -1,14 +1,10 @@
 #!/bin/bash
-# Adds a label and its value to a job's notes: a JSON object of labels and
-# values that the job's summary (jbhirsh/ci's job-summary, written by CI's
-# Job summaries job) shows in its report's Environment section, beside the
-# machine's CPU. .github/actions/simulator-app notes the simulator and its
-# snapshot, the runner image, Xcode, Maestro, the warm-up and apsd as it
-# goes.
+# Adds a label and value to a job's notes JSON, shown in the job report's
+# Environment section (jbhirsh/ci's job-summary).
 #
 #   scripts/job-note.sh <file> <label> <value>
 #
-# A note that can't be written is left out: it never fails the job.
+# A note that can't be written never fails the job.
 set -uo pipefail
 
 file="${1:?usage: scripts/job-note.sh <file> <label> <value>}"

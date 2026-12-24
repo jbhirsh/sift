@@ -1,8 +1,5 @@
-# Sourced, not run: exports eas.json's e2e-simulator profile env (the
-# EXPO_PUBLIC_* settings the E2E app is built with) and lists them, for
-# build-simulator-app.sh (the native app) and bundle-js.sh (its JavaScript
-# alone), so the two can't drift. Read as NUL-separated KEY=value pairs (no
-# shell quoting to get wrong), exported one by one.
+# Sourced, not run: exports and lists eas.json's e2e-simulator env, so native
+# app and JavaScript can't drift. Read NUL-separated to avoid quoting bugs.
 profile_env="$(mktemp)"
 node -e '
   const env = require("./eas.json").build["e2e-simulator"].env ?? {};

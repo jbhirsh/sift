@@ -1,12 +1,9 @@
 #!/bin/bash
-# Photograph the main screens on the booted simulator, in light and dark,
-# for PR descriptions, the README and visual review (visual-review.yml):
-# e2e/screenshots/screens.yaml walks
-# Setup, the sort sheet, Sift, the decisions list, Settings and Done. A web
-# export can't draw SF Symbols; these are the real app as iOS renders it.
+# Photographs main screens in light and dark for PRs, README and visual review,
+# walking e2e/screenshots/screens.yaml. Real SF Symbols, unlike web exports.
 #
-# Usage: scripts/take-screenshots.sh [out-dir]   (default: screenshots)
-# Never fails: a missed screenshot is a warning, not a broken build.
+# Usage: scripts/take-screenshots.sh [out-dir] (default: screenshots) Never
+# fails: a missed screenshot warns.
 set -uo pipefail
 
 OUT_DIR="${1:-screenshots}"
@@ -14,9 +11,8 @@ mkdir -p "$OUT_DIR"
 OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 MARKER="$(mktemp)"
 
-# The same status bar in every run (Apple's 9:41, full signal and battery),
-# so the README's shots (readme-screenshots.yml) only change when the app
-# does.
+# A fixed status bar (9:41, full signal and battery), so README shots change
+# only with the app.
 xcrun simctl status_bar booted override --time "9:41" --dataNetwork wifi \
   --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 \
   --batteryState charged --batteryLevel 100 || true
@@ -33,9 +29,8 @@ done
 xcrun simctl ui booted appearance light
 xcrun simctl status_bar booted clear || true
 
-# Maestro writes each takeScreenshot under its output folder (2.8+:
-# debug-<mode>/.../takeScreenshot/; older ones the working directory):
-# gather every one taken this run. Its own step-NNN- shots don't match.
+# Gather this run's takeScreenshot shots (2.8+:
+# debug-<mode>/.../takeScreenshot/; older: cwd). step-NNN- shots don't match.
 find . "$HOME/.maestro" -path ./node_modules -prune -o -type f -name '*-0[0-9]-*.png' \
   -newer "$MARKER" -print 2>/dev/null |
   while IFS= read -r shot; do

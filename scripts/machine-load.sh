@@ -1,42 +1,23 @@
 #!/bin/bash
-# Samples the runner's load for the rest of the job, every 10 s, into <dir>:
-#   machine-load.txt    the 15 busiest processes, each with its path (ps,
-#                       whose %CPU on macOS is a decaying average over about
-#                       a minute)
-#   machine-memory.txt  free, compressed and swapped memory, page-ins and
-#                       page-outs (vm_stat): a machine that's swapping looks
-#                       idle in a process list
-#   machine-disk.txt    each disk's transfers per second and throughput
-#                       (iostat)
-#   machine-cpu.csv     time,load,busy rows (Unix seconds, the 1-minute load
-#                       average, % of the CPU busy), which the job summary
-#                       (jbhirsh/ci's job-summary) charts across the job
-# CI's simulator jobs start it first (.github/actions/simulator-app) and
-# upload <dir> with their results, so a slow run says what the machine was
-# busy with. The simulator's own daemons (apsd, SpringBoard, the app) are
-# processes on the Mac, so they show in the list too.
+# Samples load every 10 s into <dir>:
 #
-# No top: on #215 the sampler's own top processes, and sysmond answering
-# them, were the busiest things on the runner after setup (16% and 24% of
-# a core, of 3). ps and iostat read the kernel's counters directly.
+#     machine-load.txt    15 busiest processes, paths (ps %CPU decays over ~1 min)
+#     machine-memory.txt  vm_stat: swapping looks idle otherwise
+#     machine-disk.txt    iostat per disk
+#     machine-cpu.csv     time,load,busy rows
 #
-#   scripts/machine-load.sh <dir>            returns at once; the samplers run on
-#   scripts/machine-load.sh --cpu-row [<s>]  one machine-cpu.csv row: the CPU
-#                                            over the next <s> seconds (1)
-#   scripts/machine-load.sh --wait-quiet <busy> <quiet> <max>
-#                                            returns once the CPU has stayed
-#                                            under <busy>% for <quiet> s
-#                                            straight, or after <max> s
+# No top: on #215 it was among the busiest.
 #
-# Once started it can't fail the job: a sampler that won't start leaves
-# its error in its file.
+#     scripts/machine-load.sh <dir>            samplers run on
+#     scripts/machine-load.sh --cpu-row [<s>]  one row over <s> seconds (1)
+#     scripts/machine-load.sh --wait-quiet <busy> <quiet> <max>
+#         waits for CPU under <busy>% for <quiet> s, at most <max> s
+#
+# Never fails the job.
 set -uo pipefail
 
-# One row from iostat's second report (its first counts since boot), whose
-# last columns are the CPU's "us sy id" and the load average's "1m 5m 15m",
-# whatever disk columns come before them: busy is 100 less idle. The
-# report covers the given number of seconds (wait_quiet below takes 5, so
-# a moment's spike doesn't decide whether the CPU is quiet).
+# iostat's second report (the first is since boot) ends "us sy id" and load.
+# Busy is 100 minus idle. wait_quiet uses 5 s, ignoring spikes.
 cpu_row() {
   local row
   row=$(iostat -c 2 -w "${1:-1}" | tail -1 | awk '
@@ -52,18 +33,10 @@ if [ "${1:-}" = --cpu-row ]; then
   exit
 fi
 
-# Waits for the machine to go quiet: until the CPU has been under <busy>%
-# for <quiet> seconds straight, each sample a 5 s average (a moment's spike
-# doesn't decide it), or <max> seconds at most. Measured, never a fixed wait
-# (jbhirsh/ci#58): each sample takes iostat's own interval, with no sleeps.
-# scripts/settle-simulator.sh waits on it for a snapshot's first-boot work,
-# and scripts/run-a11y-audit.sh before each pass, as XCTest's audit gives
-# up on a screen when a busy runner keeps it from finishing in time.
-# Prints a line a minute to stderr while it waits, so a caller capturing
-# its output gets only the last line, on stdout, saying how it ended.
-# Exits 0 once quiet, 1 at <max>, 2 if the CPU can't be read (a sampler
-# failing at once would spin here, and without a reading it can't tell
-# quiet from busy), and 3 for a usage error.
+# Waits until CPU stays under <busy>% for <quiet> s (5 s samples), at most
+# <max>. Measured, never a fixed wait (jbhirsh/ci#58). Prints progress to
+# stderr, the result to stdout. Exits 0 quiet, 1 timeout, 2 unreadable CPU, 3
+# usage.
 wait_quiet() {
   local busy_max=$1 quiet_for=$2 max=$3 sample=5
   local start=$SECONDS logged=$SECONDS quiet_from='' row busy sampled_from now quiet

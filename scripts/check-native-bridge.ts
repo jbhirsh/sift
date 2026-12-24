@@ -1,18 +1,10 @@
-// `node scripts/check-native-bridge.ts` (npm run bridge): the "Native
-// bridge" check, run in CI (Lint, Typecheck & Unit Test) and the pre-commit
-// hook. The expo-musickit module is a thin bridge: each native function asks
-// MusicKit, ShazamKit or the player one thing, and every decision lives in
-// TypeScript so it ships with an EAS Update and is covered by Jest and
-// Stryker (the decisions: defaults, lookup order, catalog id pairing,
-// batching, counting what landed, the "Sift — Removed" policy, which preview
-// to fingerprint). This check can't tell a primitive from a policy, but it
-// makes native growth impossible to miss: a new native function needs an
-// allowlist entry saying what it asks, the Swift and TypeScript surfaces
-// must match, and functions and the file stay under a size budget.
+// The "Native bridge" check (CI, pre-commit): expo-musickit stays thin, with decisions in tested
+// TypeScript.
 //
-// Node runs this file as it is (it strips the types), and the command line
-// is main(), run only when Node runs the file (import.meta.main), so Jest
-// imports and tests all of it.
+// It can't tell primitive from policy. It makes native growth visible through an allowlist,
+// matching surfaces and size budgets.
+//
+// Jest imports it; main() runs under Node.
 import { readdirSync, readFileSync } from 'node:fs';
 
 export interface BridgeAllowlist {
@@ -179,10 +171,8 @@ const WRAPPER = 'modules/expo-musickit/src/index.ts';
 const ALLOWLIST = 'modules/expo-musickit/native-api.json';
 
 /**
- * The check over the module as it is in this checkout, for the command
- * line: reads its Swift files, the TypeScript wrapper and native-api.json
- * through `io` (paths from the repo's root; `list` gives a folder's file
- * names) and says what to print, and whether it passed.
+ * Runs the check over this checkout: reads Swift, the TypeScript wrapper and native-api.json
+ * through `io` (root-relative; `list` gives filenames). Returns the report and pass.
  */
 export function runNativeBridgeCheck(io: { read: (path: string) => string; list: (dir: string) => string[] }): {
   lines: string[];
@@ -237,10 +227,7 @@ function isStringRecord(value: unknown): value is Record<string, string> {
   return isRecord(value) && Object.values(value).every((v) => typeof v === 'string');
 }
 
-/**
- * The command line: the check over the checkout `root` (this one by
- * default), its report on stdout, and exit code 1 when it fails.
- */
+/** Command line: checks `root`, prints the report, exits 1 on failure. */
 export function main(root: URL = new URL('../', import.meta.url)): void {
   const at = (path: string) => new URL(path, root);
   const { lines, ok } = runNativeBridgeCheck({

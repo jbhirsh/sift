@@ -1,16 +1,9 @@
 #!/bin/bash
-# Bundle the E2E app's JavaScript on its own, as the app's Xcode build does
-# (React Native's react-native-xcode.sh: `expo export:embed`, then Hermes
-# bytecode, -O, as a Release build), for ci.yml's bundle job. The simulator
-# jobs put it into the native app cached under the native fingerprint
-# (scripts/apply-js-bundle.sh), so a JavaScript-only change bundles in about
-# a minute on Linux instead of rebuilding the whole app on macOS for 25.
-# Metro's output doesn't depend on the machine; Hermes bytecode is checked
-# against the app's own when it's put in.
+# Bundles the E2E app's JavaScript alone as Xcode would (`expo export:embed`,
+# Hermes -O). apply-js-bundle.sh puts it into the cached native app: a minute on
+# Linux, not 25 on macOS. Bytecode is checked then.
 #
-# Writes to <out-dir>: main.jsbundle (bytecode), assets/ (the bundle's
-# images, if any) and app.manifest (expo-updates' record of the embedded
-# update, which names the bundle's assets).
+# Writes main.jsbundle, assets/ and app.manifest to <out-dir>.
 #
 # Usage: scripts/bundle-js.sh <out-dir>
 set -euo pipefail

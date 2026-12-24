@@ -1,18 +1,12 @@
 #!/bin/bash
-# Record the app's E2E trace (src/services/trace.ts) from the booted
-# simulator, for CI's E2E and screenshot jobs: the test build writes a line
-# to the system log for every touch, screen, app action and decision-guard
-# check, and for any stall of the JavaScript thread, so a tap that did
-# nothing says where it went.
+# Records the app's E2E trace (src/services/trace.ts) on CI, so dead taps say
+# where they went.
 #
 #   scripts/app-trace.sh start <dir>   before the app runs
 #   scripts/app-trace.sh stop <dir>    after: leaves <dir>/trace.txt
 #
-# The lines are info level, which iOS keeps only in memory by default:
-# start persists them for React Native's subsystem and streams them live
-# into <dir>/trace.txt. stop ends the stream and, if it lost its tail, takes
-# the persisted log instead. Never fails: an empty trace is a warning (the
-# trace itself broke), not a broken build.
+# iOS keeps info lines only in memory, so start persists and streams them. stop
+# falls back to the persisted log. Never fails: empty just warns.
 set -uo pipefail
 
 mode="${1:-}"
@@ -23,8 +17,7 @@ if [ -z "$dir" ] || { [ "$mode" != start ] && [ "$mode" != stop ]; }; then
 fi
 predicate='subsystem == "com.facebook.react.log" AND eventMessage CONTAINS "[sift-trace]"'
 pidfile="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/sift-trace-stream.pid"
-# When this recording began, so stop reads back only its own lines (a job
-# can record more than one: the screenshots, then the GIFs).
+# Start time, so stop reads only its own lines (screenshots then GIFs).
 startfile="${pidfile%.pid}.start"
 mkdir -p "$dir"
 
@@ -40,10 +33,8 @@ fi
 
 pid=$(cat "$pidfile" 2>/dev/null || true)
 if [ -n "$pid" ]; then
-  # INT lets the stream flush; TERM ends it for certain, as a stream started
-  # in the background by a script may ignore INT. Nothing waits between
-  # them (jbhirsh/ci#58): the log show below persists every line, and the
-  # report reads whichever file holds more.
+  # INT flushes; TERM ends it, as background scripts may ignore INT. No wait
+  # (jbhirsh/ci#58): log show persists everything and the longer file wins.
   kill -INT "$pid" 2>/dev/null || true
   kill "$pid" 2>/dev/null || true
 fi

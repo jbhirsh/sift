@@ -1,41 +1,13 @@
 #!/bin/bash
-# Makes the settled simulator snapshot CI's simulator jobs restore
-# (scripts/restore-simulator.sh), in ci.yml's simulator-snapshot job, when
-# the cache has none for this runtime and model (scripts/simulator-device.sh
-# names it).
+# Makes the settled snapshot (ci.yml's simulator-snapshot job) when uncached.
+# First-boot chores timed out the audit (#215).
 #
-# A new simulator spends its first minutes on first-boot chores: photo and
-# media analysis, Health, Siri suggestions, widgets, indexing. On #215 that
-# drove the 3-core runner's load average to 384-639 as the simulator jobs
-# booted, and it was still about 90 when the accessibility audit ran out
-# of time. A device whose data folder comes from one that has already done
-# that work boots without redoing it (caloryn#202 measured about 110
-# CPU-seconds for such a boot against 410-470 for a first one).
-#
-# So this creates a device of the same model and runtime that no app has
-# ever been installed on, boots it, and leaves it until it has settled:
-# until the CPU has stayed under QUIET_BUSY% busy for QUIET_SECONDS
-# straight (each sample a 5 s average, scripts/machine-load.sh
-# --wait-quiet), or MAX_SECONDS at most. Measured, never a fixed wait
-# (jbhirsh/ci#58): a snapshot taken early repeats the rest of the work on
-# every boot (caloryn saw a deferred media analysis pass at 210% for 3
-# minutes, past the 10th minute). Then it shuts the device down cleanly
-# and archives its data folder.
-#
-# apsd is stopped once it has booted, as in the simulator jobs
-# (.github/actions/simulator-app, which still stops it after every boot):
-# its reconnect loop comes from CI having no push servers, not from
-# first-boot work, so it would keep the CPU busy forever; and its disable
-# lives in CoreSimulator, not the data folder, so it isn't in the snapshot.
-# Nothing else is stopped: the point is to let the rest finish its work.
+# It boots an app-free device, waits until quiet (never a fixed wait,
+# jbhirsh/ci#58), then archives.
 #
 #   SIM_DEVICE_TYPE=… SIM_RUNTIME_ID=… scripts/settle-simulator.sh <out-dir>
 #
-# On success <out-dir> holds data.tar.zst (the data folder's contents, tar
-# and zstd; macOS's tar keeps their extended attributes)
-# and snapshot.txt (one line on how it settled, which the jobs that
-# restore it note). On failure it exits non-zero and <out-dir> is left
-# out, so nothing is saved.
+# <out-dir> gets data.tar.zst and snapshot.txt. On failure nothing is saved.
 set -euo pipefail
 
 out="${1:?usage: scripts/settle-simulator.sh <out-dir>}"
@@ -45,6 +17,8 @@ here="$(dirname "$0")"
 
 MAX_SECONDS=1200
 QUIET_BUSY=25
+# An early snapshot repeats first-boot work every boot: caloryn saw media analysis at 210% past the
+# 10th minute.
 QUIET_SECONDS=60
 # Never saved from a device the app has run on: its data would come back
 # in every job's simulator.
@@ -68,6 +42,8 @@ echo "Booted in $((booted - start)) s"
 
 sim="xcrun simctl spawn $udid launchctl"
 for domain in user/foreground system; do
+  # CI has no push servers, so apsd's reconnect loop would keep the CPU busy forever. Its disable
+  # isn't in the data folder, so the jobs stop it again.
   $sim disable "$domain/com.apple.apsd" >/dev/null 2>&1 || true
   $sim bootout "$domain/com.apple.apsd" >/dev/null 2>&1 || true
 done
@@ -93,8 +69,7 @@ busiest=$(ps -Aro pcpu,comm | sed -n '2,6p' | sed 's#[^ ]*/.*RuntimeRoot#sim:#' 
 if [ -n "$settled" ]; then
   how="settled in $took after boot (CPU under ${QUIET_BUSY}% for ${QUIET_SECONDS} s)"
 else
-  # Saved all the same: after this long the first-boot work is mostly
-  # done, and a snapshot that saves most of it beats booting fresh.
+  # Saved anyway: most first-boot work is done, which beats booting fresh.
   how="not settled after $took (the cap): busiest ${busiest%; }"
   echo "::warning::The simulator never settled (CPU under ${QUIET_BUSY}% for ${QUIET_SECONDS} s) in $took; saving it anyway."
 fi
@@ -111,6 +86,7 @@ data=$("$here/simulator-device.sh" --data "$udid")
 
 archive_start=$SECONDS
 mkdir -p "$out.partial"
+# macOS's tar keeps the files' extended attributes.
 tar -C "$data" -cf - . | zstd -q -T0 > "$out.partial/data.tar.zst"
 echo "$how" > "$out.partial/snapshot.txt"
 mv "$out.partial" "$out"

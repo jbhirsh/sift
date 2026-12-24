@@ -1,17 +1,11 @@
 #!/bin/bash
-# Build the E2E simulator app (eas.json's e2e-simulator profile) as a
-# tarball with Sift.app at its root, for ci.yml's build job (the native
-# compile check) and its E2E job (which unpacks it and installs
-# build/e2e/*.app).
+# Builds the E2E simulator app tarball (Sift.app at root), for CI's build and E2E jobs.
 #
-# With EXPO_TOKEN it builds with `eas build --local`. Without it (Dependabot's
-# runs get no Actions secrets, #178), or with SIFT_BUILD_WITHOUT_EXPO=1, it
-# builds the same app with no Expo or Apple login: expo prebuild, pod
-# install, then xcodebuild for the simulator, unsigned. The profile's env is
-# read from eas.json (scripts/e2e-env.sh), so the two builds can't drift. Either way the Swift in
-# modules/expo-musickit really compiles.
+# With EXPO_TOKEN: `eas build --local`. Without (Dependabot, #178) or SIFT_BUILD_WITHOUT_EXPO=1:
+# prebuild and unsigned xcodebuild, env from eas.json so builds match. Either way the Swift
+# compiles.
 #
-# Usage: scripts/build-simulator-app.sh [out.tar.gz]   (default: build/Sift-e2e.tar.gz)
+# Usage: scripts/build-simulator-app.sh [out.tar.gz] (default: build/Sift-e2e.tar.gz)
 set -euo pipefail
 
 OUT="${1:-build/Sift-e2e.tar.gz}"

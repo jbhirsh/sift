@@ -1,17 +1,10 @@
 #!/bin/bash
-# Put a JavaScript bundle (scripts/bundle-js.sh) into a built E2E app, in
-# place of the one it was built with, for .github/actions/simulator-app:
-# main.jsbundle, the bundle's assets and expo-updates' app.manifest. The
-# bundle must be Hermes bytecode of the version the app's Hermes reads (the
-# native build's hermesc and the hermes-compiler package's could drift
-# apart): a mismatch would crash the app at launch, so it stops here
-# instead, saying so. An app that was signed is signed again, ad hoc, as
-# its contents changed.
+# Puts a bundle into a built E2E app; a signed app is re-signed ad hoc. The
+# native hermesc and hermes-compiler package could drift, crashing at launch, so
+# mismatched bytecode stops here.
 #
-# With a covers folder (scripts/fetch-mock-covers.ts's), its files go into
-# <Sift.app>/mock-covers/, where the E2E build reads the mock library's
-# covers from (services/mockCovers), before the signing: a file added after
-# it would break the seal.
+# Covers (fetch-mock-covers.ts) go into mock-covers/ before signing, or the seal
+# breaks.
 #
 # Usage: scripts/apply-js-bundle.sh <Sift.app> <bundle-dir> [<covers-dir>]
 set -euo pipefail

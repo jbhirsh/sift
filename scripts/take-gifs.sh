@@ -1,20 +1,10 @@
 #!/bin/bash
-# Record each GIF scenario in e2e/gifs on the booted simulator, as a video
-# for a PR's GIFs (pr-gif-attach.yml turns a PR's into GIFs on its own;
-# pr-gif.yml or scripts/pr-gifs.ts, by hand). Each
-# e2e/gifs/<name>.yaml gets the app to where its GIF begins, records the
-# steps with Maestro's startRecording (named <name>), then takes a
-# <name>-end screenshot to say every step ran. All of them run in one
-# Maestro session: restarting the driver per flow loses taps
-# (scripts/run-e2e.sh). Recording the real app keeps its SF Symbols, materials
-# and animations, at native resolution and real speed.
+# Records each e2e/gifs scenario as video for PR GIFs. Each yaml sets up,
+# records (startRecording, <name>), then screenshots <name>-end. One Maestro
+# session, as restarting the driver loses taps (run-e2e.sh).
 #
-# Usage: scripts/take-gifs.sh [out-dir [name...]]   (default: gif-videos)
-# Records the named scenarios, or every one when none is named. CI names the
-# ones a PR changes (scripts/changed-flows.ts).
-# Writes <name>.mp4 for each scenario that finished, a failed/ folder for
-# the ones that stopped early (never made into GIFs), and Maestro's log.
-# Never fails: a scenario that stops early is a warning, not a broken build.
+# Usage: scripts/take-gifs.sh [out-dir [name...]] (default: gif-videos, every scenario). Writes
+# <name>.mp4 per finished scenario, failed/ for early stops, and Maestro's log. Never fails.
 set -uo pipefail
 
 OUT_DIR="${1:-gif-videos}"

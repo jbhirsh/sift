@@ -1,25 +1,17 @@
 #!/usr/bin/env bash
-# Runs Xcode's accessibility audit (e2e/a11y-audit, #146) against the
-# e2e-simulator app on the booted simulator, in light and dark appearance,
-# and reports each issue as a GitHub error annotation and in the step
-# summary. Any issue, or a screen never audited, fails the script.
-# The audit's test bundle comes from <bundle dir> (CI restores it from the
-# cache, .github/actions/a11y-audit-bundle); without one there, it's built
-# first (scripts/build-a11y-audit.sh).
-# Usage: scripts/run-a11y-audit.sh <path to Sift.app> [<bundle dir>]
+# Xcode's accessibility audit (#146) of the e2e app, light and dark, annotating
+# issues. Issues or unaudited screens fail. Builds the bundle
+# (scripts/build-a11y-audit.sh) if missing. Usage: scripts/run-a11y-audit.sh
+# <path to Sift.app> [<bundle dir>]
 set -euo pipefail
 
 APP_PATH=${1:?usage: run-a11y-audit.sh <path to .app> [<bundle dir>]}
 BUNDLE_DIR=${2:-build/a11y-audit-bundle}
 BUNDLE_ID=com.jessicahirsh.sift
 HERE="$(dirname "$0")"
-# Quiet: the CPU under QUIET_BUSY% for QUIET_SECONDS straight, measured
-# as scripts/settle-simulator.sh measures a settled simulator, over a
-# shorter stretch: this waits out a burst of work, not first-boot chores.
-# Not settle's 25%: on this job the load samplers, the app's trace stream
-# and the runner keep a calm machine at about 40-55% (sift#240's run),
-# while the boot that broke the audit held it at 100% for minutes. Each
-# pass's job note records what the wait saw, to tune this by.
+# Quiet: CPU under QUIET_BUSY% for QUIET_SECONDS, shorter than settle's. Not
+# 25%: a calm job here runs at 40-55% (sift#240), while the breaking boot held
+# 100%.
 QUIET_BUSY=50
 QUIET_SECONDS=30
 QUIET_MAX_SECONDS=180
@@ -47,14 +39,9 @@ for appearance in light dark; do
   # A fresh install each pass: no saved session, the same path through.
   xcrun simctl uninstall "$UDID" "$BUNDLE_ID" || true
   xcrun simctl install "$UDID" "$APP_PATH"
-  # XCTest's audit gives up on a screen it can't finish in its own time
-  # ("Audit failed to complete in time"), which a runner still busy with
-  # the simulator's boot or the install causes: on sift#234 and #235 the
-  # CPU was pegged (a load average of 200-270 on 3 cores) through the
-  # light pass, and the dark pass, run once it had calmed, passed. So
-  # each pass starts once the machine is quiet (scripts/machine-load.sh
-  # --wait-quiet), or after QUIET_MAX_SECONDS, when it runs anyway: a busy
-  # machine may still pass.
+  # XCTest gives up on screens when the runner is busy. On sift#234 and #235
+  # load hit 200-270. So each pass waits for quiet (scripts/machine-load.sh), or
+  # runs after QUIET_MAX_SECONDS anyway.
   if quiet=$("$HERE/machine-load.sh" --wait-quiet "$QUIET_BUSY" "$QUIET_SECONDS" "$QUIET_MAX_SECONDS"); then
     echo "Before the $appearance pass: $quiet"
   else

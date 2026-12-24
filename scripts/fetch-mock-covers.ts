@@ -1,33 +1,10 @@
-// `node scripts/fetch-mock-covers.ts [--update] [folder]`: the mock library's
-// album covers (src/services/mockCovers.json, which MockMusicProvider reads
-// too), downloaded from Apple's artwork server into `folder`
-// (build/mock-covers) as <slug>.jpg, for CI to put into the E2E app
-// (scripts/apply-js-bundle.sh), so no E2E, screenshot, GIF or audit flow
-// fetches a cover while it runs. .github/actions/simulator-app runs it,
-// with the folder in the Actions cache. Nothing is committed: the covers
-// are Apple's, and the repo is public.
+// `node scripts/fetch-mock-covers.ts [--update] [folder]`: downloads mockCovers.json's covers for
+// scripts/apply-js-bundle.sh, so flows fetch none. Covers are Apple's and the repo public: commit
+// none.
 //
-// Every run checks every cover against the list, the ones already in the
-// folder too: a corrupt cache entry fails here rather than being trusted
-// from its key. A file is only downloaded when it's missing, and only
-// written (to a temp name, then renamed) once its picture matches.
+// Every run verifies every cover. The list and responses are untrusted.
 //
-// What's compared is the picture, not the file: Apple serves the same URL
-// with different metadata bytes (two of the nine covers, 26 bytes inside an
-// APP segment, though every pixel is the same), so the hash skips the JPEG's
-// APPn and COM segments and covers the rest (tables, frame header, scan
-// data), and the size comes from the frame header. No JPEG decoder: this
-// runs on the macOS simulator jobs, which install no packages, on Node
-// alone. A changed cover fails naming its slug; `--update` rewrites the
-// list's sizes and hashes from a fresh download (no folder written), for
-// when Apple really changed one.
-//
-// The list is untrusted (a PR can edit it) and so is Apple's response: the
-// host is fixed, the slug and path are checked before they build a file
-// name or URL, redirects are refused, and a response is capped in size.
-// Node runs this file as it is (it strips the types); its command line is
-// main(), run only when Node runs the file (import.meta.main), so the tests
-// call fetchMockCovers() directly.
+// `--update` rewrites the list when Apple changes one.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -110,14 +87,13 @@ const isStartOfFrame = (marker: number) =>
   marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
 
 /**
- * A JPEG's size, and the sha256 of it without its metadata: every segment
- * but the APPn (0xE0-0xEF) and COM (0xFE) ones, and the scan data. Throws
- * if the bytes aren't a whole JPEG (no SOI, no frame, no EOI, a segment
- * running past the end).
+ * A JPEG's size, and sha256 without APPn and COM segments. Throws if not a whole JPEG (missing SOI,
+ * frame or EOI, or overrunning segment).
  */
 export function pictureOf(bytes: Uint8Array): Picture {
   const bad = (why: string) => new Error(`not a whole JPEG: ${why}`);
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) throw bad('no SOI');
+  // No JPEG decoder: the simulator jobs install no packages.
   const hash = createHash('sha256');
   hash.update(bytes.subarray(0, 2));
   let width = 0;
@@ -146,6 +122,7 @@ export function pictureOf(bytes: Uint8Array): Picture {
     const length = (bytes[markerAt + 1] << 8) | bytes[markerAt + 2];
     const end = markerAt + 1 + length;
     if (length < 2 || end > bytes.length) throw bad('a segment runs past the end');
+    // Apple serves one URL with differing metadata bytes over identical pixels.
     const metadata = (marker >= 0xe0 && marker <= 0xef) || marker === 0xfe;
     if (isStartOfFrame(marker)) {
       if (length < 7) throw bad('a short frame header');
@@ -192,9 +169,8 @@ async function readCapped(response: Response, max: number): Promise<Uint8Array> 
 }
 
 /**
- * One cover's bytes, or throws saying why not. Retried once at once (no
- * pause) on a network error (a refused redirect included), a 429 or a 5xx;
- * a 404 and an oversized body fail first time.
+ * One cover's bytes, or throws why. Retries once immediately on network errors (refused redirects
+ * included), 429 or 5xx; not 404 or oversize.
  */
 async function download(fetchFn: typeof fetch, entry: CoverEntry): Promise<Uint8Array> {
   const url = coverURL(entry.path);

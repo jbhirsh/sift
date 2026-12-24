@@ -1,59 +1,30 @@
 #!/bin/bash
-# Run the Maestro suite: one session first, then isolate driver casualties.
+# Runs the Maestro suite in one session (per-flow restarts broke taps). Then
+# re-runs driver casualties: a dead driver fails every later flow.
 #
-# Pass 1 runs the whole suite in ONE `maestro test` session — the mode with
-# the long stable track record. (Running every flow in its own invocation was
-# tried: restarting the XCUITest driver per flow introduced a new failure, a
-# "Start Sifting" tap with no effect right after launch, in 2 of 3 runs.)
+#   - App-level failures are NEVER retried.
+#   - Driver errors and Simulator-lost taps get one isolated re-run, warned.
+#   - A driver error in a re-run stops further re-runs, before timeouts lose
+#     diagnostics.
 #
-# The weakness of a single session is that when its driver dies mid-suite
-# (seen on main as DeviceUnreachableException "Failed to connect to
-# /127.0.0.1:<port>"), every flow queued after it fails too — one infra
-# hiccup reads as "11/11 failed". So pass 2 re-runs, each on a fresh driver,
-# ONLY the flows whose pass-1 failure was a driver/transport error.
-#
-# Retry policy — deliberately narrow:
-#   - A flow that fails on an APP-LEVEL signal (an assertion, an element that
-#     never appeared, a crash) is NEVER retried. That is exactly the
-#     nondeterminism a retry would mask, and it must stay loud.
-#   - A flow that failed ONLY with a driver/transport error gets one isolated
-#     re-run, surfaced as a ::warning:: annotation so infra flakes stay
-#     visible instead of silently absorbed.
-#   - So does a flow during which the Simulator itself lost a tap (LOST_TOUCH
-#     below), proved by the Simulator's own log, not guessed from the
-#     failure: XCTest taps through a virtual touchscreen it adds for each
-#     tap; backboardd, rarely, registers it twice, drops the touch-up as
-#     belonging to neither, and cancels the still-held touch when XCTest
-#     removes the touchscreen. The app sees a cancel, never a press (1 tap
-#     in ~3,700 across two runs, flow 05 in PR #194's). Nothing in the app
-#     or the flow can bring that tap back.
-#   - If an isolated re-run ALSO dies on a driver error, the driver is down,
-#     not flaky: stop and fail fast rather than burn a 5-minute driver-startup
-#     timeout on every remaining flow (which would outlast the job timeout and
-#     lose the diagnostics along with it).
-#
-# Usage: scripts/run-e2e.sh [flow-dir]   (default: .maestro)
-# Writes logs, JUnit reports and screenshots under $E2E_OUT_DIR (default:
-# maestro-results). Exits non-zero if any flow failed.
+# Usage: scripts/run-e2e.sh [flow-dir] (default: .maestro) Writes to
+# $E2E_OUT_DIR (maestro-results). Exits non-zero on failure.
 set -uo pipefail
 
 FLOW_DIR="${1:-.maestro}"
 OUT_DIR="${E2E_OUT_DIR:-maestro-results}"
 mkdir -p "$OUT_DIR"
 
-# Driver/transport failures: the XCUITest server was unreachable or never came
-# up. These say nothing about the app under test. Kept to connection-level
-# signatures on purpose — a broader match (e.g. any XCUITestServerError) could
-# catch an app hang that stalls the driver and wrongly earn it a retry.
+# Unreachable or unstarted XCUITest server, saying nothing about the app.
+# Connection-level only: broader matches (any XCUITestServerError) could wrongly
+# retry app hangs.
 INFRA_RE='DeviceUnreachableException|IOSDriverTimeoutException|Transport unreachable|Failed to connect to /127\.0\.0\.1'
 # App-level failures. If any of these appear, the failure is treated as real
 # even when a transport error shows up alongside it.
 APP_RE='Element not found|Assertion is false|App crashed|app crashed|stopped unexpectedly'
-# The Simulator cancelling a touch XCTest still held down because XCTest's
-# virtual touchscreen went away: the tap's touch-up was lost below the app.
-# Matched in the failed flow's own Simulator log (Maestro's
-# device-simulator.log covers only that flow).
-# A crash is never put down to a lost touch, whatever the log shows.
+# The Simulator cancelled a held touch when XCTest's virtual touchscreen
+# vanished, losing touch-up. Matched in the flow's own log. Crashes are never
+# blamed on it.
 CRASH_RE='App crashed|app crashed|stopped unexpectedly'
 LOST_TOUCH_RE='cancel -- digitizer did disappear.*contacts: \[pathIndex: [0-9]+; touchIdentifier: [0-9]+; touching'
 
@@ -67,9 +38,8 @@ screenshot() {
 suite_xml="$OUT_DIR/suite.xml"
 rm -f "$suite_xml"
 echo "::group::Pass 1 — full suite, one session"
-# --flatten-debug-output: otherwise Maestro puts its log, each command's
-# result and the failure's view hierarchy under a hidden .maestro/ folder,
-# which upload-artifact leaves out.
+# --flatten-debug-output: otherwise logs hide under .maestro/, which
+# upload-artifact omits.
 maestro test \
   --debug-output "$OUT_DIR/suite-debug" --flatten-debug-output \
   --format junit --output "$suite_xml" \
@@ -83,10 +53,8 @@ if [ "$suite_status" -eq 0 ]; then
 fi
 screenshot "$OUT_DIR/suite-end.png"
 
-# Classify each failed flow from the JUnit report as "infra" or "app".
-# Output: one "<class> <flow-file>" line per failed test case. A missing or
-# unparseable report means the session died before reporting anything — the
-# driver-startup case — so every flow is an infra casualty.
+# Classifies failures from JUnit as "infra" or "app", one "<class> <flow-file>"
+# line each. No parseable report means driver startup died: all infra.
 classified="$OUT_DIR/classified.txt"
 python3 - "$suite_xml" "$FLOW_DIR" "$INFRA_RE" "$APP_RE" "$LOST_TOUCH_RE" "$OUT_DIR/suite-debug" "$CRASH_RE" > "$classified" <<'EOF'
 import glob, os, re, sys

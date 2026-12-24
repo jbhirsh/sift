@@ -1,30 +1,17 @@
-// `npm run pr-gifs -- <pr> [options]`: a PR's before/after GIFs, made
-// by the GIF tool in jbhirsh/ci, which this app shares with the owner's
-// other apps (gif/videos.ts there says what it does and which options it
-// takes; this app's settings for it are the `gif` key of .github/ci.json).
-// What it turns into GIFs stays here: CI records each scenario in e2e/gifs
-// that the PR changes on the Simulator, touches drawn (components/TouchOverlay), as a video
-// (scripts/take-gifs.sh, the ios-gif-videos artifact), and a run by hand on
-// main with gifs_only records the "before".
+// `npm run pr-gifs -- <pr> [options]`: a PR's before/after GIFs via jbhirsh/ci's GIF tool
+// (gif/videos.ts; settings in .github/ci.json's `gif`). CI records the e2e/gifs scenarios a PR
+// changes; a gifs_only run on main records "before".
 //
-// This only fetches the tool and runs it: it makes sure jbhirsh/ci is cloned
-// beside this checkout, as ../ci (cloned if missing, `git pull --ff-only` if
-// there, so it follows main as CI does; a pull that fails, offline say, runs
-// what's there), then runs its command line (../ci/gif/cli.mjs, or
-// gif/cli.ts once that is the entry, below) with APP_ROOT set to this
-// checkout. CI_TOOLING_DIR points it at another clone instead, left as it is
-// (one being changed, say). Node runs this file as it is (it strips the
-// types); its command line is main(), run only when Node runs the file
-// (import.meta.main), so the tests call it and prGifs() directly.
+// This clones or fast-forwards ../ci (failed pulls use what's there), then runs its CLI with
+// APP_ROOT here. CI_TOOLING_DIR uses another clone untouched.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * Fetches the GIF tool as above and runs it on the checkout `root` with
- * `args`, under `env`; `say` reports what went wrong. Returns the exit
- * code: the tool's own, or 1 when it couldn't be fetched.
+ * Fetches the GIF tool and runs it on `root` with `args` under `env`; `say` reports errors. Returns
+ * its exit code, or 1 if unfetched.
  */
 export function prGifs(input: {
   root: string;
@@ -50,12 +37,8 @@ export function prGifs(input: {
       return 1;
     }
   }
-  // The tool's entry is gif/cli.mjs while jbhirsh/ci holds it: until then
-  // gif/cli.ts is only the module cli.mjs loads, and run alone does nothing.
-  // ci#180 (jbhirsh/ci#155's cleanup) deletes cli.mjs and, in the same
-  // change, makes cli.ts the entry, so a clone without cli.mjs runs cli.ts
-  // (Node strips its types, as it does this file's). Once ci's main has no
-  // cli.mjs, run only cli.ts and name it in the message below.
+  // While jbhirsh/ci has gif/cli.mjs, cli.ts alone does nothing. ci#180 deletes cli.mjs and makes
+  // cli.ts the entry. Then run only cli.ts, and name it below.
   const mjs = path.join(tooling, 'gif', 'cli.mjs');
   const cli = existsSync(mjs) ? mjs : path.join(tooling, 'gif', 'cli.ts');
   if (!existsSync(cli)) {

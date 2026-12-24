@@ -1,29 +1,9 @@
-// The Jest test runner Stryker's mutant runs use (stryker.config.json,
-// jest.config.runner; a plain `jest` run keeps Jest's own). It is Jest's
-// default runner, loading only the test files that hold a test the run's
-// testNamePattern names, so a mutant run skips the related test files that
-// would run none of its covering tests. Jest loads this file as it is, as
-// Node 24 strips the types, and the tests import all of it
-// (__tests__/unit/strykerJestRunner.test.ts).
+// Jest runner for Stryker's mutant runs: loads only test files holding a named test
+// (strykerJestRunner.test.ts).
 //
-// Stryker's Jest runner tests a mutant by running Jest with
-// --findRelatedTests on the mutated file and a testNamePattern naming the
-// tests that cover the mutant. findRelatedTests picks every test file that
-// imports the mutated file, however indirectly, and Jest loads each one
-// (its environment, setup files and imports, about 0.12 s apiece) to find
-// out which of its tests the pattern names, though most name none. In the
-// October 19 sweep a mutant's run loaded 18.7 test files to run tests from
-// 3.4 of them; loading the rest took about half of the sweep's time, and
-// the waste grows with both the code mutated and the test files importing
-// it, so the sweep's time doubled week on week.
+// --findRelatedTests loads every importing file. Needless ones took half the sweep, and growing.
 //
-// So the runner remembers which file each test is in from the run that
-// names no pattern (Stryker's dry run, which runs every related test) and,
-// for a run with a pattern, keeps only the files holding a test the pattern
-// names, matched as Jest matches it. A file holding none of them would run
-// nothing, so the outcome is the same; only the loading is skipped. When
-// nothing is known, or the pattern names no known test, every file runs, as
-// before.
+// The pattern-less dry run records each test's file; unknown means run everything.
 
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -53,8 +33,8 @@ export function filesMatching(pattern: string, map: TestFileMap): Set<string> {
 }
 
 /**
- * The tests (test files) a run loads: with no pattern, or one that names no
- * test `map` knows, all of them; else those holding a named test.
+ * Test files a run loads: all, if no pattern or no known test named; else those holding named
+ * tests.
  */
 export function selectTests<T extends { path: string }>(
   tests: readonly T[],
@@ -81,11 +61,8 @@ export interface TestFileMapStore {
 }
 
 /**
- * One map per runner process. `load` reads the saved copy the first time
- * it's needed and keeps it; one not saved yet counts as nothing known, and
- * is looked for again on the next load. `save` keeps `map` and writes it
- * to a file of this process's own (`pid`), renamed over the saved copy, so
- * another process never reads half of it.
+ * One map per process. `load` reads the saved copy once; a missing one counts as unknown and is
+ * retried. `save` writes a per-`pid` file and renames it, avoiding half reads.
  */
 export function testFileMapStore(files: MapFiles, pid: number): TestFileMapStore {
   let known: TestFileMap | null = null;
@@ -110,12 +87,9 @@ export function testFileMapStore(files: MapFiles, pid: number): TestFileMapStore
 }
 
 /**
- * One of the runner's runs. With a test name pattern (a mutant's run), it
- * runs only the files selectTests keeps, by the saved map. With none
- * (Stryker's dry run), it runs every file, records the tests of each file
- * that passed (`onFilePassed` subscribes `record` to Jest's runner, and
- * returns how to unsubscribe), and saves the map once the run is over, even
- * when it failed.
+ * One run. With a name pattern, runs only selectTests' files. Without (the dry run), runs all,
+ * records passed files' tests (`onFilePassed` subscribes, returns unsubscribe) and saves, even on
+ * failure.
  */
 export async function runCovering<T extends { path: string }, R>(input: {
   tests: T[];
@@ -168,15 +142,11 @@ function isStrings(value: unknown): value is string[] {
   return Array.isArray(value) && value.every(isString);
 }
 
-// Which file holds which test is learned from a run with no pattern
-// (Stryker's dry run, in one of its test runner processes) and saved in the
-// sandbox, where the other processes read it. Each Stryker run has a fresh
-// sandbox, so nothing carries over between runs. Anything unknown runs
-// every file, as Jest's own runner would.
+// The dry run saves test-to-file knowledge in the sandbox for other processes. Sandboxes are fresh
+// per run. Anything unknown runs every file.
 const MAP_FILE = '.stryker-test-files.json';
 
-// One map per process: the dry run's process builds it, the others read
-// the saved copy the first time they need it.
+// The dry run's process builds the map; others read the saved copy when first needed.
 const store = testFileMapStore(
   { read: (file) => readFileSync(file, 'utf8'), write: writeFileSync, rename: renameSync },
   process.pid,
