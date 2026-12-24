@@ -6,9 +6,9 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      # For a PR's "before" GIFs (pr-gif-attach.yml, pr-gif.yml by hand,
-      # or a local scripts/pr-gifs.ts): run on main with the PR's scenarios,
-      # recording only.
+      # A PR's "before" GIFs (pr-gif-attach.yml, pr-gif.yml,
+      # scripts/pr-gifs.ts): run on main with the PR's scenarios, recording
+      # only.
       gifs_only:
         description: Only record the GIF scenarios (no suite, audit or screenshots)
         type: boolean
@@ -21,19 +21,11 @@ on:
         description: Build the simulator app as a Dependabot PR does, with no Expo login (prebuild + xcodebuild)
         type: boolean
         default: false
-      # A mockup of a planned screen change (jbhirsh/ci#64; CLAUDE.md says
-      # how to make one): run on main with a throwaway patch, which the
-      # check, bundle, build and pictures jobs apply (jbhirsh/ci's visual-shots/mockup:
-      # only `visual-review.mockupPaths`, never a lockfile). It reuses main's
-      # cached app when the patch leaves the native fingerprint alone (a
-      # JavaScript-only change: only the bundle job rebuilds), and builds
-      # one, with no Expo login, when it doesn't (an icon). It holds no
-      # secret, writes no cache (it reads main's), runs no suite, report or
-      # GIF, and takes only the screenshots, which visual review puts in a
-      # table on the issue. Both reach a step only through `with:`
-      # or `env:`, never spliced into a script. Empty: no mockup. A job asks
-      # `!inputs.mockup_patch` for "not a mockup", which holds on a PR or a
-      # push too, where inputs are null.
+      # A mockup (jbhirsh/ci#64, CLAUDE.md): main plus a throwaway patch,
+      # limited to `visual-review.mockupPaths`, never a lockfile. Reuses main's
+      # app unless native changes. No secrets or tests. Inputs go through
+      # `env:`/ `with:`, never scripts.
+      # `!inputs.mockup_patch` also holds on PRs and pushes.
       mockup_patch:
         description: 'Mockup: the change, base64 (git diff --binary | base64 -w0)'
         type: string
@@ -43,18 +35,13 @@ on:
         type: string
         default: ''
 
-# A gifs-only run (a PR's "before" GIFs, started by pr-gif-attach.yml,
-# pr-gif.yml or scripts/pr-gifs.ts) gets a group of its own: sharing main's,
-# it would cancel main's push run (which saves the app cache PRs reuse), be
-# cancelled by the next merge, and cancel another PR's GIF run.
+# A gifs-only run (pr-gif-attach.yml, pr-gif.yml, scripts/pr-gifs.ts) gets its
+# own group. Sharing main's would cancel main's push run (which saves the app
+# cache), or another PR's GIF run.
 concurrency:
-  # A push to main gets a group of its own commit, and nothing cancels it:
-  # its screenshots are the reference each PR built on that commit is
-  # compared with (visual review, jbhirsh/ci#64), so a quick second merge
-  # mustn't leave the first without them. Sharing one group, even with
-  # cancel-in-progress off, GitHub would still drop a push run left waiting.
-  # A mockup, like a gifs-only run, gets a group of its own run, so it
-  # never cancels another run or is cancelled by one.
+  # Each push to main gets an uncancellable group of its own: its screenshots
+  # are PRs' visual reference (jbhirsh/ci#64). A shared group would still drop a
+  # waiting run. Mockup and gifs-only runs get their own groups too.
   group: ${{ github.workflow }}-${{ (inputs.gifs_only == true && format('gifs-{0}', github.run_id)) || (inputs.mockup_patch != '' && format('mockup-{0}', github.run_id)) || (github.event_name == 'push' && format('push-{0}', github.sha)) || github.ref }}
   cancel-in-progress: ${{ github.event_name != 'push' }}
 
@@ -71,12 +58,9 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    # Expose whether anything that can affect the app or the simulator jobs
-    # changed, so the expensive macOS jobs below can skip PRs that only touch
-    # docs or repo tooling. Kept as a step in this existing job
-    # (not a separate job) so it adds no extra status check — and because
-    # `check` itself always runs, the required check is never left pending on a
-    # skipped PR the way a workflow-level `paths-ignore` did.
+    # Whether anything affects the app or simulator jobs, so macOS jobs can skip
+    # docs-only PRs. A step here adds no status check. `check` always runs, so
+    # none is left pending, unlike `paths-ignore`.
     outputs:
       code: ${{ steps.filter.outputs.code }}
       app_key: ${{ steps.app-key.outputs.key }}
@@ -91,14 +75,9 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: jbhirsh/ci/commits@main
 
-      # `every`: a file counts as code only if it matches every pattern, so
-      # each `!` pattern excludes. (The default, `some`, lets '**' match
-      # everything, which made the exclusions dead.) Excluded: docs, repo
-      # config (the formatter's, the audits' and type coverage's included),
-      # and tooling that can't change the app or this job: other
-      # workflows (ci.yml is this job), CI
-      # helpers, and scripts/ apart from the simulator jobs' runners (suite,
-      # audit, screenshots, GIFs) and what builds the app and its bundle.
+      # `every`: code must match every pattern, so `!` excludes. The default
+      # `some` made exclusions dead. Excluded: docs, repo config, and tooling
+      # unable to change the app or this job (ci.yml is this job).
       - uses: dorny/paths-filter@v4
         id: filter
         with:
@@ -121,11 +100,9 @@ jobs:
               - '!.lycheeignore'
               - '!tsconfig.typecov.json'
 
-      # A mockup run uses this job only for the app's key, worked out on the
-      # patched tree so that a patch to anything the native fingerprint
-      # covers (an icon, the launch screen) misses main's cached app and
-      # builds, while a JavaScript-only one finds it. So it applies the
-      # patch, skips every check below and writes no npm cache.
+      # A mockup needs only the app key, from the patched tree. Native patches
+      # miss main's app and build. It skips all checks below and writes no npm
+      # cache.
       - name: Apply the mockup
         if: inputs.mockup_patch != ''
         uses: jbhirsh/ci/visual-shots/mockup@main
@@ -140,19 +117,10 @@ jobs:
 
       - run: npm ci
 
-      # The native app's cache key, worked out here where node_modules
-      # already is, so the simulator jobs install nothing to look their app
-      # up: the native fingerprint, and the recipe that builds the app from
-      # it (the build scripts, and the build job with this file's env and
-      # defaults, as data: comments and other jobs don't count). A change
-      # to either misses the cache, so the build job builds and saves it
-      # and every simulator job, on the PR and on main after it, tests the
-      # app it makes. The JavaScript isn't in it: the bundle job bundles it
-      # for every PR and the simulator jobs put it into the cached app
-      # (scripts/apply-js-bundle.sh), so a JavaScript-only change doesn't
-      # rebuild the app. Ubuntu's hash needn't match a Mac's: this job makes
-      # the key both where the app is saved and where it's looked up. (yq is
-      # mikefarah's, on GitHub's Ubuntu images.)
+      # The app's cache key: native fingerprint plus build recipe (scripts,
+      # build job, env; not comments). JavaScript is excluded:
+      # scripts/apply-js-bundle.sh injects it. Ubuntu's hash needn't match a
+      # Mac's. (yq is mikefarah's.)
       - name: App cache key
         id: app-key
         run: |
@@ -164,10 +132,8 @@ jobs:
           echo "key=sift-e2e-native-${NATIVE}-build-${RECIPE}" >> "$GITHUB_OUTPUT"
           echo "App cache key: sift-e2e-native-${NATIVE}-build-${RECIPE}"
 
-      # Whether the app is cached already, which decides whether the build
-      # job builds. Linux and macOS file caches under the same version
-      # (actions/cache sets Windows apart only), so this lookup finds what
-      # the macOS build job saved.
+      # Whether the app is cached, deciding the build job. Linux sees macOS's
+      # cache entries (only Windows differs).
       - name: Is the app cached?
         id: app-cache
         uses: actions/cache/restore@v6
@@ -176,12 +142,8 @@ jobs:
           key: ${{ steps.app-key.outputs.key }}
           lookup-only: true
 
-      # Maestro's latest release, for the simulator jobs to install
-      # (.github/actions/simulator-app, which caches it under this version).
-      # Looked up here, once a run: on a macOS runner the same request took
-      # 53 s to 81 s, as it ran while the simulator's boot held all 3 cores
-      # (even printing the step's header took 11 s), in each of the jobs.
-      # An empty version (the lookup failed) makes them install the latest
+      # Maestro's latest release, looked up once: on macOS it took 53-81 s while
+      # simulator boot held all 3 cores. Empty (lookup failed) means latest,
       # uncached.
       - name: Find Maestro's latest release
         id: maestro
@@ -193,17 +155,16 @@ jobs:
           echo "Maestro's latest release: ${tag:-unknown}"
 
       - name: Autofix triggers
-        # Every pull-request workflow must wake Claude autofix or be exempt
-        # in .github/ci.json (jbhirsh/ci's autofix/check-triggers.ts says
-        # why), so a new one can't be left out of claude-autofix.yml.
+        # Every pull-request workflow must wake claude-autofix.yml or be exempt
+        # in .github/ci.json (autofix/check-triggers.ts says why).
         if: github.event_name == 'pull_request'
         uses: jbhirsh/ci/autofix/check-triggers@main
 
       - name: Pins
         if: ${{ !inputs.mockup_patch }}
-        # A version held below its major needs a reason beside it (jbhirsh/ci's
-        # pins/check.ts says what counts; Expo's SDK is the reason for the
-        # versions it chooses, read from node_modules, hence after npm ci).
+        # A version held below its major needs a reason (jbhirsh/ci's
+        # pins/check.ts). Expo's SDK justifies its chosen versions, read from
+        # node_modules, hence after npm ci.
         uses: jbhirsh/ci/pins@main
 
       # The package scripts, so a clean pre-commit hook means a clean CI.
@@ -220,15 +181,10 @@ jobs:
         if: ${{ !inputs.mockup_patch }}
         run: npm run typecheck
 
-      # No `any` anywhere in the app code (src, the native module's
-      # TypeScript, scripts/*.ts: tsconfig.typecov.json; not the tests, whose
-      # mocks are `any` by nature): type-coverage must find every expression
-      # typed (package.json "typeCoverage"), including the ones TypeScript
-      # infers silently, such as an array narrowed by Array.isArray. A catch
-      # variable isn't counted (ignoreCatch), but strict TypeScript types it
-      # unknown, so it's narrowed all the same. Its strict figure, which also
-      # counts `as` casts, non-null assertions and `any` inside generics, goes
-      # in the summary for information only.
+      # No `any` in app code (tsconfig.typecov.json; not tests). type-coverage
+      # requires every expression typed, inferred ones too. Catch variables are
+      # skipped (ignoreCatch): strict mode types them unknown. The strict figure
+      # is informational.
       - name: Type coverage
         if: ${{ !inputs.mockup_patch }}
         run: |
@@ -265,23 +221,16 @@ jobs:
         run: npx expo-doctor@latest
         continue-on-error: true
 
-      # Fail the PR on known critical vulnerabilities in production deps.
-      # Critical, not high like the web repos: Expo's own build tooling
-      # (@expo/cli, node-forge, image-size) carries high advisories whose
-      # only npm "fix" is a downgrade to an ancient Expo, so a high gate
-      # would be permanently red over code that doesn't ship in the app.
-      # Dependabot picks up Expo's fixes on its weekly run.
+      # Fail on critical production vulnerabilities. Not high like the web
+      # repos: Expo's tooling has high advisories fixable only by ancient
+      # downgrades, over unshipped code. Dependabot takes Expo's fixes weekly.
       - name: Production dependency audit
         if: ${{ !inputs.mockup_patch }}
         run: npm audit --omit=dev --audit-level=critical
 
-  # Which native-affecting files a PR changed: the build job below runs only
-  # for those. A step of its own job, not a trigger-level paths filter: a
-  # filtered-out workflow never reports, which would leave the required
-  # build check hanging at "Expected"; a job skipped by its `if:` passes it.
-  # ci.yml isn't one: the part of it that builds the app is in the app's
-  # cache key (the check job), so a change to that part misses the cache
-  # and builds, and a change elsewhere in it builds nothing.
+  # Native-affecting files a PR changed; the build job runs only then. No
+  # trigger `paths`: a skipped workflow leaves the required check "Expected", a
+  # skipped job passes. ci.yml's build part is in the cache key.
   changes:
     name: Detect native changes
     if: github.event_name == 'pull_request'
@@ -306,28 +255,15 @@ jobs:
               - 'scripts/build-simulator-app.sh'
               - 'scripts/e2e-env.sh'
 
-  # The only job that builds the app. It's the compile gate for the native
-  # code (lint, typecheck and Jest never touch the Swift in
-  # modules/expo-musickit, so this is the only check that proves it still
-  # compiles; free on a public repo's macOS runners), so it builds whenever
-  # a PR changes native files, and otherwise whenever the native app isn't
-  # cached (a new fingerprint; on main, so PRs can restore it). A
-  # JavaScript-only change doesn't build: the bundle job's JavaScript goes
-  # into the cached app instead. It saves the app
-  # to the cache and as an artifact. The simulator jobs `needs:` this one,
-  # so while it builds they wait, not started, and then they only restore.
+  # The only job building the app, and the only Swift compile check. Builds on
+  # native changes or an uncached app; JavaScript-only changes don't. Saves
+  # cache and artifact. Simulator jobs `needs:` it.
   build:
     name: Build iOS simulator app
     needs: [changes, check]
-    # It waits for the whole `check` job (about a minute and a half), for
-    # the app's key and whether it's cached, but not for check to pass:
-    # `!cancelled()` runs it after a red check too, so a lint failure
-    # doesn't hide a compile error (and `changes` runs only on PRs, a
-    # skipped dependency that would otherwise skip this). Fail-safe: if
-    # change detection itself errored, build anyway, as a skipped job reads
-    # as a passing check. A docs-only PR builds nothing. A mockup builds,
-    # with its patch, only when its key (the check job's, on the patched
-    # tree) isn't cached: a patch to the icon or another native asset.
+    # Waits for `check` for the key. `!cancelled()` runs it after failures too,
+    # so lint can't hide compile errors, and when `changes` is skipped
+    # (non-PRs). Errored change detection builds.
     if: >-
       ${{ !cancelled() && needs.check.outputs.app_key != '' && (
         needs.changes.result == 'failure' || needs.changes.outputs.native == 'true' ||
@@ -336,8 +272,7 @@ jobs:
       ) }}
     # The same image as the e2e job, which installs this build.
     runs-on: macos-26
-    # A cold build takes about 30 minutes; without a limit a stuck one would
-    # hold a macOS runner for GitHub's 6-hour default.
+    # A cold build takes about 30 minutes; GitHub's default limit is 6 hours.
     timeout-minutes: 60
     permissions:
       contents: read
@@ -368,13 +303,9 @@ jobs:
         if: env.HAS_EXPO_TOKEN == 'true' && inputs.without_expo_login != true && !inputs.mockup_patch
         run: npm install -g eas-cli
 
-      # Every PR really builds, Dependabot's included (#178): its runs get no
-      # Actions secrets, so without EXPO_TOKEN the script builds the same
-      # e2e-simulator app with no Expo or Apple login (expo prebuild +
-      # xcodebuild). A run by hand with without_expo_login takes that path
-      # on purpose, to check it, and a mockup that builds always does, with
-      # neither secret: its patch is code on no branch. Without SENTRY_AUTH_TOKEN the
-      # source-map upload is turned off rather than the build skipped.
+      # Every PR builds, Dependabot's included (#178). Without EXPO_TOKEN the script
+      # builds with no Expo or Apple login. Mockups always do, as their patch is on
+      # no branch. Without SENTRY_AUTH_TOKEN, source-map upload is off.
       - name: Build simulator app (compiles expo-musickit Swift)
         run: scripts/build-simulator-app.sh build/Sift-e2e.tar.gz
         env:
@@ -391,10 +322,8 @@ jobs:
           path: build/Sift-e2e.tar.gz
           retention-days: 7
 
-      # Under the check job's key, for this run's simulator jobs and later
-      # runs. A build of an app already cached (a native PR's compile check
-      # of an unchanged tree) has nothing new to save, and a mockup's is never
-      # saved: the key is main's, and the app has the patch in it.
+      # Saved under the check job's key. An already-cached app has nothing new,
+      # and a mockup's is never saved: it holds the patch.
       - name: Unpack the app for the cache
         if: needs.check.outputs.app_cached != 'true' && !inputs.mockup_patch
         run: |
@@ -409,25 +338,17 @@ jobs:
           path: build/e2e
           key: ${{ needs.check.outputs.app_key }}
 
-      # The accessibility audit's test bundle, built and cached here on a
-      # miss, so the E2E job restores it instead of spending about 5
-      # minutes on it every run (a push to main that builds the app fills
-      # the cache PRs read).
-      # Not this job's check: an audit bundle that won't build fails the
-      # audit's check, after the E2E job has tried to build it again. Not for a mockup, which runs no
-      # audit and writes no cache.
+      # The accessibility audit's test bundle, cached on a miss to save E2E about 5 minutes. A failed
+      # build fails the audit's check, not this one. Skipped for mockups.
       - name: Cache the accessibility audit's test bundle
         if: ${{ !inputs.mockup_patch }}
         uses: ./.github/actions/a11y-audit-bundle
         continue-on-error: true
 
-  # This commit's JavaScript, bundled as the app's Xcode build would
-  # (scripts/bundle-js.sh) in about a minute on Linux, beside the check job.
-  # Every simulator job puts it into the native app (scripts/apply-js-bundle.sh),
-  # cached or just built, so the app they test always runs this commit's
-  # JavaScript, and a JavaScript-only change never waits for a native build.
-  # On every event, pushes to main included: the pictures job takes main's
-  # screenshots on each push, with this bundle in the app.
+  # This commit's JavaScript, bundled as Xcode would (scripts/bundle-js.sh),
+  # about a minute on Linux. Simulator jobs inject it
+  # (scripts/apply-js-bundle.sh), so JavaScript changes never wait for a native
+  # build. Runs on main pushes too, for screenshots.
   bundle:
     name: Bundle the app's JavaScript
     runs-on: ubuntu-latest
@@ -460,23 +381,9 @@ jobs:
           path: build/js
           retention-days: 7
 
-  # The settled simulator the three simulator jobs boot from
-  # (.github/actions/simulator-app restores it into its device before
-  # booting), made here when the cache has none for the runner's runtime
-  # and model: a new simulator's first-boot chores (photo and media
-  # analysis, Health, Siri suggestions, indexing) drove the load average to
-  # 384-639 on #215 and timed out the accessibility audit.
-  # scripts/simulator-device.sh names it, for this job and the simulator
-  # jobs alike (sim-settled-<version>-<runtime build>-<model>);
-  # scripts/settle-simulator.sh boots a device no app has run on, waits
-  # until it has settled (until the CPU stays under 25% for a minute, 20
-  # minutes at most), shuts it down and archives its
-  # data folder. Nothing waits for it: on a miss the simulator jobs boot
-  # fresh as before, and the next run restores what this one saves (a
-  # PR's save only that PR's later runs; main's, every PR's). Not a
-  # required check, and it never fails a run: without a snapshot saved,
-  # the jobs just keep booting fresh. Not on a gifs-only run by hand, nor
-  # a PR that runs no simulator job.
+  # A settled simulator for the three simulator jobs, made when uncached.
+  # First-boot chores timed out the audit (#215). scripts/settle-simulator.sh
+  # makes it. A miss boots fresh. Nothing waits; never fails; not required.
   simulator-snapshot:
     name: Settle a simulator snapshot
     needs: [check]
@@ -518,6 +425,7 @@ jobs:
           SIM_RUNTIME_ID: ${{ steps.device.outputs.SIM_RUNTIME_ID }}
         run: scripts/settle-simulator.sh "$HOME/simulator-snapshot"
 
+      # A PR's save serves only that PR's later runs; main's serves every PR.
       - name: Save the snapshot
         id: save
         if: steps.settle.outcome == 'success'
@@ -549,36 +457,21 @@ jobs:
           echo "$line"
           echo "$line" >> "$GITHUB_STEP_SUMMARY"
 
-  # The two simulator jobs below share their setup (a booted simulator,
-  # the native app with the bundle job's JavaScript in it, Maestro) through
-  # .github/actions/simulator-app and run side by side once both exist: the
-  # suite and then the accessibility audit here, on one Mac, and the
-  # screenshots and GIFs. Each
-  # `needs:` the build and bundle jobs, so while they run they wait, not
-  # started. `!cancelled()`
-  # because `build` is skipped on most PRs, which would otherwise skip them;
-  # a failed build, or one GitHub never
-  # started, leaves no app to test. They skip docs- and tooling-only
-  # PRs (the `code` filter in `check`; a skipped job counts as passing). A
-  # push to main runs only the pictures job, on every commit, docs-only ones
-  # too: its screenshots are the reference for each PR built on it (visual
-  # review), and the suite and the audit already ran on the PR. A mockup
-  # runs only the pictures job too. Pinned to
-  # macos-26 (not macos-latest) so a runner-image migration can't silently
-  # change simulator/Xcode behavior; bump deliberately (Expo SDK 58 needs
-  # Xcode 26.4 or later; macos-15's default Xcode 16.4 cannot compile
-  # expo-modules-core).
+  # The two simulator jobs share setup (.github/actions/simulator-app) and run
+  # side by side.
+  #
+  # `!cancelled()`: `build` is usually skipped. Docs-only PRs skip them. Main
+  # pushes and mockups run only pictures.
+  #
+  # Pinned to macos-26: Expo SDK 58 needs Xcode 26.4+ (macos-15's 16.4 can't).
   e2e:
     name: E2E Tests (Maestro)
     needs: [check, build, bundle]
     if: ${{ !cancelled() && needs.check.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && github.event_name != 'push' && inputs.gifs_only != true && !inputs.mockup_patch && (needs.check.outputs.code == 'true' || github.event_name == 'workflow_dispatch') }}
     runs-on: macos-26
-    # About 5 min of setup + the Maestro step's 40-min cap + the trace and
-    # diagnostics + the audit bundle (restored, or about 5 min to build on a
-    # miss) and the audit's 25-min cap. The step caps must expire before this one: a JOB timeout
-    # counts as cancellation, which skips the failure()/!cancelled()
-    # diagnostics and upload steps and loses all evidence (and fails the
-    # check).
+    # Setup 5 min, Maestro cap 40, diagnostics, audit bundle 5, audit cap 25. Step caps must
+    # expire first: a job timeout counts as cancellation, skipping diagnostics and losing
+    # evidence.
     timeout-minutes: 90
     permissions:
       contents: read
@@ -596,10 +489,8 @@ jobs:
           maestro-version: ${{ needs.check.outputs.maestro_version }}
           load-dir: maestro-results
 
-      # The E2E trace (src/services/trace.ts), recorded for the whole suite:
-      # every touch, screen, app action, decision-guard check and JavaScript
-      # stall, so a tap that did nothing says where it went
-      # (scripts/app-trace.sh).
+      # The E2E trace (src/services/trace.ts) of touches, actions and stalls, so
+      # a dead tap says where it went (scripts/app-trace.sh).
       - name: Start recording the app's trace
         run: scripts/app-trace.sh start maestro-results
 
@@ -609,19 +500,15 @@ jobs:
         # fails fast when the driver is down rather than timing out per flow.
         timeout-minutes: 40
         env:
-          # GitHub-hosted macOS runners can be slow enough that the XCUITest
-          # driver misses Maestro's default startup window (seen as
-          # IOSDriverTimeoutException in run 29703273714). Give it 5 minutes.
+          # Slow runners can miss Maestro's default driver startup window
+          # (IOSDriverTimeoutException, run 29703273714), so allow 5 minutes.
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
           # No analytics network call — one less nondeterministic dependency.
           MAESTRO_CLI_NO_ANALYTICS: "1"
           E2E_OUT_DIR: maestro-results
-        # The whole suite runs in one session; then only the flows that died
-        # of a driver/transport error are re-run alone on a fresh driver, so
-        # one driver death can't cascade into every remaining flow (main run
-        # 34544916181: 1 driver crash -> 11/11 failed). App-level failures
-        # (assertions, missing elements) are NEVER retried; each re-run is
-        # annotated as a warning. See scripts/run-e2e.sh for the policy.
+        # Only flows that died of driver errors are re-run, alone, so one driver
+        # death can't cascade (run 34544916181: 11/11 failed). App failures are
+        # NEVER retried. See scripts/run-e2e.sh.
         run: |
           export PATH="$HOME/.maestro/bin:$PATH"
           scripts/run-e2e.sh .maestro
@@ -632,10 +519,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: scripts/app-trace.sh stop maestro-results
 
-      # Failure-only extras on top of run-e2e.sh's per-flow logs: where
-      # Maestro wrote its own output, a simulator log tail, and a screenshot
-      # of whatever screen was up. Diagnostics must never themselves fail —
-      # every command here is guarded.
+      # Failure-only extras: Maestro's output, simulator log tail, a screenshot.
+      # Every command is guarded so diagnostics never fail.
       - name: Locate Maestro output (diagnostics)
         if: failure()
         run: |
@@ -652,38 +537,24 @@ jobs:
           # The app's own lines across the suite: the tail above is mostly
           # other processes by the time this step runs.
           xcrun simctl spawn booted log show --style compact --last 45m --predicate 'process == "Sift"' 2>/dev/null | tail -3000 > maestro-results/app-log.txt || true
-          # Which SCREEN was up when the wait timed out? Everything above proves
-          # the app is alive but not WHERE it was — a 30s card-wait timeout
-          # looks identical whether we stalled on Loading (a real stall) or were
-          # already on Sifting with the element merely unseen (transition flake).
-          # A screenshot disambiguates the two and is captured straight off the
-          # simulator, so it works regardless of Maestro's debug-output quirks
-          # and guarantees the artifact is non-empty on any in-flow failure.
+          # Which screen was up at the timeout? A stall on Loading looks like a
+          # missed element on Sifting. A simulator screenshot tells, whatever
+          # Maestro's debug output does.
           xcrun simctl io booted screenshot maestro-results/failure-screenshot.png || true
-          # Maestro writes per-flow screenshots + view hierarchies (its XCUITest
-          # accessibility snapshot) on failure, but the directory varies by
-          # version; copy whatever landed under ~/.maestro/tests into the folder
-          # so the UI hierarchy at the point of failure travels with the shot.
+          # Maestro's failure screenshots and view hierarchies move between
+          # versions; copy whatever is under ~/.maestro/tests.
           cp -R "$HOME/.maestro/tests" maestro-results/maestro-tests 2>/dev/null || true
 
-      # Xcode's accessibility audit (#146) on Setup, Sift, Settings and Done,
-      # light and dark: contrast, hit targets, clipped text, Dynamic Type,
-      # descriptions and traits, as iOS renders them (the Jest scan only sees
-      # props). It runs here, after the suite, so that one Mac serves both:
-      # every Mac a run asks for is one GitHub may not have (jbhirsh/ci#89).
-      # It runs whether the flows passed or not, and doesn't fail this job:
-      # any issue, or a screen the pass never reached, is an error annotation
-      # here and a row in the step summary, and fails the Accessibility audit
-      # job below. Each pass installs the app afresh, and first waits, up to
-      # 3 min, for the machine to go quiet (scripts/run-a11y-audit.sh says
-      # why), so the cap leaves room for both waits and both passes.
+      # Xcode's accessibility audit (#146), light and dark, seeing what Jest
+      # can't. After the suite, to need one Mac (jbhirsh/ci#89). Issues fail the
+      # Accessibility audit job, not this one. The cap covers each pass's quiet
+      # wait.
       - id: audit-bundle
         if: ${{ !cancelled() && steps.app.outcome == 'success' }}
         continue-on-error: true
         uses: ./.github/actions/a11y-audit-bundle
 
-      # The app's trace through both passes, uploaded with the audit: a pass
-      # that stopped before a screen says where its taps went.
+      # The app's trace of both passes: a stopped pass says where taps went.
       - name: Start recording the audit's trace
         if: ${{ !cancelled() && steps.audit-bundle.outcome == 'success' }}
         continue-on-error: true
@@ -710,21 +581,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # Uploaded on success too: a run that passed only after a driver retry
-      # still carries the failed attempt's log, which is the evidence needed
-      # to chase the infra flake down instead of shrugging it off.
+      # Uploaded on success too: a retried run keeps the failed attempt's log,
+      # evidence for the flake.
       - name: Upload Maestro results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: maestro-results
-          # Per-flow logs + JUnit + debug output from scripts/run-e2e.sh, plus
-          # ~/.maestro/tests (where some Maestro versions write screenshots and
-          # view hierarchies regardless of --debug-output). run-e2e.sh always
-          # writes a log per flow. A job that broke before the suite still
-          # uploads the machine's load (machine-*.txt, from the start of
-          # simulator-app), which is what such a run needs looked at; an
-          # artifact with nothing at all fails loudly.
+          # Per-flow logs, JUnit and debug output, plus ~/.maestro/tests (some
+          # versions write there). A job broken before the suite still uploads
+          # machine-*.txt. An artifact with nothing fails.
           path: |
             maestro-results
             ~/.maestro/tests
@@ -732,10 +598,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The audit's check (required by name): what the audit step of the E2E job
-  # found, reported on Ubuntu. Skipped when that job was skipped, and when it
-  # was cancelled, as when GitHub never found it a Mac: E2E Tests (Maestro),
-  # required too, holds the merge then, and re-running it runs this again.
+  # The required audit check, reported on Ubuntu from the E2E job's result.
+  # Skipped with it: the required E2E Tests check holds the merge, and
+  # re-running it reruns this.
   a11y:
     name: Accessibility audit
     needs: [e2e]
@@ -753,20 +618,15 @@ jobs:
             exit 1
           }
 
-  # Pictures, not a gate itself: the screenshots visual review compares with
-  # main's (visual-review.yml) and the README (readme-screenshots.yml takes
-  # this run's ios-screenshots artifact), and the GIF scenarios' videos
-  # (pr-gif-attach.yml, pr-gif.yml and scripts/pr-gifs.ts take
-  # ios-gif-videos; a gifs-only run records only these).
+  # Not a gate: screenshots for visual review (visual-review.yml) and README
+  # (readme-screenshots.yml), and GIF videos (pr-gif-attach.yml, pr-gif.yml,
+  # scripts/pr-gifs.ts). A gifs-only run records only videos.
   pictures:
     name: Screenshots and GIFs
     needs: [check, build, bundle]
-    # Every push to main (each commit's screenshots are the reference visual
-    # review compares PRs built on it with), every run by hand, and every PR
-    # that changes code.
-    # Off a PR it needs only the app (its key, and a build that didn't
-    # fail), not a green check: a new npm advisory or a flaky test on main
-    # must not leave the commit without the shots PRs are compared with.
+    # Runs on every main push (PRs' visual reference), manual runs, and PRs
+    # changing code. Off a PR it needs only the app, not a green check: flakes
+    # mustn't leave a commit without reference shots.
     if: ${{ !cancelled() && needs.check.outputs.app_key != '' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (github.event_name != 'pull_request' || (needs.check.result == 'success' && needs.check.outputs.code == 'true')) }}
     runs-on: macos-26
     # About 5 min of setup + the screenshots' 10-min cap + the GIFs' 10.
@@ -775,19 +635,15 @@ jobs:
       contents: read
 
     steps:
-      # Two commits deep: on a PR the checkout is its merge commit, whose
-      # parents visual-shots reads (the PR's head and the main it's built on).
-      # A mockup's job runs its patched app on this machine, so the job's
-      # token isn't left in .git/config (only a gifs run's fetch needs it).
+      # Two commits deep: visual-shots reads the merge commit's parents. A
+      # mockup runs patched code here, so no token stays in .git/config.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
           persist-credentials: ${{ !inputs.mockup_patch }}
 
-      # A mockup's patch here too, for its e2e/screenshots/screens.yaml: a
-      # mockup may add a screen to the flow, which the screenshot pass walks
-      # and the gather step counts. The app comes from the build and bundle
-      # jobs, so the patch's src/ and assets/ go unused here.
+      # The mockup patch, as it may add a screen to screens.yaml. The app comes
+      # from build and bundle jobs.
       - name: Apply the mockup
         if: inputs.mockup_patch != ''
         uses: jbhirsh/ci/visual-shots/mockup@main
@@ -795,11 +651,9 @@ jobs:
           patch: ${{ inputs.mockup_patch }}
           issue: ${{ inputs.mockup_issue }}
 
-      # A mockup's key is the check job's on the patched tree: main's cached
-      # app when the patch leaves native alone, else this run's build (the
-      # cache misses, and a mockup's build is never saved). Either way the
-      # JavaScript is this run's bundle, with the patch, never a cached one.
-      # It saves no Maestro cache.
+      # A mockup's key is from the patched tree: main's app, or this run's
+      # unsaved build. The JavaScript is always this run's. No Maestro cache is
+      # saved.
       - uses: ./.github/actions/simulator-app
         with:
           app-key: ${{ needs.check.outputs.app_key }}
@@ -807,13 +661,10 @@ jobs:
           load-dir: screenshots
           save-cache: ${{ !inputs.mockup_patch }}
 
-      # The main screens on the Simulator, light and dark, for PR
-      # descriptions and visual review: real SF Symbols and materials, which
-      # a web export can't draw. It never fails the job; a screen it missed
-      # is missing from the shots, which the gather step below fails on, and
-      # the app's trace, recorded around it as in the E2E
-      # job (scripts/app-trace.sh) and uploaded with the shots, says where
-      # its taps went.
+      # Simulator screenshots, light and dark, with real SF Symbols and
+      # materials a web export lacks. Never fails the job; missing shots fail
+      # the gather step. The app trace (scripts/app-trace.sh) says where taps
+      # went.
       - name: Start recording the app's trace
         if: inputs.gifs_only != true
         run: scripts/app-trace.sh start screenshots
@@ -842,8 +693,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      # A gifs-only run takes no screenshots, so its job summary's notes and
-      # CPU samples go up by themselves, for the Job summaries job.
+      # A gifs-only run takes no screenshots, so its notes and CPU samples
+      # upload alone.
       - name: Upload the job's notes
         if: ${{ !cancelled() && inputs.gifs_only == true }}
         uses: actions/upload-artifact@v7
@@ -855,18 +706,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # The shots alone, for visual review (jbhirsh/ci#64): the ones the
-      # screenshot script leaves at the top of its folder, not Maestro's
-      # debug output beside them, into the folder `visual-review.folders`
-      # in .github/ci.json names (build/ is git-ignored). It fails when a
-      # screen is missing, so nothing is uploaded: a screenshot flow that
-      # stopped (a dropped tap) isn't a removed screen, a removed one is gone
-      # from screens.yaml too. On main, a partial set would be the reference,
-      # and every PR built on the commit would show its missing screens as
-      # new; on a PR it would show them as removed. Without shots, visual
-      # review says so and names this job. The screens are each
-      # takeScreenshot in e2e/screenshots/screens.yaml, in both of
-      # scripts/take-screenshots.sh's modes.
+      # Only the shots go to `visual-review.folders` (jbhirsh/ci#64). A missing
+      # screen (a dropped tap) fails, uploading nothing: a partial set would
+      # poison main's reference. Screens are screens.yaml's takeScreenshot
+      # calls.
       - name: Gather the shots for visual review
         id: gather
         if: ${{ !cancelled() && inputs.gifs_only != true }}
@@ -889,23 +732,19 @@ jobs:
             exit 1
           fi
 
-      # Uploads them as `visual-shots`, with the commit they're of: main's
-      # push runs are the reference (kept 90 days), and visual-review.yml
-      # compares each PR's with them once this run finishes. It never fails
-      # on a changed screen. A mockup's name their issue, for the table.
+      # Uploaded as `visual-shots` with their commit. Main's push runs are the
+      # reference (kept 90 days). visual-review.yml compares PRs. Never fails on
+      # changes. A mockup's shots name their issue.
       - name: Upload the shots for visual review
         if: ${{ !cancelled() && steps.gather.outcome == 'success' }}
         uses: jbhirsh/ci/visual-shots@main
         with:
           mockup-issue: ${{ inputs.mockup_patch != '' && inputs.mockup_issue || '' }}
 
-      # The GIF scenarios in e2e/gifs, recorded on the Simulator with the
-      # touches drawn (components/TouchOverlay), as videos that
-      # pr-gif-attach.yml (or pr-gif.yml, or scripts/pr-gifs.ts) turns into
-      # a PR's before/after GIFs. A PR records only the scenarios it changes,
-      # and none when it changes none (scripts/changed-flows.ts); a run by
-      # hand records them all, and a gifs-only run on main can record another
-      # commit's (the PR's), for its "before". Recording never fails the job.
+      # GIF scenarios in e2e/gifs, recorded with touches drawn (TouchOverlay),
+      # for PR before/after GIFs. A PR records those it changes
+      # (scripts/changed-flows.ts), a run by hand all. A gifs-only run on main
+      # records a PR's scenarios for "before". Never fails.
       - name: Fetch the GIF scenarios to record
         id: gif-scenarios
         if: inputs.gif_scenarios_from != '' && inputs.gif_scenarios_from != null
@@ -921,10 +760,9 @@ jobs:
           rm -rf e2e/gifs
           git checkout FETCH_HEAD -- e2e/gifs
 
-      # Not when the PR's scenarios couldn't be fetched: main's own, under
-      # the same names, would pass for its "before". Nor on a push to main
-      # or a mockup, which take only the screenshots: nothing reads their
-      # videos. `flows` is empty for a run by hand, which records the folder.
+      # Not when the PR's scenarios weren't fetched: main's same-named ones
+      # would pass as its "before". Nor on main pushes or mockups, whose videos
+      # nothing reads. `flows` is empty for a run by hand, which records all.
       - name: Choose the GIF flows to record
         id: gif-flows
         if: ${{ !cancelled() && steps.gif-scenarios.outcome != 'failure' && github.event_name != 'push' && !inputs.mockup_patch }}
@@ -942,8 +780,7 @@ jobs:
           echo "flows=$flows" >> "$GITHUB_OUTPUT"
           echo "record=true" >> "$GITHUB_OUTPUT"
 
-      # The app's trace for the recordings too, uploaded with the videos
-      # (the GIF tool reads only <scenario>.mp4): a scenario that stops
+      # The app's trace too, uploaded with the videos. A scenario that stops
       # early says where its taps went.
       - name: Start recording the app's trace for the GIFs
         if: ${{ !cancelled() && steps.gif-flows.outputs.record == 'true' }}
@@ -977,14 +814,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # The two simulator jobs' summaries and reports (jbhirsh/ci's
-  # job-summary: each job's steps, tests and CPU beside its recent runs,
-  # published on the repository's Pages by the Job reports workflow), written
-  # here so that no Mac is held for them (jbhirsh/ci#89). What only a Mac
-  # job's runner had (its notes, CPU samples and JUnit) is already in the
-  # artifact it uploads. A job that skipped or was cancelled gets none.
-  # Not on a mockup run, which makes no report.
-  # Not a required check, and a summary that can't be written never fails it.
+  # The simulator jobs' summaries (jbhirsh/ci's job-summary, published on
+  # Pages), written here so no Mac is held (jbhirsh/ci#89). Skipped or cancelled
+  # jobs get none, nor do mockups. Not required; a failed write never fails it.
   job-summaries:
     name: Job summaries
     needs: [e2e, pictures]

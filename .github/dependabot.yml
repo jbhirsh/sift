@@ -1,10 +1,7 @@
 version: 2
 updates:
-  # Pinned to the shared Monday 06:00 UTC sweep slot (code-security.yml,
-  # weekly-audit.yml; mutation-sweep.yml sweeps monthly, at 06:00 on the 1st) so all
-  # weekly robot output — dependency bumps and scheduled scans alike — lands
-  # together on Monday morning instead of at whatever time Dependabot's
-  # default weekly window happens to fire.
+  # The shared Monday 06:00 UTC slot (code-security.yml, weekly-audit.yml;
+  # mutation-sweep.yml is monthly). All weekly robot output then lands together.
   - package-ecosystem: "npm"
     directory: "/"
     assignees:
@@ -18,12 +15,10 @@ updates:
     # un-mergeable PRs held every slot, so no other version update could open.
     # The ignore rules below keep known-blocked bumps from taking slots again.
     open-pull-requests-limit: 10
-    # One PR per run for every version update, majors included, and one for
-    # every security fix found at once, instead of a PR per package. Packages
-    # that must move in lockstep land together as a side effect. The cost: a
-    # major that needs code changes holds the whole bundle until it's fixed,
-    # which is why the known-blocked bumps below stay ignored. Security
-    # updates don't wait for Monday: they open as soon as an alert does.
+    # One grouped PR for all version updates, majors included, and one for all
+    # security fixes. Lockstep packages land together. A major needing code
+    # holds the bundle, hence the ignores below. Security updates open
+    # immediately.
     groups:
       all-updates:
         patterns: ["*"]
@@ -31,18 +26,15 @@ updates:
         applies-to: "security-updates"
         patterns: ["*"]
     ignore:
-      # `typescript` stays on the 6.0 API (typescript@7, as @typescript/native,
-      # type-checks): TS 7 exports no compiler API, and with it as `typescript`
-      # (checked Oct 2026) eslint dies with "typescript-eslint does not support
-      # TS 7.0" (peer <6.1.0), dependency-cruiser warns missing-tsc-transpiler
-      # (supports <7.0.0) and type-coverage says typescript@7 doesn't export
-      # ts.createProgram. Delete once all three support TS 7.
+      # `typescript` stays on the 6.0 API (TS 7 is @typescript/native). TS 7 as
+      # `typescript` (Oct 2026): eslint says "typescript-eslint does not support
+      # TS 7.0", dependency-cruiser warns missing-tsc-transpiler, type-coverage
+      # lacks ts.createProgram. Delete once all three support TS 7.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-      # Expo SDK owns these versions (see expo's bundledNativeModules.json).
-      # Bump them in an SDK upgrade via `npx expo install --fix`, never
-      # piecemeal: a lone major of a native module is untested against the
-      # SDK and can't be checked without a device build.
+      # Expo SDK owns these versions (expo's bundledNativeModules.json). Bump
+      # via `npx expo install --fix` in an SDK upgrade: a lone native major is
+      # untested.
       - dependency-name: "expo"
         update-types: ["version-update:semver-major"]
       - dependency-name: "expo-*"
@@ -68,17 +60,13 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "@sentry/react-native"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      # jest-expo's required peer (since SDK 58), on the line of the
-      # react-native it mocks: jest-expo 58 wants ^0.88.0, so 0.89 waits for
-      # the SDK upgrade that moves react-native to it.
+      # jest-expo's required peer (since SDK 58) must match its react-native.
+      # jest-expo 58 wants ^0.88.0, so 0.89 waits for the SDK upgrade.
       - dependency-name: "@react-native/jest-preset"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      # react is pinned exactly to the SDK's version, and moves in an SDK
-      # upgrade.
-      # NOTE: ignore rules also suppress Dependabot *security* fix PRs. Alerts
-      # still appear under Security > Dependabot, but for these packages (and
-      # any fix that only ships in an ignored major) the fix is manual —
-      # usually via the next Expo SDK upgrade.
+      # react is pinned to the SDK's version. NOTE: ignore rules also suppress
+      # *security* fix PRs. Alerts still show under Security > Dependabot. Fix
+      # those by hand, usually via an SDK upgrade.
       - dependency-name: "react"
 
   - package-ecosystem: "github-actions"

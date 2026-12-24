@@ -1,27 +1,16 @@
-# The weekly audit: checks that need the whole repository at once, too slow
-# or too noisy to gate a PR. jbhirsh/ci's reusable
-# workflow runs them, each with this repo's own config. Each category keeps
-# one tracking issue, labelled weekly-audit: opened when something turns up,
-# updated each week while it lasts, closed once a sweep comes back clean.
-# Findings never fail the run; a tool that breaks does.
+# Weekly checks too slow or noisy for PRs, via jbhirsh/ci's reusable workflow.
+# Each category keeps one weekly-audit issue, closed when clean. Findings never
+# fail; broken tools do.
 #
-#   - Dead code: knip (knip.jsonc), unused files, exports and dependencies.
+#   - Dead code: knip (knip.jsonc).
 #   - Duplicated code: jscpd (.jscpd.json).
-#   - Broken links: lychee over every markdown file, local files, images and
-#     #anchors included (.lycheeignore).
-#   - Architecture graph: dependency-cruiser's module graph of src/
-#     (`audit.graph` in .github/ci.json), as the architecture-graph artifact
-#     (its rules gate every PR in ci.yml; this is the picture).
+#   - Broken links: lychee over all markdown, anchors included (.lycheeignore).
+#   - Architecture graph of src/ (`audit.graph`), an artifact.
 #
-# Monday 06:00 UTC, the shared sweep slot (code-security.yml; mutation-sweep.yml
-# runs monthly, at 06:00 on the 1st), plus manual dispatch. Not a PR
-# gate, so it is free to filter or skip.
+# Monday 06:00 UTC, or manual.
 #
-# What knip, jscpd or lychee finds goes to Claude (jbhirsh/ci#291): one job
-# per check calls jbhirsh/ci's scheduled-autofix.yml, whose draft PR is
-# proved in a job Claude never ran in (the check again, with no new finding,
-# then the tests), or whose findings become a comment on that check's
-# issue. A fix never touches the workflows, the packages or the knip config.
+# Findings go to Claude (jbhirsh/ci#291): a draft PR, verified separately, or an
+# issue comment. Fixes never touch workflows, packages or knip config.
 name: Weekly audit
 
 on:
