@@ -1,6 +1,5 @@
-// Raw shapes the native module returns. It hands back MusicKit's values as
-// they are (missing ones null, artwork URLs of any scheme); src/utils/musicKit
-// decides what the app makes of them.
+// Raw MusicKit values from the native module (nulls, any artwork URL scheme); src/utils/musicKit
+// interprets them.
 
 export interface MusicKitTrack {
   id: string;
