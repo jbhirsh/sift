@@ -206,6 +206,12 @@ jobs:
         # versions it chooses, read from node_modules, hence after npm ci).
         uses: jbhirsh/ci/pins@main
 
+      - name: Prose
+        if: ${{ !inputs.mockup_patch }}
+        # The docs and the words the app shows are held to short sentences
+        # (jbhirsh/ci's prose/rules.ts says what counts and why).
+        uses: jbhirsh/ci/prose@main
+
       # The package scripts, so a clean pre-commit hook means a clean CI.
       - name: Lint
         if: ${{ !inputs.mockup_patch }}
