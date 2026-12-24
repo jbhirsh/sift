@@ -5,17 +5,12 @@ import { useSift } from '../../src/context/SiftContext';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { Track } from '../../src/types';
 
-// React Native's index loads each component the first time it's read, and
-// TouchableOpacity brings Animated and the rest with it: on a cold Jest cache
-// the first test spent over a second of its 5-second timeout loading it. Read
-// here, that loading happens once as the file loads, inside no test's timeout.
+// On a cold cache, loading components took over 1 s of the 5 s timeout. Loading here keeps it
+// outside any test.
 void [View, TouchableOpacity, Text];
 
-// The Sift screen and its player controls each call useMusicProvider. Each
-// call used to own a provider instance and a poller; with the real mock
-// provider (one player per instance), the screen's idle instance reported 0
-// and overwrote the position, so the clock stuck at 0:00 and E2E flow 12
-// failed. Now they share one provider and one poller (#144).
+// Sift screen and controls both call useMusicProvider. Separate pollers once let an idle instance
+// report 0 and stick the clock (E2E flow 12). Now they share one (#144).
 
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   __esModule: true,

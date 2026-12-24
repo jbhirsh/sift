@@ -7,8 +7,8 @@ import { resetRemovalRetries, useMusicProvider } from '../../src/hooks/useMusicP
 import { forgetRemovals, logRemoval, removeFromHistory } from '../../src/services/RemovalHistoryStore';
 import type { MusicProvider, SiftSource, Track } from '../../src/types';
 
-// Removals and restores that overlap, a removal that failed, decisions from
-// a saved session being discarded, and Music access on resume.
+// Overlapping removals and restores, failed removals, discarded saved-session decisions, and Music
+// access on resume.
 
 jest.mock('@sentry/react-native', () => ({
   setTag: jest.fn(),
@@ -77,9 +77,8 @@ const trackA: Track = {
 };
 const trackB: Track = { ...trackA, id: 'b', name: 'Track B' };
 const mix: SiftSource = { type: 'playlist', playlist: { id: 'p1', name: 'Mix', trackCount: 2 } };
-// A provider that edits the playlist being sifted (none today: Apple Music
-// collects every Remove in "Sift — Removed"), for the path another
-// service would take.
+// A provider that edits the sifted playlist (none today: Apple Music collects Removes), for other
+// services.
 const editing = 'spotify' as unknown as MusicProvider;
 
 let api!: ReturnType<typeof useMusicProvider>;

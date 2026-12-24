@@ -15,13 +15,9 @@ import { importSiftedKeeps } from '../../src/services/SiftedImport';
 import { deletedInMusicCount } from '../../src/services/DeletedInMusic';
 import { NO_FILTER, type MusicProvider, type RemovalRecord, type Track } from '../../src/types';
 
-// Companion to useMusicProvider.test.tsx, with stand-ins for the provider ref
-// and SiftContext that a test sets (and swaps between renders): each
-// callback reaches the provider and state of the render it's called from,
-// not a stale one (its useCallback dependencies); what each reports to
-// Sentry; and the provider-agnostic paths Apple Music doesn't take (a
-// provider whose Remove edits the playlist or library rather than
-// collecting songs in "Sift — Removed").
+// Companion to useMusicProvider.test.tsx with test-set stand-ins for the provider ref and
+// SiftContext. Checks callbacks reach the current render's provider and state, and Sentry reports.
+// Also covers provider-agnostic paths Apple Music skips (Remove editing playlist or library).
 
 jest.mock('@sentry/react-native', () => ({
   addBreadcrumb: jest.fn(),
@@ -116,10 +112,7 @@ function makeState(overrides: Partial<SiftState> = {}): SiftState {
 
 type Hook = ReturnType<typeof useMusicProvider>;
 
-/**
- * Render with provider A, then swap in provider B (a new ref) and a new
- * dispatch, and return the hook as the second render left it.
- */
+/** Render with provider A, swap in B and a new dispatch, return the second render's hook. */
 async function swapped(state: Partial<SiftState> = {}) {
   const a = makeProvider();
   const b = makeProvider();

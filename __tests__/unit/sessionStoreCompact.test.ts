@@ -8,8 +8,7 @@ jest.mock('@sentry/react-native', () => ({
 
 // The store against async-storage's in-memory mock (#150).
 let store: typeof SessionStoreModule;
-// The store module afresh, as after an app relaunch, on the same storage
-// (and the same mock functions, so calls can be checked).
+// A fresh store module, as after relaunch, on the same storage and mocks.
 const asyncStorageModule = jest.requireMock('@react-native-async-storage/async-storage');
 const AsyncStorage = asyncStorageModule.default as {
   getItem: jest.Mock;

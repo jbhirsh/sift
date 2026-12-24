@@ -91,9 +91,8 @@ describe('the touch mark store', () => {
 });
 
 describe('TouchOverlay', () => {
-  // The overlay's frames and fades run on fake time (performance.now follows
-  // Date.now, helpers/clock.setup.ts), moved on by exactly the time each
-  // step needs rather than waited out.
+  // Frames and fades run on fake time (performance.now follows Date.now, helpers/clock.setup.ts),
+  // advanced exactly as needed.
   beforeEach(() => jest.useFakeTimers());
   afterEach(async () => {
     // Let any held ring scale out so the shared store starts empty.

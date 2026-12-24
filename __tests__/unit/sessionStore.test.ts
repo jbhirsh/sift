@@ -12,9 +12,8 @@ jest.mock('@sentry/react-native', () => ({
   addBreadcrumb: jest.fn(),
 }));
 
-// The store keeps module state (the track list it last wrote, whether a
-// legacy session may remain), so each test gets a fresh copy of the module
-// and of its mocks.
+// The store keeps module state (last track list, legacy flag), so each test gets fresh module and
+// mocks.
 let saveSession: typeof SessionStoreModule.saveSession;
 let loadSession: typeof SessionStoreModule.loadSession;
 let clearSession: typeof SessionStoreModule.clearSession;
@@ -174,8 +173,7 @@ describe('saveSession error handling', () => {
 
     await saveSession(sampleSession);
 
-    // Pins both the reported error and the exact tag payload so mutations that
-    // blank the flow string or empty the tags object are caught.
+    // Pins error and tag payload, catching blanked flow or emptied tags.
     expect(Sentry.captureException).toHaveBeenCalledTimes(1);
     expect(Sentry.captureException).toHaveBeenCalledWith(error, {
       tags: { flow: 'session-save' },
@@ -203,8 +201,7 @@ describe('clearSession error handling', () => {
 
     await clearSession();
 
-    // Pins the breadcrumb category, level, and message text so mutations that
-    // empty the breadcrumb object, blank the level, or blank the message survive no more.
+    // Pins breadcrumb category, level and message, so emptied or blanked mutants die.
     expect(Sentry.addBreadcrumb).toHaveBeenCalledTimes(1);
     expect(Sentry.addBreadcrumb).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -258,8 +255,7 @@ describe('loadSession with a session saved by a different build', () => {
     expect(Sentry.captureException).toHaveBeenCalledWith(expect.any(Error), {
       tags: { flow: 'session-load' },
     });
-    // Moved aside, never destroyed: the raw JSON is kept under another key
-    // before the live key is cleared, so a validator bug is recoverable.
+    // Moved aside under another key before clearing, so a validator bug is recoverable.
     expect(mockSetItem).toHaveBeenCalledWith('sift_session.invalid', JSON.stringify(stored));
     expect(mockSetItem.mock.invocationCallOrder[0]).toBeLessThan(mockRemoveItem.mock.invocationCallOrder[0]);
     expect(mockRemoveItem).toHaveBeenCalledWith('sift_session');
@@ -304,9 +300,8 @@ describe('loadSession with a session saved by a different build', () => {
   });
 
   it('resumes a legacy session with its id-less tracks removed', async () => {
-    // Builds before local files were skipped saved them with id null (they
-    // came from Spotify, since removed: a Spotify session itself is now set
-    // aside, see validators).
+    // Builds before local files were skipped saved them with id null (from removed Spotify; see
+    // validators).
     const local = (n: number) => ({ ...sampleSession.tracks[0], id: null, name: `Local ${n}` });
     const t = (id: string) => ({ ...sampleSession.tracks[0], id });
     const legacy = {

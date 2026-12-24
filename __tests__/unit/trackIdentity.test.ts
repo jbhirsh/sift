@@ -61,8 +61,7 @@ describe('sameSong', () => {
   });
 
   test('documents the accepted collision: distinct tracks a second apart', () => {
-    // Same-titled interludes by the same artist within a second of each
-    // other DO collide: the deliberate trade-off (see the doc comment) for
+    // Same-titled interludes, same artist, within a second DO collide: the deliberate trade-off for
     // surviving Apple Music id reassignment.
     const interludeAlbumOne = makeTrack({
       id: 'a1',

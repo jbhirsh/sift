@@ -2,10 +2,8 @@ import * as fc from 'fast-check';
 import { primaryArtist, sortName, sortTracks } from '../../src/utils/sorting';
 import type { SortOrder, Track } from '../../src/types';
 
-// Property-based tests: whatever the library holds (missing or garbled
-// dates, empty names, "The" bands, featured guests, missing track numbers),
-// a sort only reorders it and puts it in the order it promises. The example
-// tests in sorting.test.ts pin the orders themselves.
+// Property tests: whatever the library holds (garbled dates, "The" bands, missing numbers), a sort
+// only reorders, in the promised order. sorting.test.ts pins orders.
 
 const ORDERS: SortOrder[] = ['least-played', 'most-played', 'oldest', 'newest', 'artist', 'album', 'random'];
 
@@ -94,9 +92,8 @@ describe('sortTracks properties', () => {
     await fc.assert(
       fc.property(tracks, (list) => {
         const runs = sortTracks(list, 'artist').map((t) => sortName(primaryArtist(t.artist)));
-        // Two names are one artist when the sort's collator ties them ('0'
-        // and '00', 'é' and 'e'); one that comes back after a different
-        // one splits that artist.
+        // Names tied by the collator ('0', '00'; 'é', 'e') are one artist; a return after another
+        // splits it.
         const same = (a: string, b: string) => collator.compare(a, b) === 0;
         const seen: string[] = [];
         runs.forEach((key, i) => {

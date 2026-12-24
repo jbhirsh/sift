@@ -1,10 +1,8 @@
 import * as fc from 'fast-check';
 import { REDACTED, scrubEvent, scrubText } from '../../src/utils/sentryScrub';
 
-// Property-based tests (#147): whatever a song or playlist is called, a
-// quoted name or a URL query carrying it never leaves the device. The
-// example tests in sentryScrub.test.ts pin the formats; these try names
-// nobody thought to write down (emoji, apostrophes, brackets, spaces).
+// Property tests (#147): quoted names or URL queries never leave the device. sentryScrub.test.ts
+// pins formats; these try unthought-of names.
 
 // A name as it could appear inside quotes: anything but the quote marks.
 const songName = fc.string({ unit: 'grapheme', minLength: 1, maxLength: 20 }).filter((s) => !/["“”]/.test(s));

@@ -1,17 +1,13 @@
 import { COLORS, GRADIENTS } from '../../src/theme';
 import { contrastRatio } from '../helpers/contrast';
 
-// The (foreground, background) pairs the app draws on its opaque surfaces,
-// per theme, held to WCAG AA: 4.5:1 for text, 3:1 for non-text (tracks,
-// glyphs). A new pair goes here when a screen starts drawing it; this checks
-// real uses, not every token against every surface. Text on glass over a
-// gradient (the resume sheet, the Done summary) isn't modeled here.
+// The (foreground, background) pairs drawn on opaque surfaces, held to WCAG AA: 4.5:1 text, 3:1
+// non-text. Add pairs when screens draw them. Glass over gradients isn't modeled.
 //
-// Not covered, deliberately: keep/remove/skip as icons and stat dots (2.2:1
-// on white) always sit next to a text label that carries the meaning.
+// keep/remove/skip icons and dots (2.2:1 on white) are deliberately uncovered: labels carry
+// meaning.
 //
-// Blue has two tokens because one blue can't do both jobs in dark mode:
-// accent for blue text and accentFill for buttons under a white label.
+// Blue needs two dark tokens: accent for text, accentFill under white labels.
 
 const TEXT = 4.5;
 const NON_TEXT = 3;
@@ -36,10 +32,8 @@ function pairs(scheme: 'light' | 'dark'): Pair[] {
     ...pairsOn(c.surface, 'surface'),
     // Primary buttons: white label on the fill blue.
     [`white text on accent button`, '#FFFFFF', c.accentFill, TEXT],
-    // Sift screen: action captions and time labels, and the progress and
-    // seek tracks, over both ends of the sifting gradient. The progress fill
-    // must stand apart from its track, not just from the background, or how
-    // far along you are reads by hue alone.
+    // Sift captions, time labels and tracks over both gradient ends. Progress fill must contrast
+    // its track, or progress reads by hue alone.
     [`action caption on sift top`, c.textSecondary, siftTop, TEXT],
     [`action caption on sift bottom`, c.textSecondary, siftBottom, TEXT],
     [`progress track on sift top`, c.textTertiary, siftTop, NON_TEXT],

@@ -188,8 +188,7 @@ describe('changing a decision', () => {
     await expect(change(trackA, 'keep')).resolves.toBe(true);
     expect(markReviewed).toHaveBeenCalledTimes(1);
     expect(sift.state.pending).toBeNull();
-    // Whatever re-sends what's held (Done mounting, the next decision,
-    // the screen going away) sends nothing more.
+    // Whatever re-sends held decisions (Done, next decision, unmount) sends nothing more.
     await act(async () => {
       send(sift.state.pending);
       send(held);

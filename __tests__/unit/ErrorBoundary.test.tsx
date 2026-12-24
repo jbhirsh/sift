@@ -5,12 +5,8 @@ import { ErrorBoundary } from '../../src/components/ErrorBoundary';
 import { ThemeProvider } from '../../src/theme/ThemeContext';
 import { SiftProvider, useSift } from '../../src/context/SiftContext';
 
-// React Native's index loads each component the first time it's read, and the
-// music provider tries to load expo-musickit the first time a test renders it,
-// which first loads the whole expo package (expo-asset reads Image): on a cold
-// Jest cache Restart's test spent 1.5-2 s of its 5-second timeout on that.
-// Imported and read here, that loading happens once as the file loads, inside
-// no test's timeout.
+// React Native loads components lazily, and the provider loads all of expo via expo-musickit. On a
+// cold cache this took 1.5-2 s of Restart's 5 s. Loading here keeps it outside any test.
 import 'expo';
 void [Text, Pressable];
 

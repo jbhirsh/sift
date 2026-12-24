@@ -1,11 +1,9 @@
 import * as fc from 'fast-check';
 import { createSerialQueue } from '../../src/utils/serialQueue';
 
-// Property-based test: a native playlist removal reads the playlist and
-// writes it back, so two writes at once would undo each other, and
-// AppleMusicProvider runs every library write through this queue. Whatever mix of quick, slow and
-// failing jobs is queued, each starts only after the one before it has
-// settled, in the order queued, and every caller gets its own job's result.
+// Property test: AppleMusicProvider runs all library writes through this queue, since concurrent
+// writes undo each other. Each job starts after the previous settles, in order, returning its own
+// result.
 
 // A job: how many microtask turns it takes, and whether it fails.
 const job = fc.record({ turns: fc.nat({ max: 5 }), fails: fc.boolean() });
@@ -18,8 +16,7 @@ describe('createSerialQueue properties', () => {
   test('jobs run one at a time, in order, each caller getting its own outcome', async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(job, { minLength: 1, maxLength: 12 }), async (jobs) => {
-        // Long enough that no stall timer fires: every job here settles
-        // within a few microtask turns, and settling clears its timers.
+        // No stall timer fires: jobs settle within microtasks, clearing timers.
         const queue = createSerialQueue(60_000);
         const log: string[] = [];
         let running = 0;

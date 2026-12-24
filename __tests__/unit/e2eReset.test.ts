@@ -1,5 +1,5 @@
-// A fresh start for an E2E flow without reinstalling the app: decided once
-// as services/e2eReset loads, from the build and the launch argument.
+// A fresh start without reinstalling: decided once as services/e2eReset loads, from build and
+// launch argument.
 type ResetModule = typeof import('../../src/services/e2eReset');
 
 function loadWith(tracing: boolean, launchArgument: () => unknown, clearing = () => Promise.resolve()) {

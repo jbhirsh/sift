@@ -137,11 +137,9 @@ describe('singsTitle', () => {
 });
 
 describe('findChorusStart on real songs', () => {
-  // Timings and line-repetition structure of real songs from LRCLIB, with the
-  // lyrics replaced by placeholders (see the fixture). Each expectation was
-  // checked against the song: on the chorus's first line, except Blinding
-  // Lights (its pre-chorus, 7 s early) and Uptown Funk/HUMBLE. (the hook).
-  // Seven Nation Army and Bohemian Rhapsody have no repeated chorus.
+  // Real LRCLIB songs' timings and repetition, lyrics replaced by placeholders. Expected: the
+  // chorus's first line, except Blinding Lights (pre-chorus, 7 s early) and Uptown Funk/HUMBLE.
+  // (the hook). Two have no repeated chorus.
   it.each(songs.map((s) => [s.title, s] as const))('%s', (_, song) => {
     const match = findChorusStart(parseSyncedLyrics(song.lrc), {
       title: song.title,
@@ -550,8 +548,7 @@ describe('edge cases', () => {
         [84, 'r'],
       ]),
     );
-    // a-b sung three times in a row (2 × 3 = 6) ties p-q-r (3 × 2), and the
-    // earlier one wins the tie.
+    // a-b sung thrice (2 × 3 = 6) ties p-q-r (3 × 2); the earlier wins.
     expect(findChorusStart(lines, { title: 'unsung', duration })).toEqual({
       time: 30,
       method: 'block',

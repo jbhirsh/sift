@@ -1,5 +1,4 @@
-// Whether a launch draws touches, decided once as services/touchOverlay
-// loads: only the E2E build, and only when the launch argument asks.
+// Decided once as services/touchOverlay loads: only the E2E build with the launch argument.
 function showTouchesWith(tracing: boolean, launchArgument: () => unknown): boolean {
   let result = false;
   jest.isolateModules(() => {

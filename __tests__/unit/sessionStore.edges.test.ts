@@ -2,10 +2,8 @@ import type * as SessionStoreModule from '../../src/services/SessionStore';
 import type { SiftSession, Track } from '../../src/types';
 import { isSiftSession } from '../../src/utils/validators';
 
-// SessionStore's edges, against an in-memory storage whose calls can be
-// checked: which keys a load reads, the exact error each rejected record is
-// reported with, when a save still removes the legacy key, and what a legacy
-// playlist session hands the reviewed ledger and the "- Sifted" import.
+// SessionStore's edges on in-memory storage. Checks keys read, exact rejection errors, legacy-key
+// removal, and legacy playlist sessions' ledger and import handoff.
 
 const mockDisk = new Map<string, string>();
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -155,8 +153,7 @@ describe('the error a rejected record is reported with', () => {
 });
 
 test('never resumes an invalid session, even when its list comes from memory', async () => {
-  // The list on mockDisk is valid (JSON turned the date into a string), but the
-  // array this store holds, and would resume with, is not.
+  // mockDisk's list is valid (date stringified), but the store's held array isn't.
   const odd = [{ ...track('a'), dateAdded: new Date(0) as unknown as string }];
   await store.saveSession({ ...session, tracks: odd, cursor: 0, kept: [] });
   const result = await store.loadSession();

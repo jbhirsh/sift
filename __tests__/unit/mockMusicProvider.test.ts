@@ -238,8 +238,7 @@ describe('MockMusicProvider', () => {
       throw new Error('Road Trip and Road Trip - Sifted must both be seeded');
     }
 
-    // Its tracks must be some of Road Trip's, so a save of Road Trip's
-    // keeps has some already there and some to add.
+    // Must be some of Road Trip's tracks, so saving has some present and some to add.
     const sourceTracks = await flushAsync(provider.loadPlaylistTracks(roadTrip.id));
     const siftedTracks = await flushAsync(provider.loadPlaylistTracks(sifted.id));
     expect(siftedTracks.length).toBeGreaterThan(0);
@@ -298,17 +297,14 @@ describe('MockMusicProvider', () => {
     const before = provider.getPlaybackState().position;
     // ~5s of playback has elapsed before the redundant resume.
     expect(before).toBeGreaterThan(4);
-    // resume() is guarded on `!this.playing`; calling it while already
-    // playing must be a no-op. A mutant that drops the guard re-seeds
-    // playStartPosition from the stale `this.position` (still 0) and resets
-    // playStartTime, snapping the reported position back toward 0.
+    // resume() while playing must no-op. A mutant dropping the guard re-seeds playStartPosition
+    // from stale 0, snapping position back.
     await provider.resume();
     expect(provider.getPlaybackState().position).toBeCloseTo(before, 1);
   });
 
   /**
-   * Drain the microtask queue without advancing fake timers, so a promise
-   * that should still be waiting on a setTimeout has every chance to settle
+   * Drain microtasks without advancing fake timers, so a setTimeout-bound promise could settle
    * early if the delay were removed.
    */
   async function flushMicrotasks(): Promise<void> {
@@ -389,10 +385,7 @@ describe('MockMusicProvider failure injection (EXPO_PUBLIC_MOCK_FAIL_ADDS / _REM
     }
   });
 
-  /**
-   * Fresh copy of the module so its launch-wide failure counter starts at
-   * zero — mirroring a fresh app launch, which is the knob's unit of scope.
-   */
+  /** A fresh module copy resets its launch-wide failure counter, like a new app launch. */
   function freshMockClass(): typeof MockMusicProvider {
     let fresh: typeof MockMusicProvider | undefined;
     jest.isolateModules(() => {
@@ -416,11 +409,8 @@ describe('MockMusicProvider failure injection (EXPO_PUBLIC_MOCK_FAIL_ADDS / _REM
   test('"2" rejects the first two adds launch-wide (across instances), then succeeds', async () => {
     process.env[ENV_KEY] = '2';
     const Fresh = freshMockClass();
-    // Two instances on purpose: in the app every useMusicProvider hook
-    // constructs its own provider (keeps add through the sifting screen's,
-    // the Done fallback saves through its own), and the injection must
-    // count them as one series or the E2E flow could never reach the
-    // failed-save state.
+    // Two instances on purpose: each useMusicProvider hook once built its own provider. Injection
+    // must count them as one series, or E2E never reaches failed-save.
     const first = new Fresh();
     const second = new Fresh();
     await expect(first.addToPlaylist('p1', ['t1'])).rejects.toThrow(
