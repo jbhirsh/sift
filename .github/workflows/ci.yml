@@ -59,10 +59,10 @@ jobs:
       contents: read
       pull-requests: read
     # Whether anything affects the app or simulator jobs, so macOS jobs can skip
-    # docs-only PRs. A step here adds no status check. `check` always runs, so
-    # none is left pending, unlike `paths-ignore`.
+    # docs-only and comment-only PRs. A step here adds no status check. `check`
+    # always runs, so none is left pending, unlike `paths-ignore`.
     outputs:
-      code: ${{ steps.filter.outputs.code }}
+      code: ${{ steps.comments.outputs.code || steps.filter.outputs.code }}
       app_key: ${{ steps.app-key.outputs.key }}
       app_cached: ${{ steps.app-cache.outputs.cache-hit }}
       maestro_version: ${{ steps.maestro.outputs.version }}
@@ -82,6 +82,7 @@ jobs:
         id: filter
         with:
           predicate-quantifier: 'every'
+          list-files: json
           filters: |
             code:
               - '**'
@@ -117,8 +118,8 @@ jobs:
 
       - run: npm ci
 
-      # The app's cache key: native fingerprint plus build recipe (scripts,
-      # build job, env; not comments). JavaScript is excluded:
+      # The app's cache key: native fingerprint plus build recipe (both scripts
+      # whole; this file's env, defaults, build job). JavaScript is excluded:
       # scripts/apply-js-bundle.sh injects it. Ubuntu's hash needn't match a
       # Mac's. (yq is mikefarah's.)
       - name: App cache key
@@ -228,9 +229,40 @@ jobs:
         if: ${{ !inputs.mockup_patch }}
         run: npm audit --omit=dev --audit-level=critical
 
-  # Native-affecting files a PR changed; the build job runs only then. No
-  # trigger `paths`: a skipped workflow leaves the required check "Expected", a
-  # skipped job passes. ci.yml's build part is in the cache key.
+      # A PR whose `code` files changed only comments builds and runs the same
+      # app, so `code` turns false (jbhirsh/ci#417). Last, so the checkout is
+      # not linted or tested. If either step fails, `code` stands.
+      - name: Check out jbhirsh/ci's comment-only check
+        id: tools
+        if: github.event_name == 'pull_request' && steps.filter.outputs.code == 'true'
+        continue-on-error: true
+        uses: actions/checkout@v7
+        with:
+          repository: jbhirsh/ci
+          path: .ci-tools
+          persist-credentials: false
+
+      - name: Whether only comments changed
+        id: comments
+        if: steps.tools.outcome == 'success'
+        continue-on-error: true
+        env:
+          FILES: ${{ steps.filter.outputs.code_files }}
+        # HEAD is GitHub's merge of the PR into its base, so HEAD^1 is the base.
+        run: |
+          git fetch --quiet --no-tags --depth=2 origin "$GITHUB_SHA"
+          node --input-type=module <<'JS'
+          import { appendFileSync } from 'node:fs';
+          import { codeChanges } from './.ci-tools/comment-only/git.ts';
+          const files = new Set(JSON.parse(process.env.FILES));
+          const code = codeChanges(process.cwd(), 'HEAD^1', 'HEAD').filter((file) => files.has(file));
+          console.log(code.length ? `Code changed: ${code.join(', ')}` : 'Only comments changed.');
+          if (code.length === 0) appendFileSync(process.env.GITHUB_OUTPUT, 'code=false\n');
+          JS
+
+  # Native-affecting files a PR changed; these always build. No trigger
+  # `paths`: a skipped workflow leaves the required check "Expected", a skipped
+  # job passes. ci.yml's build part is in the cache key.
   changes:
     name: Detect native changes
     if: github.event_name == 'pull_request'
@@ -381,7 +413,7 @@ jobs:
           path: build/js
           retention-days: 7
 
-  # A settled simulator for the three simulator jobs, made when uncached.
+  # A settled simulator for the simulator jobs, made when uncached.
   # First-boot chores timed out the audit (#215). scripts/settle-simulator.sh
   # makes it. A miss boots fresh. Nothing waits; never fails; not required.
   simulator-snapshot:
@@ -457,10 +489,10 @@ jobs:
           echo "$line"
           echo "$line" >> "$GITHUB_STEP_SUMMARY"
 
-  # The two simulator jobs share setup (.github/actions/simulator-app) and run
-  # side by side.
+  # Two simulator jobs share .github/actions/simulator-app, in
+  # parallel.
   #
-  # `!cancelled()`: `build` is usually skipped. Docs-only PRs skip them. Main
+  # `!cancelled()`: `build` is usually skipped. Docs- or comment-only PRs skip both. Main
   # pushes and mockups run only pictures.
   #
   # Pinned to macos-26: Expo SDK 58 needs Xcode 26.4+ (macos-15's 16.4 can't).
@@ -599,8 +631,8 @@ jobs:
           retention-days: 7
 
   # The required audit check, reported on Ubuntu from the E2E job's result.
-  # Skipped with it: the required E2E Tests check holds the merge, and
-  # re-running it reruns this.
+  # Skipped when that job is skipped or cancelled. When cancelled, the required
+  # E2E Tests check holds the merge; re-running it reruns this.
   a11y:
     name: Accessibility audit
     needs: [e2e]
