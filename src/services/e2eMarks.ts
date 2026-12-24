@@ -1,9 +1,5 @@
-// E2E only: named moments the app has reached, which a Maestro flow or the
-// accessibility audit waits for instead of a clock (jbhirsh/ci#58). The
-// app marks them here; components/E2eMarker shows one as a hidden element
-// with its name as testID, in the E2E build only (services/trace's
-// `tracing`). Plain functions, so services and the state layer can mark;
-// hooks/useE2eMark reads one in a component.
+// E2E only: named moments flows or the audit wait for, not clocks (jbhirsh/ci#58). E2eMarker shows
+// them in E2E builds. Plain functions, so services and state can mark.
 
 const marked = new Set<string>();
 const listeners = new Set<() => void>();

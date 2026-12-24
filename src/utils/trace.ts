@@ -1,6 +1,5 @@
-// The E2E trace's pure parts: when a build writes it, what a line looks
-// like, which actions it names, and the arithmetic behind its touch lag and
-// stall lines. services/trace writes the lines.
+// Pure trace parts: when to write, line format, named actions, lag and stall math. services/trace
+// writes.
 
 /** What a trace line may carry: ids, counts and flags, never a song's name. */
 export type TraceData = Readonly<Record<string, string | number | boolean>>;
@@ -9,11 +8,8 @@ export type TraceData = Readonly<Record<string, string | number | boolean>>;
 export const TRACE_TAG = '[sift-trace]';
 
 /**
- * `log`: every event is a line in the system log. Only a release build on
- * the mock provider, which is only ever the E2E build: a dev build would
- * just fill Metro with them, and a real one has no use for them.
- * `breadcrumb`: no lines; a turned-away tap becomes a Sentry breadcrumb,
- * which leaves the phone only with an error report.
+ * `log`: every event logged, only in release on the mock (E2E). `breadcrumb`: no lines; refused
+ * taps leave a Sentry breadcrumb.
  */
 export type TraceMode = 'log' | 'breadcrumb';
 
@@ -38,9 +34,8 @@ export function formatTraceLine(seq: number, elapsedMs: number, event: string, d
 }
 
 /**
- * The trace's name for an action, or null for one it leaves out: the
- * playback poller's position ticks, twice a second, would bury the rest.
- * Only the type and plain fields: a track never goes in a line.
+ * Trace name of an action, or null (position ticks would bury the rest). Type and plain fields
+ * only, never tracks.
  */
 export function describeAction(action: { type: string; decision?: unknown; phase?: unknown }): TraceData | null {
   if (action.type === 'SET_PLAYBACK_POSITION') return null;

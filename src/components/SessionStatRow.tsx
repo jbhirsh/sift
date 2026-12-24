@@ -16,10 +16,8 @@ interface SessionStatRowProps {
 }
 
 /**
- * Kept / removed / skipped / remaining counts for a saved session, shared by
- * the resume sheet and Setup's inline resume block so both describe a
- * session the same way (#142). Counts are compacted (2,655 → "2.6k") so a
- * big library fits; the accessibility label carries the exact number.
+ * Kept/removed/skipped/remaining counts, shared by the resume sheet and Setup (#142). Counts
+ * compacted (2,655 → "2.6k"); the label keeps exact numbers.
  */
 export default function SessionStatRow({
   kept,
@@ -64,8 +62,7 @@ export default function SessionStatRow({
 
 const styles = StyleSheet.create({
   statsRow: {
-    // Full width even in a parent that centers its children (Setup's
-    // button section), or space-around has no room and the labels touch.
+    // Full width even in centering parents (Setup), or labels touch.
     alignSelf: 'stretch',
     flexDirection: 'row',
     justifyContent: 'space-around',

@@ -1,13 +1,8 @@
-// The marks the GIF build draws for each touch (components/TouchOverlay): a
-// phone has no pointer to see, so a recording of the app shows where each
-// finger landed, what it pressed and where it dragged. Pure: the overlay
-// feeds touches in and asks what to draw at a given time.
+// Marks GIF builds draw for touches (TouchOverlay): where fingers landed and dragged. Pure.
 
 /**
- * How long a press ring takes to scale in, and to fade out after release.
- * It shows at full strength the instant a finger lands: a scripted tap is
- * over in a few milliseconds, so a ring that faded in would show only its
- * fade-out. The fade-out lasts several frames of a 15 fps GIF.
+ * Press ring timing. Full strength at once, as scripted taps last milliseconds; fade-out spans
+ * several 15 fps frames.
  */
 export const PRESS_IN_MS = 120;
 export const PRESS_OUT_MS = 400;
@@ -65,17 +60,13 @@ export function touchUp(marks: TouchMarks, x: number, y: number, now: number): T
 }
 
 /**
- * A native gesture follows the finger (react-native-gesture-handler's pans:
- * the card swipe, the seek bar). Once one takes over a touch, React Native
- * ends its own copy with a cancel and JavaScript sees no more of it, so the
- * ring would stop where the drag began. The gesture's own updates carry it
- * on, picking the press back up if that cancel already let it go.
+ * A native gesture follows the finger. React Native cancels its copy once a pan takes over, so the
+ * gesture's updates continue the ring, resuming if needed.
  */
 export function touchFollow(marks: TouchMarks, x: number, y: number, now: number): TouchMarks {
   const { press } = marks;
   if (!press) return touchDown(marks, x, y, now);
-  // Held or let go, the move goes on from a held press: touchMove returns a
-  // new object for a held press either way.
+  // Held or let go, move on from a held press: touchMove then returns a new object.
   return touchMove({ ...marks, press: { ...press, upAt: null } }, x, y, now);
 }
 
@@ -94,10 +85,7 @@ export function hasMarks(marks: TouchMarks): boolean {
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
-/**
- * The press ring's scale and opacity at `now`: fully there from the first
- * frame, growing to size while held, then spreading and fading on release.
- */
+/** Ring scale and opacity at `now`: full from frame one, growing while held, fading on release. */
 export function pressLook(press: Press, now: number): { scale: number; opacity: number } {
   if (press.upAt === null) {
     const t = clamp01((now - press.downAt) / PRESS_IN_MS);

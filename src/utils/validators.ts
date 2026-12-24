@@ -13,12 +13,8 @@ import {
 import type { CompactSession, StoredTracks } from './sessionFormat';
 
 /**
- * Type guards for data that enters the app from storage it doesn't control
- * (AsyncStorage, the removal-history file). A file written by an older or
- * newer build, or cut short by a crash mid-write, can parse as JSON and
- * still be the wrong shape; a bare `as` cast then hands the app values that
- * throw far from where they came in. These check the shape once, at the
- * boundary, so the rest of the app can trust the types.
+ * Type guards for stored data, which may be old, new or truncated JSON with wrong shapes. Checked
+ * once at the boundary.
  */
 
 type UnknownRecord = Record<string, unknown>;
@@ -90,11 +86,8 @@ export function isSiftSource(value: unknown): value is SiftSource {
 }
 
 /**
- * A removal-history record usable by the app. Deliberately checks only what
- * is read from history — `track.id`, `source.type` and, for playlists,
- * `source.playlist.id` (the store's filters and the sift-load exclusion) —
- * so harmless drift in the other fields doesn't make a record count as
- * malformed and get dropped.
+ * A usable history record. Checks only fields read (`track.id`, `source.type`,
+ * `source.playlist.id`), so other drift doesn't drop records.
  */
 export function isRemovalRecord(value: unknown): value is RemovalRecord {
   if (!isObject(value) || !isObject(value.track) || typeof value.track.id !== 'string') {
@@ -108,9 +101,8 @@ export function isRemovalRecord(value: unknown): value is RemovalRecord {
 }
 
 /**
- * A record main's builds wrote for a Spotify local file: its track id is
- * null. Local files are now skipped when tracks load, so such a record can
- * never match a track again; it is expected legacy data, not corruption.
+ * A Spotify local file record (null id). Local files are skipped now: expected legacy, not
+ * corruption.
  */
 export function isLegacyLocalFileRecord(value: unknown): boolean {
   return isObject(value) && isObject(value.track) && value.track.id === null;
@@ -122,12 +114,8 @@ function isIdlessTrack(value: unknown): boolean {
 }
 
 /**
- * Bring a session saved by an older build up to the current shape before it
- * is validated. Builds before Spotify local files were skipped saved them as
- * tracks with a null id; they are dropped from every track list here (they
- * are skipped on load now), and the cursor moves back by the number dropped
- * before it so it still points at the same next track. Anything else is
- * returned unchanged for isSiftSession to judge.
+ * Upgrade an older session before validation: drop null-id local-file tracks and move the cursor
+ * back accordingly. Else unchanged.
  */
 export function migrateLegacySession(value: unknown): unknown {
   if (!isObject(value) || !Array.isArray(value.tracks)) return value;
@@ -156,11 +144,7 @@ function isPendingDecision(value: unknown): value is PendingDecision {
   );
 }
 
-/**
- * The fields a full session and a compact one (#150) share, checked the same
- * way for both: the cursor, the sort, when it was saved and the optional
- * rest.
- */
+/** Fields full and compact sessions (#150) share: cursor, sort, saved time and optional ones. */
 function hasSessionFields(value: UnknownRecord): boolean {
   return (
     isFiniteNumber(value.cursor) &&
@@ -188,10 +172,7 @@ export function isSiftSession(value: unknown): value is SiftSession {
 }
 
 /**
- * The keeps a session saved before playlist keeps were remembered was still
- * holding because they never reached "<name> - Sifted" (its pendingKeeps).
- * The field is legacy, so it doesn't decide whether the session loads: only
- * its usable tracks come back, and anything else is no keeps.
+ * Legacy pendingKeeps never sent to "- Sifted". Doesn't affect loading; only usable tracks return.
  */
 export function legacyPendingKeeps(value: unknown): Track[] {
   if (!isObject(value) || !Array.isArray(value.pendingKeeps)) return [];
@@ -208,11 +189,7 @@ export function legacySiftedPlaylistId(value: unknown): string | null {
   return typeof id === 'string' && id !== '' ? id : null;
 }
 
-/**
- * Whether a session was saved by a build that copied playlist keeps into
- * "<name> - Sifted" rather than remembering them (it carries that build's
- * pendingKeeps or siftedPlaylistId).
- */
+/** From a build that copied playlist keeps to "- Sifted" (has pendingKeeps or siftedPlaylistId). */
 export function savedBeforeKeepsRemembered(value: unknown): boolean {
   return isObject(value) && ('pendingKeeps' in value || 'siftedPlaylistId' in value);
 }

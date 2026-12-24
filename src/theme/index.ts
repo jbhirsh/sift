@@ -21,17 +21,15 @@ export const SETTINGS_BUTTON = {
   top: SPACING.base,
 } as const;
 
-// The one content column for every screen but Sift (#149): full width on a
-// phone, centered and capped on iPad so buttons and lists don't stretch to
-// 1,100 points. Spread into a container's style.
+// One content column except Sift (#149): full width on phones, capped on iPad. Spread into
+// container style.
 export const CONTENT_COLUMN = {
   width: '100%',
   maxWidth: 560,
   alignSelf: 'center',
 } as const;
 
-// The Undo pill (#152). The Sift screen centres it on the action buttons'
-// label row, which it replaces while shown, so it needs no space of its own.
+// The Undo pill (#152) replaces the button labels, needing no space.
 export const UNDO_PILL = {
   height: SPACING['2xl'] + SPACING.sm,
   iconSize: 14,
@@ -46,10 +44,8 @@ export const RADIUS = {
   xl: 20, // the main interactive cards
 } as const;
 
-// Semantic colors (iOS system equivalents). keep/remove/skip are for fills
-// and icons in both themes. As TEXT they fail contrast on light backgrounds
-// (green and orange are about 2.2:1 on white), so text uses the per-theme
-// keepText/removeText/skipText below, which reach 4.5:1.
+// Semantic colors. keep/remove/skip are fills and icons only; as text they fail contrast on light
+// backgrounds (green, orange about 2.2:1). Text uses keepText/removeText/skipText (4.5:1).
 export const COLORS = {
   keep: '#34C759', // System green
   remove: '#FF3B30', // System red

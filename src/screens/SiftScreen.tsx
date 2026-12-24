@@ -49,22 +49,19 @@ import { trace } from '../services/trace';
 import { createDecisionGuard } from '../utils/decisionGuard';
 
 const SEGMENT_COUNT = 10;
-// How long after a press before the next decision can be pressed: a Skip's
-// settle; a button's Keep or Remove, its 300 ms fly-off; a swipe, its 200 ms
-// fly-off and 150 ms more as the next card lands, so a tap meant for the
-// swiped card can't decide the next one.
+// Wait before the next decision can be pressed. A Skip settles; a button flies off in 300 ms. A
+// swipe takes 200 ms plus 150 ms, so a tap meant for it can't decide the next.
 const SKIP_HOLD_MS = 300;
 const BUTTON_HOLD_MS = 300;
 const SWIPE_HOLD_MS = 350;
 
-// A touch stamped further from now than this is on some other clock: judge
-// it as now, rather than hold the guard for years.
+// A touch stamped further than this from now is on another clock. Treat it as now, or the
+// guard holds for years.
 const MAX_TOUCH_AGE_MS = 60_000;
 
 /**
- * When a press happened: when the finger lifted, on the touch's own clock
- * (the same clock as performance.now()), not when JavaScript got to it. A
- * swipe or a VoiceOver action has no touch: now.
+ * When the finger lifted (performance.now()'s clock), not when JavaScript saw it. Swipes and
+ * VoiceOver: now.
  */
 function pressTime(event?: GestureResponderEvent): number {
   const now = performance.now();
@@ -95,10 +92,8 @@ export default function SiftScreen() {
   );
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
-  // One decision at a time (utils/decisionGuard). Every way to decide, and
-  // Finish, Undo, Back and the decisions list, asks it at the press. No
-  // button is disabled for it and no timer lets it go: both change only when
-  // JavaScript next runs, and after a stall the queued taps run first.
+  // One decision at a time (utils/decisionGuard): every decide, Finish, Undo, Back and list press
+  // asks it. No disabled buttons or timers: after a stall queued taps run first.
   const [guard] = useState(createDecisionGuard);
   // Decisions pressed while the one before wasn't on screen yet: each runs
   // once that one is, with its state.
@@ -107,10 +102,8 @@ export default function SiftScreen() {
   const [isAnimating, setIsAnimating] = useState(false);
   const programmaticOffset = useSharedValue(0);
 
-  // One-time note on the first Apple Music library remove (#141): Apple
-  // doesn't let apps delete library songs, so say where they went. Inline
-  // under the stats, gone with the next decision. The ref starts as "seen"
-  // so nothing shows before the stored flag has loaded.
+  // One-time note on the first Apple Music removal (#141): songs can't be deleted, so say where
+  // they went. The ref starts "seen" until the flag loads.
   const removeNoteEligible = collectsRemovals(state.provider);
   const seenRemoveNoteRef = useRef(true);
   const [showRemoveNote, setShowRemoveNote] = useState(false);
@@ -155,9 +148,8 @@ export default function SiftScreen() {
     [removeNoteEligible, showSwipeHint],
   );
 
-  // Failed removals: changes that didn't reach the provider, shown during
-  // the sift rather than only on Done, and counted the same way Done counts
-  // them. (A keep writes nothing to the provider, so it can't fail to.)
+  // Failed removals, shown during the sift, counted as Done counts them. Keeps write nothing, so
+  // can't fail.
   const unsynced = failedRemovalCount(state.removed, state.failedRemovalIds);
 
   // Decisions since this screen mounted: one sitting. Finish then Continue
@@ -165,9 +157,8 @@ export default function SiftScreen() {
   const [startCursor] = useState(state.cursor);
   const sessionDecisions = Math.max(0, state.cursor - startCursor);
 
-  // The card's size for the space it gets (#149): the whole space on a
-  // phone; on iPad, clamped so square artwork isn't cropped to a strip.
-  // Until the first layout the stack just fills the area, as on a phone.
+  // Card size for the space (#149): all on phones, clamped on iPad so art isn't cropped. Until
+  // layout, fill the area.
   const { width: windowWidth } = useWindowDimensions();
   const [cardStackSize, setCardStackSize] = useState<{ width: number; height: number } | null>(null);
   const onCardAreaLayout = (event: LayoutChangeEvent) => {
@@ -181,11 +172,8 @@ export default function SiftScreen() {
 
   const progress = state.tracks.length > 0 ? state.cursor / state.tracks.length : 0;
 
-  // Plain function, not useCallback: the React Compiler (enabled in app.json)
-  // memoizes it, and hook-argument freezing is what made the shared-value
-  // write inside a useCallback an immutability violation.
-  // A swipe's card flies off from where it was let go, faster: it's
-  // already moving.
+  // Plain function: the React Compiler memoizes it, and useCallback made the shared-value write an
+  // immutability violation. A swipe flies faster: already moving.
   const runDecision = (decision: Decision, swiped: boolean) => {
     const track = currentTrack;
     const land = () => {
@@ -248,8 +236,7 @@ export default function SiftScreen() {
     trace('cursor', { at: state.cursor, of: state.tracks.length });
   }, [state.cursor, state.tracks.length]);
 
-  // A decision on screen (the card moved): the next waiting one goes, with
-  // this state, or the card can be dragged again.
+  // Card moved: the next queued decision runs with this state, or dragging resumes.
   useEffect(() => {
     const next = guard.shown() ? waitingRef.current.shift() : undefined;
     if (next) runDecisionRef.current(next.decision, next.swiped);
@@ -273,8 +260,7 @@ export default function SiftScreen() {
         <GlassCard intensity="thin" radius={20}>
           <TouchableOpacity
             onPress={() => {
-              // Not while a decision is under way: a Keep or Remove landing
-              // after this would decide on a screen that's gone.
+              // Not mid-decision: it would decide on a gone screen.
               if (guard.underWay()) return;
               // Persist any debounced-but-unsaved decisions before leaving —
               // the autosave effect's cleanup would otherwise cancel them.
@@ -300,9 +286,7 @@ export default function SiftScreen() {
         <GlassCard intensity="thin" radius={20}>
           <TouchableOpacity
             onPress={(event) => {
-              // Not mid-decision: the Keep/Remove animation decides only
-              // when it ends, and finishing first would drop that decision
-              // or land it under Done.
+              // Not mid-decision: finishing would drop it or land under Done.
               if (deciding(event)) return;
               sendPending(state.pending);
               flushPendingSave();
@@ -398,9 +382,8 @@ export default function SiftScreen() {
               key={i}
               style={[
                 styles.progressSegment,
-                // The unfilled track uses textTertiary (3:1 on the background)
-                // so progress doesn't read as loose dashes; the text-colored
-                // fill stays well apart from it (about 5:1), not by hue alone.
+                // Unfilled track uses textTertiary (3:1); the fill stays about 5:1 apart, not by
+                // hue alone.
                 filled ? { backgroundColor: colors.text } : { backgroundColor: colors.textTertiary },
               ]}
             />
@@ -438,8 +421,7 @@ export default function SiftScreen() {
           )}
           {currentTrack != null && (
             <InteractiveCard
-              // A new card per song: it starts in the middle with its own
-              // artwork, never the last card's drag or picture.
+              // A new card per song, never the last one's drag or art.
               key={currentTrack.id}
               track={currentTrack}
               onDecide={handleCardDecide}
@@ -448,9 +430,7 @@ export default function SiftScreen() {
               artworkRetryKey={state.songCacheGeneration}
             />
           )}
-          {/* Over the top of the card, not in the layout: appearing mid-sift
-              must not shrink the card under the user's thumb. Touches pass
-              through to the card. */}
+          {/* Overlaid, so appearing doesn't shrink the card; touches pass through. */}
           <View style={styles.cardOverlay} pointerEvents="none">
             {unsynced > 0 && (
               <Text
@@ -524,11 +504,8 @@ export default function SiftScreen() {
             requestDecision('keep', false, pressTime(event));
           }}
         />
-        {/* Undo the latest decision while it hasn't been sent (#152): in
-            thumb reach, over the buttons' label row, whose labels step aside
-            while it shows. No space of its own, so the card never shrinks or
-            jumps, and clear of the home indicator. After the buttons, so it's
-            drawn over the Skip button's label and takes the tap. */}
+        {/* Undo the unsent decision (#152): in thumb reach over the label row. No space of its own,
+            clear of the home indicator. Drawn after Skip to take its tap. */}
         {showUndo && state.pending && (
           <View style={styles.undoRow} pointerEvents="box-none">
             <UndoPill
@@ -617,9 +594,8 @@ function ActionButton({
   symbolName: string;
   label: string;
   /**
-   * What E2E flows tap. Not the label: on React Native 0.88 the printed
-   * label under the button is an element of its own, which a flow's text
-   * match finds first, and its centre sits where the Undo pill shows.
+   * What E2E taps. Not the label: on React Native 0.88 it is its own element, matched first,
+   * centred under the Undo pill.
    */
   testID: string;
   color: string;

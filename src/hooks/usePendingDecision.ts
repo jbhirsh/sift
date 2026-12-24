@@ -7,28 +7,19 @@ import type { PendingDecision, SiftSession } from '../types';
 import { ledgerKey } from '../utils/reviewedLedger';
 import { undoWindowMs } from '../utils/undoWindow';
 
-// Undo (#152): the latest decision is held in state.pending (saved with the
-// session) and reaches the music service only after the undo window, on the
-// next decision, or when the Sift screen goes away or the app goes to the
-// background. UNDO_LAST takes it back while it's held. A decision a killed
-// app was holding goes out on Resume or, when a new sift replaces that
-// session, through useSendSavedPending first.
+// Undo (#152): the latest decision is held in state.pending and sent after the window, the next
+// decision, or leaving. UNDO_LAST cancels it. A killed app's goes out on Resume or via
+// useSendSavedPending.
 
-/**
- * How long Undo can take back the latest decision (#152): 5 s, except in
- * the E2E build, which lengthens it (utils/undoWindow).
- */
+/** How long Undo works (#152): 5 s, longer in E2E (utils/undoWindow). */
 export const UNDO_WINDOW_MS = undoWindowMs(process.env.EXPO_PUBLIC_UNDO_WINDOW_MS);
 
-// Decisions already sent, by track and time. A decision can be sent from
-// several places at once (the window running out, the next decision, the
-// Sift screen unmounting while Done mounts); it must reach the service once.
+// Sent decisions, by track and time: several places can send one, and it must arrive once.
 const sent = new Set<string>();
 
 /**
- * A sent decision's key. With its decision: a change from the decisions
- * list (useReviseDecision) can carry the same time as the decision it
- * replaces, to the millisecond, and must still go out.
+ * A sent decision's key includes the decision: a list change can share the replaced one's
+ * millisecond.
  */
 function sentKey(pending: PendingDecision): string {
   return `${pending.trackId}@${pending.at}:${pending.decision}`;
@@ -61,9 +52,8 @@ export function useSendPending(): (pending: PendingDecision | null) => void {
       sent.add(key);
       // On disk before it goes out, so a crash mid-call still knows of it.
       if (!alreadySent) flushPendingSave();
-      // Cleared in state whether or not this call sends it: a session
-      // reloaded from before the clear brings it back, and it must not
-      // linger there to be undone after the service acted on it.
+      // Cleared even if already sent: a reloaded session can bring it back, and Undo mustn't offer
+      // it.
       dispatch({ type: 'PENDING_SENT', trackId: pending.trackId, at: pending.at });
       if (alreadySent) return;
       const { tracks, keepTrack: keep, removeTrack: remove } = latest.current;
@@ -77,11 +67,8 @@ export function useSendPending(): (pending: PendingDecision | null) => void {
 }
 
 /**
- * Sends the decision a saved session was still holding when the app was
- * killed, for a session about to be discarded (a new sift or a Start Over
- * instead of Resume). Only Resume would send it otherwise: it would be lost,
- * and the song offered again as if never decided. Its undo window is long
- * over. Sent to that session's own source; nothing in state changes.
+ * Sends a killed app's held decision for a discarded session (new sift or Start Over), or it's
+ * lost. Goes to that session's source; state unchanged.
  */
 export function useSendSavedPending(): (session: SiftSession | null) => void {
   const { removeTrack } = useMusicProvider();
@@ -102,11 +89,7 @@ export function useSendSavedPending(): (session: SiftSession | null) => void {
   );
 }
 
-/**
- * Holds the latest decision for the undo window, then sends it; sends it
- * straight away when the screen goes away or the app leaves the foreground.
- * For the Sift screen.
- */
+/** Holds the latest decision for the window then sends; sends at once on leaving. For Sift. */
 export function useHoldPendingDecision(sendPending: (pending: PendingDecision | null) => void): void {
   const { state } = useSift();
   const pendingRef = useRef(state.pending);
@@ -117,18 +100,15 @@ export function useHoldPendingDecision(sendPending: (pending: PendingDecision | 
   useEffect(() => {
     const pending = state.pending;
     if (!pending) return;
-    // Already sent (a session reloaded from before the send brought it
-    // back): clear it now, before Undo can offer it.
+    // Already sent (reloaded from before): clear before Undo offers it.
     const delay = wasSent(pending) ? 0 : pending.at + UNDO_WINDOW_MS - Date.now();
     const timer = setTimeout(() => sendPending(pending), Math.max(0, delay));
     return () => clearTimeout(timer);
   }, [state.pending, sendPending]);
 
   useEffect(() => {
-    // Only on leaving the app: pulling down Control Center or Notification
-    // Center, or a call banner, makes it 'inactive' for a moment, and Undo
-    // shouldn't vanish for that. (The session is saved on 'inactive', so a
-    // kill from there keeps the held decision for the next launch.)
+    // Only on leaving: Control Center or call banners make it 'inactive' briefly, and Undo
+    // shouldn't vanish. The session is saved then anyway.
     const subscription = AppState.addEventListener('change', (next) => {
       if (next === 'background') sendPending(pendingRef.current);
     });

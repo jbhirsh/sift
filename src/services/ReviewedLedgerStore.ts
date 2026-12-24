@@ -2,22 +2,13 @@ import * as Sentry from '@sentry/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { mergeIntoLedger, parseLedger, removeFromLedger, type ReviewedLedger } from '../utils/reviewedLedger';
 
-// The reviewed ledger (#143). A Keep leaves the song where it is and writes
-// nothing to Apple Music, for a library or a playlist sift alike: this
-// records the kept ids per source (utils/reviewedLedger's ledgerKey, one
-// entry per playlist), and later sifts of that source leave them out.
-// Setup's "Include songs I've already sifted" switch, shown when the
-// selected source has kept songs, brings them back (skipFiltering, for
-// Start Sifting and Start Over); removed songs stay out either way. Skips
-// aren't recorded. A sent keep changed in the decisions list leaves the
-// ledger (unmarkReviewed), and a song restored on Done counts as kept, so
-// it's recorded as one.
+// The reviewed ledger (#143): Keep writes nothing to Music; kept ids are recorded per source and
+// excluded later. "Include songs I've already sifted" (skipFiltering) restores them, not removals.
+// Skips aren't recorded. Changed keeps are unmarked; Done restores count as kept.
 const LEDGER_KEY = 'sift_reviewed_ledger';
 
-// Keeps waiting to be written, by source key. A keep only adds to this and
-// starts a flush if none is running, so a run of quick keeps costs one or two
-// writes rather than one each (the ledger can hold thousands of ids), and a
-// read → merge → write never overlaps another.
+// Pending keeps by source. A keep adds and starts one flush, so quick keeps batch and
+// read-merge-writes never overlap.
 const pending = new Map<string, Set<string>>();
 // The batch a running write is storing, still visible to loads until it lands.
 let writing = new Map<string, Set<string>>();
@@ -26,9 +17,7 @@ let writing = new Map<string, Set<string>>();
 const pendingRemovals = new Map<string, Set<string>>();
 let removing = new Map<string, Set<string>>();
 let flushing: Promise<void> | null = null;
-// Keeps taken back this launch, by source key, until kept again: the
-// one-time "- Sifted" import (services/SiftedImport) must not bring back a
-// keep the user just changed.
+// Keeps undone this launch: the "- Sifted" import (services/SiftedImport) mustn't revive them.
 const takenBackIds = new Map<string, Set<string>>();
 
 function idsIn(batches: Map<string, Set<string>>[], key: string): string[] {
@@ -93,8 +82,7 @@ async function flush(): Promise<void> {
       Sentry.captureException(err, { tags: { flow: 'reviewed-ledger-save' } });
     }
   }
-  // In the same synchronous step as the empty check above, so a keep can't
-  // land in between and be left waiting for the next one.
+  // Same synchronous step as the empty check, so no keep is left waiting.
   writing = new Map();
   removing = new Map();
   flushing = null;

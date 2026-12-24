@@ -72,8 +72,7 @@ export default function DoneScreen() {
   const { colors } = useTheme();
   const { restoreTrack, restoreUnderWay, keepTrack, saveKeptPlaylist } = useMusicProvider();
   const sessionSaved = useE2eMark('session-saved');
-  // A decision still held back (a session resumed straight to Done, #152)
-  // has nothing left to undo it here: send it.
+  // A held decision (resumed to Done, #152) has no undo here: send it.
   const sendPending = useSendPending();
   useRemovalRetry();
   // Every decision of the sift, changeable here too.
@@ -83,19 +82,13 @@ export default function DoneScreen() {
   }, [state.pending, sendPending]);
   const [restoringIds, setRestoringIds] = useState<Set<string>>(new Set());
   const [startOverError, setStartOverError] = useState<string | null>(null);
-  // True while a confirmed Start Over clears the playlist's removal history.
-  // In-flight restores block Start Over too: a restore's removeFromHistory
-  // would otherwise race clearHistoryForSource on the same history file
-  // (their writes are serialized in RemovalHistoryStore, but a restore
-  // queued behind the clear would still re-add its record to the just-wiped
-  // history and re-add the track remotely after the reset).
+  // True while confirmed Start Over clears history. In-flight restores also block it: a queued
+  // restore would re-add its record and track after the wipe.
   const [isStartingOver, setIsStartingOver] = useState(false);
   const startOverBlocked = isStartingOver || restoringIds.size > 0;
 
-  // "Save kept songs as a playlist" (playlist sifts): copies every song
-  // remembered as kept from the playlist, in this sift or an earlier one,
-  // into "<name> - Sifted". Shown once there is something to save: a keep
-  // in this sift, or one the ledger remembers from before.
+  // "Save kept songs as a playlist": copies all remembered keeps into "<name> - Sifted", shown once
+  // there's something to save.
   const keptSource = state.activeSource ?? state.source;
   const keptLedgerKey = keptSource.type === 'playlist' ? ledgerKey(state.provider, keptSource) : null;
   const [rememberedKeeps, setRememberedKeeps] = useState(0);
@@ -137,8 +130,7 @@ export default function DoneScreen() {
     keptSource.type === 'playlist' && (state.kept.length > 0 || rememberedKeeps > 0 || keptSave.status !== 'idle');
   // After a save, the button comes back once this sift's keeps change.
   const showSaveButton = keptSave.status !== 'saved' || keptSave.kept !== state.kept;
-  // Changing a decision while the save reads the ledger could leave a song
-  // saved that is no longer kept (or the reverse).
+  // Changing decisions during the ledger read could save unkept songs, or miss kept ones.
   const decisionsBlocked = startOverBlocked || saving;
 
   // The share sheet, not just the clipboard (#173): to Notes, Messages or
@@ -158,13 +150,10 @@ export default function DoneScreen() {
 
   const handleRestore = useCallback(
     async (track: Track) => {
-      // Already being restored from the decisions list, as part of a change
-      // to another decision: recording it as kept here would undo that.
+      // Already restoring as part of another change: recording kept would undo it.
       if (restoreUnderWay(track.id)) return;
       setRestoringIds((prev) => new Set(prev).add(track.id));
-      // A restored song counts as kept (RESTORE_TRACK), so it's remembered
-      // as one too: later sifts leave it out, and a playlist's saved keeps
-      // include it.
+      // A restored song counts as kept (RESTORE_TRACK): excluded later, included in saved keeps.
       if (await restoreTrack(track)) await keepTrack(track);
       setRestoringIds((prev) => {
         const next = new Set(prev);
@@ -227,15 +216,11 @@ export default function DoneScreen() {
   // Cards not yet decided: a sift ended early with Finish (#142).
   const remaining = Math.max(0, state.tracks.length - state.cursor);
   const headline = doneHeadline(state.source, state.cursor, state.tracks.length);
-  // Review N skipped replaces this session (LOAD_TRACKS), so it is offered
-  // only once no cards remain: with cards left, Continue sifting comes
-  // first and nothing is dropped.
+  // Review N skipped replaces the session (LOAD_TRACKS), so only once no cards remain.
   const canReviewSkipped = remaining === 0 && state.skipped.length > 0;
 
-  // Start Over, once confirmed (or with no decisions to lose). A playlist's
-  // removal history is cleared first, and the reset happens only once that
-  // landed: wiping the session after a failed clear would lose the sift
-  // while the history it was meant to clear stays.
+  // Start Over. Clear playlist removal history first and reset only after success, or a failed
+  // clear loses the sift but keeps history.
   const startOver = async () => {
     const source = state.source;
     if (source.type === 'playlist') {
@@ -720,8 +705,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
     borderWidth: 1,
     borderColor: COLORS.skip,
-    // The skip token at 10% alpha (#RRGGBBAA) — derived from the token so a
-    // future token change carries through instead of drifting.
+    // Skip at 10% alpha (#RRGGBBAA), derived so token changes carry through.
     backgroundColor: `${COLORS.skip}1A`,
     padding: SPACING.lg,
     marginBottom: SPACING.lg,

@@ -35,9 +35,7 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
 
   const handleCheckConnection = useCallback(async () => {
     dispatch({ type: 'SET_CONNECTION_STATUS', status: 'checking' });
-    // Only open the provider's consent flow when we're not already authorized,
-    // mirroring the load paths — checking an existing connection must never
-    // re-prompt.
+    // Open consent only when unauthorized; checking a connection never re-prompts.
     if (await isAuthorized()) {
       dispatch({ type: 'SET_CONNECTION_STATUS', status: 'connected' });
       return;
@@ -105,10 +103,8 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
   };
 
   return (
-    // The sheet's own background: a pageSheet Modal is white unless its
-    // content paints one, which left white-on-white text in dark mode.
-    // surface, iOS's raised sheet color, keeps the sheet's edge visible
-    // against the black screen behind it and the cards visible on it.
+    // A pageSheet is white unless painted, hiding text in dark mode. iOS's raised surface keeps the
+    // edge and cards visible.
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
       {/* Header */}
       <View style={styles.header}>
@@ -168,8 +164,7 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
             </TouchableOpacity>
           </GlassCard>
 
-          {/* Once access is refused iOS won't ask again, so Check Connection
-              alone is a dead end: only Settings can turn it back on. */}
+          {/* After refusal iOS won't ask again; only Settings can re-enable. */}
           {state.connectionStatus === 'disconnected' && (
             <>
               <Text style={[styles.settingDescription, { color: colors.textSecondary }]} testID="connection-help">

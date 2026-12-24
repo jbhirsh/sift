@@ -4,16 +4,9 @@ import { Settings } from 'react-native';
 import { launchFlagOn } from '../utils/launchArgs';
 import { trace, tracing } from './trace';
 
-// A fresh start for an E2E flow without reinstalling the app. Maestro's
-// clearState reinstalls it on iOS (copies the bundle, uninstalls, installs),
-// which on a CI runner took 7-30 s per launch, and once the app took 41 s
-// more to render after it (52 s in all). A flow launches the E2E build with the
-// SiftResetState launch argument instead, and the app clears what it saves
-// before anything reads it: AsyncStorage (sessions, preferences, the
-// reviewed ledger, the chorus cache) and the documents folder (removal
-// history). Caches (images, network) aren't cleared, so later flows load
-// artwork faster; no assertion depends on them. Only the E2E build reads
-// the argument; a real build never clears anything.
+// Resets E2E without reinstalling: clearState costs 7-30 s, once 52 s. With SiftResetState, the E2E
+// build clears AsyncStorage and documents first. Caches stay, speeding artwork. Real builds never
+// clear.
 
 function launchedWithReset(): boolean {
   try {

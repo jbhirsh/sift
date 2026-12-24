@@ -6,11 +6,8 @@ import type { MusicProviderService } from './MusicProviderInterface';
 const running = new WeakMap<MusicProviderService, Map<string, Promise<Track[]>>>();
 
 /**
- * A playlist's songs, from a load already under way when there is one
- * (#179): Setup's one-time "- Sifted" import (services/SiftedImport) and
- * Start Sifting's load can both want the same playlist at once, and it
- * needn't be fetched twice. Each caller gets its own copy of the list.
- * Undefined when the provider can't load playlists.
+ * A playlist's songs, sharing any load already under way (#179), as the "- Sifted" import and Start
+ * Sifting can overlap. Each gets its own copy. Undefined if unsupported.
  */
 export function loadPlaylistTracksOnce(
   service: MusicProviderService,

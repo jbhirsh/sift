@@ -82,10 +82,7 @@ export interface SiftState {
    * that fails meanwhile may only be waiting for it, so it isn't reported.
    */
   songCacheWarming: boolean;
-  /**
-   * Counts the warm-ups finished. Play, artwork and the chorus start try
-   * again when it changes: a card shown before its song was cached got none.
-   */
+  /** Count of finished warm-ups; play, artwork and chorus retry when it changes. */
   songCacheGeneration: number;
   /**
    * Which songs the next sift loads (Setup's Plays and Added). A choice for
@@ -215,8 +212,7 @@ export function siftReducer(state: SiftState, action: SiftAction): SiftState {
         ? { ...state, pending: null }
         : state;
 
-    // Take back the latest decision while it hasn't been sent (#152): the
-    // card comes back, and the music service never heard of it.
+    // Undo the latest unsent decision (#152): the card returns, unseen by the music service.
     case 'UNDO_LAST': {
       const pending = state.pending;
       const track = state.tracks[state.cursor - 1];
@@ -401,9 +397,7 @@ export function siftReducer(state: SiftState, action: SiftAction): SiftState {
       const { preferences, skip } = action;
       const next = { ...state };
       if (!skip.includes('startAtChorus')) next.startAtChorus = preferences.startAtChorus;
-      // The sort and filter pick a new sift's songs, on Setup: a sift
-      // already in hand (resumed before they loaded) or one loading (started
-      // before, with the choices it read then) keeps its own.
+      // Sort and filter shape new sifts only; a resumed or loading one keeps its own.
       if (state.phase === 'setup' && state.tracks.length === 0) {
         if (!skip.includes('sortOrder')) next.sortOrder = preferences.sortOrder;
         const filter = { ...state.filter };
@@ -492,9 +486,8 @@ interface SiftContextValue {
   startFresh: (skipFiltering?: boolean) => void;
   resetToSetup: () => void;
   /**
-   * Immediately persist any debounced-but-unsaved session write. Call before
-   * navigating away from sifting (e.g. back to setup) so the last decisions
-   * are not lost when the autosave effect's cleanup cancels the pending timer.
+   * Persist any debounced write now, before leaving sifting, so cleanup can't drop the last
+   * decisions.
    */
   flushPendingSave: () => void;
   /** Change and persist the "Start at chorus" setting. */
@@ -522,8 +515,7 @@ export function SiftProvider({ children, initialTracks }: { children: ReactNode;
   }, []);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingSessionRef = useRef<SiftSession | null>(null);
-  // Set while Start Over or a fresh start clears the session: Done's own
-  // save mustn't write it back before the phase leaves Done.
+  // Set while clearing: Done's save mustn't write the session back before leaving Done.
   const discardingRef = useRef(false);
   // The preferences the user changed this launch, so a slow initial load
   // can't overwrite their choice with the stored value.
@@ -570,9 +562,8 @@ export function SiftProvider({ children, initialTracks }: { children: ReactNode;
 
   // Auto-save session after every decision (debounced to avoid rapid-fire writes during fast swiping)
   useEffect(() => {
-    // Setup with tracks is a sift backed out of: still saved, so a held
-    // decision sent on the way out (#152) isn't left on disk to come back.
-    // Only while Setup shows that sift's own source.
+    // Setup with tracks is a backed-out sift: still save, so a decision sent on leaving isn't
+    // held on disk (#152). Only for its own source.
     const backedOut =
       state.phase === 'setup' && state.activeSource != null && sameSource(state.activeSource, state.source);
     if (state.phase !== 'sifting' && state.phase !== 'done' && !backedOut) return;
@@ -599,10 +590,8 @@ export function SiftProvider({ children, initialTracks }: { children: ReactNode;
       pending: state.pending,
     };
 
-    // (The previous run's cleanup cleared its timer.)
-    // A finished sift is written at once, not after the debounce: the app is
-    // often left (or, in E2E, stopped) on Done, and a session saved a card
-    // short would offer to resume it. Flow 15 waits for its E2E mark.
+    // (Cleanup cleared the timer.) A finished sift writes at once: the app is often left on Done,
+    // and a card-short save would offer resume. Flow 15 waits for its mark.
     if (state.phase === 'done') {
       saveTimeoutRef.current = null;
       pendingSessionRef.current = null;
@@ -648,10 +637,8 @@ export function SiftProvider({ children, initialTracks }: { children: ReactNode;
     }
   }, []);
 
-  // The autosave is debounced, so a swipe followed straight away by a call,
-  // a lock or the app switcher could lose that decision (while its remote
-  // removal had already gone through). Write it out as the app leaves the
-  // foreground (#137).
+  // Debounce could lose a last decision to a call or lock, though its removal went through. Flush
+  // on leaving the foreground (#137).
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {
       if (next !== 'active') flushPendingSave();
@@ -696,9 +683,7 @@ export function SiftProvider({ children, initialTracks }: { children: ReactNode;
     [dispatch, state.tracks.length, state.cursor],
   );
 
-  // Drop a debounced save that hasn't been written: the session it holds is
-  // the one being discarded, and the background flush below would otherwise
-  // write it back to disk after it was cleared.
+  // Drop the unwritten debounced save, or the flush below rewrites the discarded session.
   const dropPendingSave = useCallback(() => {
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
@@ -805,8 +790,7 @@ export function SiftProvider({ children, initialTracks }: { children: ReactNode;
 
   return (
     <SiftContext.Provider value={value}>
-      {/* Polls only on the Sift screen: the last decision moves to Done
-          without clearing isPlaying, and the player there is gone. */}
+      {/* Polls only on Sift: the last decision leaves for Done without clearing isPlaying. */}
       <MusicProviderHost
         provider={state.provider}
         isPlaying={state.isPlaying && state.phase === 'sifting'}

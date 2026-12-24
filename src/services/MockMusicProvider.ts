@@ -6,13 +6,9 @@ import { launchFlagOn } from '../utils/launchArgs';
 import type { Playlist, SiftSource, Track } from '../types';
 
 /**
- * A small library of real songs, for development and the E2E build (no
- * native module, or EXPO_PUBLIC_USE_MOCK_PROVIDER). Each has its album's
- * real cover, so screenshots and GIFs show the card as it looks with a real
- * library. The covers aren't in the repo: dev shows them from Apple's artwork
- * server, and the E2E build from files CI fetched ahead of time and put into
- * the app, so no flow waits on the network (services/mockCovers, which says
- * how; src/services/mockCovers.json lists them).
+ * Real songs for dev and E2E (no native module, or EXPO_PUBLIC_USE_MOCK_PROVIDER), with real
+ * covers. Dev loads them from Apple; E2E from bundled files, so no network wait
+ * (services/mockCovers).
  */
 const MOCK_LIBRARY_TRACKS: Track[] = [
   {
@@ -126,12 +122,8 @@ const MOCK_PLAYLIST_TRACK_INDICES: Record<string, number[]> = {
   'playlist-1': [0, 2, 9],
   'playlist-2': [1, 4, 5, 7],
   'playlist-3': [3, 6, 8],
-  // A pre-seeded "Road Trip - Sifted" (two of Road Trip's three songs), so
-  // Done's "Save kept songs as a playlist" can add to an existing playlist
-  // in E2E (the mock is stateless, so playlists created at runtime never
-  // show up in loadPlaylists), and Setup's picker has one to hide. Like one
-  // an older build left, the first look at Road Trip remembers those two as
-  // kept (services/SiftedImport).
+  // Pre-seeded "Road Trip - Sifted" (2 of 3 songs) lets E2E add to an existing playlist and Setup
+  // hide one. The first look remembers those as kept (services/SiftedImport).
   'playlist-4': [3, 6],
   // Every song, slow to load (SLOW_PLAYLIST_LOAD_MS), so the E2E flow for
   // Loading's Cancel (#177) has time to press it.
@@ -171,48 +163,9 @@ const MOCK_PLAYLISTS: Playlist[] = [
 
 // ── Failure injection (E2E / unit tests) ───────────────
 //
-// EXPO_PUBLIC_MOCK_FAIL_ADDS=<n> makes the FIRST n addToPlaylist calls of
-// each app launch into a seeded playlist (MOCK_PLAYLISTS, not one created
-// this launch) reject, each exactly once; later calls succeed.
-// EXPO_PUBLIC_MOCK_FAIL_REMOVES=<n> makes removeFromLibrary fail for the
-// first n songs it is asked to remove in each launch, and keep failing for
-// them, so retrying a failed removal (#151) can't heal the injected failure
-// the flows check (and ONLY removeFromLibrary — removeFromPlaylist is
-// deliberately never injected, see below). Unset or invalid → zero injected
-// failures, i.e. default behavior is unchanged.
-//
-// The counters are module-scoped, not per-instance, so the injection counts
-// every call of a launch as one series, whichever screen makes it. With
-// FAIL_ADDS=2, saving Road Trip's keeps to the pre-seeded
-// "Road Trip - Sifted" walks the failure/recovery path in one launch:
-//   add #1 (Save)                   rejects → error, the button says Retry
-//   add #2 (Save, Done shown again) rejects → error, the button says Retry
-//   add #3 (Retry)                  succeeds → saved confirmation
-// With FAIL_REMOVES=1 a library sift's first removed song can't be removed,
-// retries included, surfacing the removal-errors warning block on Done.
-//
-// EXPO_PUBLIC_* env is baked into the bundle at build time (see the
-// e2e-simulator profile in eas.json), so both knobs apply to every flow of
-// an E2E build. That is only safe because of a flow audit:
-//   - addToPlaylist: only Done's "Save kept songs as a playlist" calls it
-//     (a Keep writes nothing; a Restore takes the song out of "Sift —
-//     Removed" rather than adding it back), and only adds into one of the
-//     seeded playlists count: flow 07 saves "Chill Vibes", which has no
-//     "- Sifted", so its save creates one and adds to that, untouched.
-//     Only 09_save_failure_retry.yaml saves into a seeded playlist
-//     ("Road Trip - Sifted").
-//   - removeFromLibrary: every Remove goes through it, from a library or a
-//     playlist sift, so each flow's first removed song fails. Flow 03 never
-//     reaches the Done screen and asserts only DECIDE-driven stats, which a
-//     silently-failing native removal does not change; flow 15 relies on
-//     its first remove failing (the failed song is offered again by the
-//     next library sift, the second is not); 11_removal_error.yaml is the
-//     flow built around it, and 24_playlist_remove.yaml counts on it too.
-//     The other flows that Remove assert nothing a failed removal changes.
-//   - removeFromPlaylist is NOT injectable: a launch-wide counter would
-//     fail any edit of a playlist Sift made that a future flow relies on.
-//     Playlist-removal failure UI stays covered by unit tests until a
-//     launch-argument mechanism can scope injection per flow.
+// EXPO_PUBLIC_MOCK_FAIL_ADDS=<n> and EXPO_PUBLIC_MOCK_FAIL_REMOVES=<n> fail the first n adds
+// (seeded playlists) or removed songs per launch. Unset: none. Baked in at build (eas.json), so see
+// the flow audit below.
 let injectedAddFailures = 0;
 /** Playlists createPlaylist has made this launch: id → name. */
 const createdPlaylists = new Map<string, string>();
@@ -221,10 +174,8 @@ const failingRemoveIds = new Set<string>();
 /** Songs whose library removal landed: "in Sift — Removed". */
 const landedRemoveIds = new Set<string>();
 
-// E2E only (#183): launched with SiftDeletedInMusic ("true"), every song an
-// earlier launch collected in "Sift — Removed" counts as deleted from the
-// library in Music since, for the flow that shows Setup's note. A launch
-// argument rather than EXPO_PUBLIC_*, so it applies to that flow alone.
+// E2E only (#183): with SiftDeletedInMusic ("true"), earlier-collected songs count as deleted. A
+// launch argument, so only that flow.
 function launchedDeletedInMusic(): boolean {
   try {
     return launchFlagOn(Settings.get('SiftDeletedInMusic'));
@@ -234,12 +185,8 @@ function launchedDeletedInMusic(): boolean {
 }
 const deletedInMusic = tracing && launchedDeletedInMusic();
 
-// E2E only: the playing song's clock doesn't move unless a launch passes
-// SiftLivePlayback ("true"), as only the start-at-chorus flow needs. A still
-// screen lets Maestro's waits for it to stop changing end as soon as it has
-// (a moving seek bar ran each to its limit, jbhirsh/ci#58), and the
-// screenshots visual review compares with main's show the same time and
-// seek bar on every run.
+// E2E only: the song clock stands still unless SiftLivePlayback ("true"). Still screens end
+// Maestro's waits (jbhirsh/ci#58) and keep screenshots stable.
 function launchedLivePlayback(): boolean {
   try {
     return launchFlagOn(Settings.get('SiftLivePlayback'));
@@ -331,14 +278,16 @@ export class MockMusicProvider implements MusicProviderService {
 
   async findPlaylists(name: string): Promise<string[]> {
     await delay(100);
-    // Like Apple Music's lookup, which counts a playlist made this launch
-    // even before the library lists it (loadPlaylists here never does).
+    // Like Apple's lookup, which finds new playlists before the library lists them.
     return [
       ...MOCK_PLAYLISTS.filter((p) => p.name === name).map((p) => p.id),
       ...[...createdPlaylists].filter(([, created]) => created === name).map(([id]) => id),
     ];
   }
 
+  // E2E sets FAIL_REMOVES=1, so each flow's first removal fails: 15, 11 and 24 rely
+  // on it. Flow 03 asserts only DECIDE stats; others assert nothing it changes.
+  // A song keeps failing, so retries (#151) can't heal it.
   async removeFromLibrary(trackIDs: string[]): Promise<void> {
     await delay(200);
     const requested = requestedFailures(process.env.EXPO_PUBLIC_MOCK_FAIL_REMOVES);
@@ -365,6 +314,7 @@ export class MockMusicProvider implements MusicProviderService {
     return deletedInMusic ? tracks.filter((t) => !landedRemoveIds.has(t.id)).map((t) => t.id) : [];
   }
 
+  // Never injected, sparing later flows' playlist edits. Unit tests cover its failure UI.
   async removeFromPlaylist(_playlistID: string, trackIDs: string[]): Promise<number> {
     await delay(200);
     return trackIDs.length;
@@ -381,6 +331,7 @@ export class MockMusicProvider implements MusicProviderService {
     await delay(200);
   }
 
+  // Only seeded playlists count. Flow 07 adds to one it creates; only flow 09 saves into a seeded one.
   async addToPlaylist(playlistID: string, _trackIDs: string[]): Promise<void> {
     await delay(200);
     if (

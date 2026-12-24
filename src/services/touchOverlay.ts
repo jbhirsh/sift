@@ -3,12 +3,8 @@ import { NO_MARKS, prune, touchDown, touchFollow, touchMove, touchUp, type Touch
 import { launchFlagOn } from '../utils/launchArgs';
 import { tracing } from './trace';
 
-// The touches a PR GIF shows (components/TouchOverlay, utils/touchMarks).
-// Only the E2E build draws them, and only when the recording launches the
-// app with the SiftShowTouches launch argument (e2e/gifs/*.yaml):
-// iOS puts launch arguments in the app's user defaults, which Settings reads.
-// The suite, the audit and the screenshots don't pass it, so they never see
-// a mark, and a real build never draws one.
+// The touches a PR GIF shows. Drawn only in E2E builds launched with SiftShowTouches
+// (e2e/gifs/*.yaml), read via Settings. Suite, audit and screenshots never pass it.
 
 function launchedWithTouches(): boolean {
   try {
@@ -33,11 +29,7 @@ export interface TouchMarkStore {
   /** Drops what has faded by `now`; returns what's left. */
   tick(now: number): TouchMarks;
   subscribe(listener: Listener): () => void;
-  /**
-   * A Modal's overlay takes over drawing while it's up, so a touch isn't
-   * drawn twice (or, over a page sheet, once more where the root would put
-   * it). Returns how to give it back.
-   */
+  /** A Modal's overlay draws while up, avoiding double marks. Returns how to give it back. */
   claimLayer(layer: string): () => void;
   /** The newest Modal overlay's layer, or null when the root's draws. */
   topLayer(): string | null;
@@ -83,10 +75,8 @@ export function createTouchMarkStore(): TouchMarkStore {
 export const touchMarks = createTouchMarkStore();
 
 /**
- * For a gesture handler's callbacks (via runOnJS, only when `showTouches`):
- * its pan carries the ring on where React Native's touch stopped. React
- * Native cancels its touch once a pan takes over, so a drag a gesture
- * handler owns (the card swipe, the seek bar) feeds the trail from here.
+ * For gesture callbacks (runOnJS, `showTouches` only). React Native cancels a touch when a pan
+ * takes over, so swipes and seeks feed the trail here.
  */
 export function followTouch(x: number, y: number): void {
   touchMarks.follow(x, y, performance.now());

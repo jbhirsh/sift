@@ -1,9 +1,8 @@
 import type { MusicProvider, SiftSource } from '../types';
 
 /**
- * The ledger of songs kept in earlier sifts (#143), as stored: a map from a
- * source key to the kept track ids. Library sifts leave kept songs where
- * they are, so without it every library sift offered every kept song again.
+ * Kept songs of earlier sifts (#143): source key to track ids. Without it, library sifts re-offer
+ * kept songs.
  */
 export type ReviewedLedger = Record<string, string[]>;
 
@@ -15,11 +14,7 @@ export function ledgerKey(provider: MusicProvider, source: SiftSource): string {
   return source.type === 'playlist' ? `${provider}:playlist:${source.playlist.id}` : `${provider}:library`;
 }
 
-/**
- * Parse a stored ledger. Anything that isn't an object of string arrays is
- * left out entry by entry, so one bad value can't cost the rest; a blob that
- * isn't JSON at all throws, for the caller to report.
- */
+/** Parse a ledger: bad entries are dropped individually; non-JSON throws for the caller. */
 export function parseLedger(json: string | null): ReviewedLedger {
   const parsed: unknown = JSON.parse(json ?? '{}');
   // JSON.parse builds plain objects, so this leaves out null, strings,

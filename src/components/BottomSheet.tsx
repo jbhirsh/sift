@@ -14,16 +14,12 @@ interface BottomSheetProps {
   children: React.ReactNode;
 }
 
-/**
- * A sheet that slides up over a dimmed screen, in the column the screens
- * use: the decisions list, the playlist picker and the resume prompt.
- */
+/** A sheet sliding over a dimmed screen: decisions list, playlist picker, resume prompt. */
 export default function BottomSheet({ testID, maxHeight, onRequestClose, children }: BottomSheetProps) {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onRequestClose}>
-      {/* testID lives on the inner View, not the Modal: RN never exposes a
-          Modal's own testID to the iOS accessibility hierarchy, so Maestro
-          (XCUITest) cannot see it there — unit tests find either. */}
+      {/* testID sits on the inner View: a Modal's testID never reaches iOS accessibility, so
+          Maestro can't see it. */}
       <View style={styles.overlay} testID={testID}>
         <View style={[styles.sheetContainer, { maxHeight }]}>
           <GlassCard intensity="thick" radius={RADIUS.lg} style={styles.sheet}>

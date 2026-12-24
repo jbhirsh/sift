@@ -1,18 +1,13 @@
 import type { SiftSession, Track } from '../types';
 
 /**
- * The compact session format (#150). The old format stringified the whole
- * session on every decision: every track, plus full copies in kept, removed
- * and skipped (2.35 MB per decision at 5,000 tracks). Now the track list is
- * stored once, under its own key, and each decision writes only this: ids,
- * the cursor and the small fields.
+ * Compact session format (#150). The old one rewrote every track each decision (2.35 MB at 5,000).
+ * Tracks are stored once; decisions write ids, cursor and small fields.
  */
 export interface CompactSession {
   v: 2;
   /**
-   * Which of the two track-list slots holds this session's list. A new list
-   * goes in the other slot, so a crash between writing it and writing this
-   * record leaves the list this record points at intact.
+   * This session's track-list slot. New lists use the other, so a crash keeps the old one intact.
    */
   tracksSlot: TracksSlot;
   /** The list version this record goes with (StoredTracks.version). */
@@ -63,12 +58,7 @@ export function toCompact(
   };
 }
 
-/**
- * Rebuild the session from its compact record and the stored track list.
- * Null when they don't go together (a different list version, or an id the
- * list doesn't have): the caller falls back rather than resuming a sift
- * with holes in it.
- */
+/** Rebuild from compact record and track list. Null on version or id mismatch, so no holes. */
 export function fromCompact(compact: CompactSession, stored: StoredTracks): SiftSession | null {
   if (compact.tracksVersion !== stored.version) return null;
   if (compact.cursor > stored.tracks.length) return null;

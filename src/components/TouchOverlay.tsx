@@ -8,14 +8,9 @@ const RING = 34;
 const DOT = 8;
 
 /**
- * Draws each touch for PR GIFs (e2e/gifs, scripts/take-gifs.sh): a ring where
- * a finger presses, there from the first frame and fading out on release,
- * and a trail of fading dots where it drags. Only when the recording asked for it
- * (services/touchOverlay `showTouches`); otherwise it renders nothing.
- * It never takes a touch (pointerEvents none) and VoiceOver never sees it.
- * The app's root has one; each Modal has its own (`inModal`), as a Modal
- * draws in its own window above the root. Only one draws at a time: the
- * newest Modal's while one is up, otherwise the root's.
+ * Draws touches for PR GIFs: a ring on press, fading dots on drags. Only when recording asks
+ * (`showTouches`). Never takes touches; hidden from VoiceOver. Root and each Modal (`inModal`) have
+ * one; only the newest draws.
  */
 export default function TouchOverlay({ inModal = false }: { inModal?: boolean }) {
   if (!showTouches) return null;

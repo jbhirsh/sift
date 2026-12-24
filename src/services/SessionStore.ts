@@ -15,32 +15,21 @@ import {
 import { markReviewed } from './ReviewedLedgerStore';
 import { rememberSiftedPlaylist } from './SiftedImport';
 
-// The saved session, so a killed app resumes where it was: SiftContext saves
-// it after every decision. The track list is stored once per list, in two
-// alternating slots, so a crash mid-write keeps the last record and its list
-// intact, and each save writes a compact record of ids. A pre-#150
-// `sift_session` blob still loads, and goes after the first compact save. A
-// session saved by the builds that filled "- Sifted" on a Keep (with
-// `pendingKeeps`/`siftedPlaylistId`) still loads: its sent keeps and the
-// ones that never reached "- Sifted" go to the reviewed ledger (not a keep
-// still held for Undo), and both fields are dropped.
+// The saved session, written after every decision. Tracks are stored in two alternating slots, so
+// crashes keep one. Legacy `sift_session` blobs load, then are dropped. Old "- Sifted" sessions
+// move sent and unsent keeps (not held ones) to the ledger.
 
 // The compact format (#150): the track list once, under its own key, and a
 // small record of ids per decision. See utils/sessionFormat.
 const STATE_KEY = 'sift_session_v2';
 const tracksKey = (slot: TracksSlot) => `sift_session_v2_tracks_${slot}`;
 const ALL_TRACKS_KEYS = [tracksKey('a'), tracksKey('b')];
-// The whole session as one JSON blob, as builds before #150 saved it. Read
-// when there is no compact session yet, and removed only once a compact one
-// has been written, so a failed migration can't lose the sift.
+// The pre-#150 JSON blob. Removed only after a compact save, so migration can't lose the sift.
 const LEGACY_KEY = 'sift_session';
-// Where a session that fails validation is set aside rather than deleted,
-// so a validator bug never destroys a user's sift beyond recovery.
+// Invalid sessions are set aside, not deleted, so validator bugs are recoverable.
 const INVALID_SESSION_KEY = 'sift_session.invalid';
 
-// The track list last written (or loaded), its version and slot. A save
-// rewrites the list only when the session holds a different array; the
-// reducer replaces the array whenever the list changes (a load, a re-sort).
+// Last written or loaded track list. Rewritten only when the array changes.
 let storedTracks: { tracks: readonly Track[]; version: string; slot: TracksSlot } | null = null;
 // The slot the compact record on disk points at. A new list never goes
 // there, so the record and its list stay a pair until the record moves.
@@ -49,9 +38,7 @@ let committedSlot: TracksSlot | null = null;
 let legacyMayExist = true;
 let versionCounter = 0;
 
-// Saves, loads and clears run one at a time, in order: a save still writing
-// when Start Over clears the session must not land after the clear, and a
-// load must not read between a save's two writes.
+// Saves, loads and clears run serially, so a save can't land after clear, or a load read mid-save.
 let queue: Promise<unknown> = Promise.resolve();
 function enqueue<T>(operation: () => Promise<T>): Promise<T> {
   const run = queue.then(operation);
@@ -65,8 +52,7 @@ export function saveSession(session: SiftSession): Promise<void> {
       if (storedTracks?.tracks !== session.tracks) {
         const version = `${Date.now().toString(36)}-${(versionCounter += 1)}`;
         const slot: TracksSlot = committedSlot === 'a' ? 'b' : 'a';
-        // Forget the old list first: if this write fails, the next save
-        // must try again rather than point at a list that isn't there.
+        // Forget the old list first, so a failed write retries.
         storedTracks = null;
         await AsyncStorage.setItem(tracksKey(slot), JSON.stringify({ version, tracks: session.tracks }));
         storedTracks = { tracks: session.tracks, version, slot };
@@ -84,14 +70,9 @@ export function saveSession(session: SiftSession): Promise<void> {
 }
 
 /**
- * Load the saved session, migrated and validated. A session another build
- * saved (or a truncated write) can parse yet lack fields the resume path
- * reads, which used to crash Setup and the resume modal. A compact session
- * comes first; without one, a legacy session is migrated (see
- * migrateLegacySession). A session that is still invalid counts as no
- * session: it is reported and moved aside to INVALID_SESSION_KEY, so it
- * isn't offered again but can be recovered. A failed read leaves the stored
- * session alone — it may well be valid.
+ * Load, migrate and validate the session. Truncated or foreign ones once crashed Setup. Compact
+ * wins, else legacy migrates. Invalid ones are reported and moved aside; failed reads leave storage
+ * alone.
  */
 export function loadSession(): Promise<SiftSession | null> {
   return enqueue(loadQueued);
@@ -114,9 +95,7 @@ async function loadQueued(): Promise<SiftSession | null> {
       const stored: unknown = JSON.parse(tracksJson ?? 'null');
       if (!isCompactSession(compact)) throw new Error('Saved session has an unexpected shape');
       if (!isStoredTracks(stored)) throw new Error('Saved session has no valid track list');
-      // The list this store last wrote or loaded, when it is the one on
-      // disk: the resumed session then holds the same array, and the next
-      // save doesn't rewrite a list that hasn't changed.
+      // Reuse the cached list if disk has its version, so the next save doesn't rewrite it.
       const tracks = storedTracks?.version === stored.version ? (storedTracks.tracks as Track[]) : stored.tracks;
       const session = fromCompact(compact, { version: stored.version, tracks });
       if (!session || !isSiftSession(session)) throw new Error('Saved session does not match its track list');
@@ -135,16 +114,9 @@ async function loadQueued(): Promise<SiftSession | null> {
 }
 
 /**
- * A playlist session saved before playlist keeps were remembered holds keeps
- * the reviewed ledger doesn't have: the ones it sent to "<name> - Sifted",
- * and any still waiting to go there (its pendingKeeps). Nothing fills that
- * playlist on a Keep any more, so record them in the ledger, where a keep
- * goes now: later sifts leave them out and Done's "Save kept songs"
- * includes them. Whether the session is then resumed or discarded, they
- * aren't lost. Repeats harmlessly until the session's next save, which no
- * longer writes those fields. The "- Sifted" playlist it named is
- * remembered too, so the one-time import of its earlier sifts' keeps finds
- * it by id after a rename (#179).
+ * Old playlist sessions hold keeps the ledger lacks (sent or pendingKeeps). Record them, so they
+ * aren't lost. Repeats harmlessly. The named "- Sifted" is remembered for import after renames
+ * (#179).
  */
 function rememberLegacyKeeps(session: SiftSession, stored: unknown, legacy = savedBeforeKeepsRemembered(stored)): void {
   if (session.source?.type !== 'playlist' || !legacy) return;
@@ -196,8 +168,7 @@ async function loadLegacySession(): Promise<SiftSession | null> {
     }
     throw new Error('Saved session has an unexpected shape');
   } catch (err) {
-    // Set aside first so a failure to do so rides along as a breadcrumb on
-    // the one event reported for this session.
+    // Set aside first, so a failure breadcrumbs the one event.
     await setAside(json, [LEGACY_KEY]);
     Sentry.captureException(err, { tags: { flow: 'session-load' } });
     return null;

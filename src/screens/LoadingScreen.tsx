@@ -39,8 +39,7 @@ export default function LoadingScreen() {
       </Text>
 
       <View style={styles.progressSection}>
-        {/* Glass progress pill: as wide as the screen allows, up to 300 pt
-            (a fixed 300 ran into the margins on an SE or mini, #174). */}
+        {/* Progress pill: screen width up to 300 pt (fixed 300 overflowed SE/mini, #174). */}
         <View
           testID="loading-progress"
           style={styles.progressTrack}

@@ -1,7 +1,5 @@
-// Sizing the Sift card stack for the space the screen gives it (#149).
-// On a phone the card fills that space, as it always has; on iPad the
-// space is far wider (or taller) than a card should be, and a wide box
-// with contentFit="cover" crops square album art to a strip.
+// Sizes the card stack (#149). Phones fill the space; on iPad a wide box would crop square art to a
+// strip.
 
 /** The widest the card gets, so it stays a card on a 13" iPad. */
 export const MAX_CARD_WIDTH = 600;
@@ -10,18 +8,14 @@ export const MAX_CARD_ASPECT = 1.3;
 /** A programmatic decision's fly-off distance on a phone. */
 export const MIN_FLY_OFF = 500;
 /**
- * The widest card area a phone gives (the largest iPhone is 440pt wide,
- * less the gutters). Up to this the card fills its area exactly, as it
- * always has: an iPhone SE's short, wide area and a Pro Max's tall one
+ * Widest phone card area (440pt less gutters). Up to this the card fills exactly, iPhone SE
  * included.
  */
 export const PHONE_MAX_AREA_WIDTH = 440;
 
 /**
- * The card's size in an area `width` x `height`. A phone-width area is
- * filled. A wider one (iPad) gets a card never wider than the area,
- * MAX_CARD_WIDTH or the area's height (so the artwork is never wider than
- * tall), and never taller than the area or MAX_CARD_ASPECT times its width.
+ * Card size in `width` x `height`. Phones fill. iPad cards are no wider than the area, its height or
+ * MAX_CARD_WIDTH; no taller than the area or MAX_CARD_ASPECT × width.
  */
 export function cardSize(width: number, height: number): { width: number; height: number } {
   if (width <= PHONE_MAX_AREA_WIDTH) {
@@ -32,10 +26,7 @@ export function cardSize(width: number, height: number): { width: number; height
   return { width: cardWidth, height: cardHeight };
 }
 
-/**
- * How far a Keep/Remove button sends the card: far enough to leave a
- * window `windowWidth` wide from the middle, and never less than on a phone.
- */
+/** How far a button sends the card: off a `windowWidth` window, never less than on phones. */
 export function flyOffDistance(windowWidth: number): number {
   return Math.max(MIN_FLY_OFF, windowWidth);
 }
@@ -48,9 +39,8 @@ export const FLING_VELOCITY = 800;
 export const FLING_MIN_DISTANCE = 30;
 
 /**
- * What letting go of a dragged card decides: Keep to the right, Remove to
- * the left, for a drag past DRAG_THRESHOLD or a quick flick that way; else
- * nothing, and the card springs back. Runs on the UI thread.
+ * Dragged-card outcome: Keep right, Remove left, past DRAG_THRESHOLD or a flick; else spring back.
+ * UI thread.
  */
 export function swipeDecision(translationX: number, velocityX: number): 'keep' | 'remove' | null {
   'worklet';

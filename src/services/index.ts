@@ -4,12 +4,8 @@ import type { MusicProvider } from '../types';
 import { MockMusicProvider } from './MockMusicProvider';
 
 /**
- * Factory that returns the appropriate MusicProviderService for the given
- * provider type.
- *
- * For Apple Music, attempts to load the native MusicKit module and falls
- * back to MockMusicProvider if the native module is unavailable (e.g. Expo Go)
- * or if EXPO_PUBLIC_USE_MOCK_PROVIDER is set (e.g. E2E simulator builds).
+ * Provider factory. Apple Music falls back to MockMusicProvider without the native module (Expo Go)
+ * or with EXPO_PUBLIC_USE_MOCK_PROVIDER.
  */
 export function createMusicProvider(provider: MusicProvider): MusicProviderService {
   if (process.env.EXPO_PUBLIC_USE_MOCK_PROVIDER === '1') {

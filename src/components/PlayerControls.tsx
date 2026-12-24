@@ -48,10 +48,8 @@ export default function PlayerControls() {
         play(track.id);
         return;
       }
-      // Silence the previous card's song while this one's chorus resolves
-      // (instant when prefetched, at most CHORUS_WAIT_MS otherwise). Play
-      // only once the stop has landed too: a pause or position reset that
-      // finished after play() would pause or rewind the new song.
+      // Silence the previous song while this chorus resolves (at most CHORUS_WAIT_MS). Play only
+      // after stop lands, or a late pause or rewind hits the new song.
       pendingStartRef.current = track.id;
       void Promise.all([stop(), startPositionFor(track)]).then(([, position]) => {
         if (pendingStartRef.current === track.id) pendingStartRef.current = null;
@@ -73,8 +71,7 @@ export default function PlayerControls() {
     }
   }, [currentTrack, playFromStart]);
 
-  // A finished cache warm-up (a resume): a card that couldn't play because
-  // its song wasn't cached yet tries again, unless it's playing by now.
+  // After cache warm-up (resume), retry a card whose song wasn't cached, unless playing.
   const generationRef = useRef(state.songCacheGeneration);
   useEffect(() => {
     if (state.songCacheGeneration === generationRef.current) return;
@@ -165,9 +162,8 @@ export default function PlayerControls() {
   return (
     <GlassCard intensity="regular" radius={RADIUS.lg}>
       <View style={styles.container}>
-        {/* Seek bar, or why there's nothing to seek: a song that won't
-            play said nothing before, and just sat at 0:00. (Not while a
-            resume is still caching songs: it retries when that's done.) */}
+        {/* Seek bar, or why none: unplayable songs once sat silent at 0:00. Not during resume
+            caching, which retries. */}
         {currentTrack != null && playFailed && (
           <View style={styles.failedRow} testID="playback-failed">
             <SymbolView

@@ -3,10 +3,8 @@ import { legacyFailedRemovalIds } from '../utils/sessionCopy';
 import type { SiftState } from './SiftContext';
 
 /**
- * The state a saved session resumes into (RESUME_SESSION's payload). Every
- * field a newer build added to SiftSession is optional on disk, so this is
- * where an old session gets its defaults; the frozen fixtures in
- * __tests__/fixtures pin that for each saved shape (#61).
+ * The state a saved session resumes into. Newer fields are optional on disk, so defaults apply
+ * here; frozen fixtures pin each shape (#61).
  */
 export function resumeState(
   saved: SiftSession,
