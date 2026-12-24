@@ -92,12 +92,12 @@ header or JSDoc says what it does and why: read it before changing the module.
 
 ## Visual review
 
-- **Merging accepts a screen change.** `Visual changes` (`visual-review.yml`) compares a PR's
-  screenshots with main's of the PR's base. Nothing is committed, and main's next run is the new
-  reference.
-- **A self-merging PR fails `Visual changes` if a screen changed.** That is a bot's PR with
-  auto-merge on, or one whose auto-merge was on before the table showed. The owner looks and
-  merges, or turns auto-merge off and on again to accept.
+- **The owner's tick accepts a screen change.** `Visual changes` (`visual-review.yml`) compares a
+  PR's screenshots with main's of the PR's base. Nothing is committed, and main's next run is the
+  new reference.
+- **A changed screen fails `Visual changes`** until the owner ticks "Screens approved" in the PR's
+  Checklist. A new push opens the box again. A bot's PR has no box: it fails while auto-merge is
+  on, and a person merges it.
 - **A mockup** is a plan's screens, before any code. Commit the throwaway change on a local branch
   that's never pushed, then `git fetch origin` and
   `gh workflow run ci.yml --ref main -f mockup_patch="$(git diff --binary "$(git merge-base origin/main HEAD)" | base64 -w0)" -f mockup_issue=<issue>`.

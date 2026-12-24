@@ -81,9 +81,9 @@ Read the report before the logs. The E2E job's `maestro-results` artifact then h
 - the screenshots.
 
 **Visual changes** (`visual-review.yml`, from jbhirsh/ci) compares a PR's screenshots with main's
-of the PR's base. It puts the before/after table in the PR's description. Merging accepts a changed
-screen. A PR that merges itself fails the check when a screen changed. Look, then merge it or turn
-auto-merge off and on again.
+of the PR's base. It puts the before/after table in the PR's description. A changed screen fails
+the check until the owner ticks "Screens approved" in the PR's Checklist. A bot's PR has no box: it
+fails while auto-merge is on, and a person merges it.
 
 A screen that wasn't taken is a flow that stopped. The `ios-screenshots` artifact holds Maestro's
 logs and the app's trace. Read them as for a failed E2E flow.
@@ -154,8 +154,9 @@ first launch.
   pays for (jbhirsh/ci#68).
 - **`CLAUDE_CODE_OAUTH_TOKEN`** is the owner's Claude subscription token, from
   `claude setup-token`. Keep it as an Actions secret and as a Dependabot secret. Dependabot's PRs
-  see only Dependabot secrets. When the API refuses a pass for credit or a limit, Claude Review
-  retries it on this token, once. Without it, such a stop fails the check (jbhirsh/ci#57).
+  see only Dependabot secrets. Each Claude Review pass signs in with it first. A pass stopped at
+  its limit runs once more on the API. Without it, every pass runs on the API alone
+  (jbhirsh/ci#57).
 - **The `main` branch rule:** it requires the checks above, Claude Review included, and resolved
   review threads. A bot PR merges as soon as the rule lets it. So a check missing from the rule
   doesn't gate it.
