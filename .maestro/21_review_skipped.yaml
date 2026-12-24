@@ -21,9 +21,8 @@ name: "Review Skipped Songs"
       id: "card-track-name"
     timeout: 30000
 
-# Keep one, skip the other nine.
-# Each tap waits until the screen stops changing, which with the E2E
-# build's still song clock is soon after the card has gone.
+# Keep one, skip the other nine. Each tap waits for the screen to settle, soon
+# after the card goes.
 - tapOn:
     id: "action-keep"
 - repeat:

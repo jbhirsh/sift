@@ -2,10 +2,9 @@ appId: com.jessicahirsh.sift
 name: "Playlist Sift Skips Kept Songs"
 ---
 
-# A playlist Keep is remembered for that playlist, as a library keep is
-# (#143): the next sift of it leaves the song out, and Setup says so beside
-# the switch that brings it back. Workout Mix has no "- Sifted" playlist, so
-# nothing is remembered from before (flow 09 covers one that has).
+# A playlist Keep is remembered per playlist (#143): the next sift leaves it
+# out, and Setup says so. Workout Mix has no "- Sifted" playlist, so starts
+# clean (flow 09 covers one).
 - launchApp:
     # A fresh start without a reinstall (services/e2eReset).
     arguments:

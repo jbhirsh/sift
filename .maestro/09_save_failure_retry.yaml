@@ -2,27 +2,9 @@ appId: com.jessicahirsh.sift
 name: "Save Failure Shows Retry, Retry Recovers"
 ---
 
-# Exercises Done's "Save kept songs as a playlist" when the save fails:
-# the error, the button turning into Retry, and Retry saving. Unreachable
-# without failure injection (the mock's playlist calls never fail on their
-# own).
-#
-# Injection: the e2e-simulator build bakes EXPO_PUBLIC_MOCK_FAIL_ADDS=2 into
-# the bundle (eas.json), which makes MockMusicProvider reject the FIRST TWO
-# addToPlaylist calls of each app launch; later calls succeed. Build-time
-# env cannot be scoped to a single flow, so this is only safe because no
-# other flow calls addToPlaylist: a Keep writes nothing to Music, and only
-# a save into an existing "- Sifted" playlist adds to one. This flow sifts
-# "Road Trip", whose pre-seeded "Road Trip - Sifted" holds 2 of its 3 songs
-# (drivers license, Peaches), so saving its keeps adds the third (Kiss Me
-# More):
-#   add #1 (Save, after Finish)       rejects -> error, button says Retry
-#   add #2 (Save, Done shown again)   rejects -> error, button says Retry
-#   add #3 (Retry)                    succeeds -> saved confirmation
-# Each step waits for a state only that step can produce (the error, the
-# button's title), so no tap lands while a save is still running.
-# Scoping injection to exactly one flow at runtime could now use a launch
-# argument, as SiftResetState does (services/e2eReset); not done yet.
+# Done's failed save: error, Retry, success. EXPO_PUBLIC_MOCK_FAIL_ADDS=2
+# (eas.json) rejects the first two adds. It's build-wide: safe only because no
+# other flow adds to a seeded playlist.
 - launchApp:
     # A fresh start without a reinstall (services/e2eReset).
     arguments:
@@ -50,9 +32,8 @@ name: "Save Failure Shows Retry, Retry Recovers"
       id: "playlist-picker-modal"
     timeout: 30000
 
-# An older build saved drivers license and Peaches to "Road Trip - Sifted":
-# the first look at Road Trip remembers them as kept, so a sift would leave
-# them out. The switch brings them back, for a sift of all three.
+# An older build saved drivers license and Peaches to "Road Trip - Sifted", so
+# they count as kept. The switch brings them back.
 - extendedWaitUntil:
     visible:
       id: "reviewed-note"
@@ -102,7 +83,8 @@ name: "Save Failure Shows Retry, Retry Recovers"
     visible: "Save kept songs as a playlist"
     timeout: 30000
 
-# Add #1 rejects: the error, and the button becomes Retry.
+# Add #1 rejects: the error, and the button becomes Retry. Each step awaits
+# its own state, so no tap lands mid-save.
 - tapOn:
     id: "save-kept-playlist"
 

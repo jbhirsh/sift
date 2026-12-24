@@ -24,7 +24,7 @@ name: "Playlist Source - Select and Sift"
       id: "playlist-picker-modal"
     timeout: 30000
 
-# Verify picker shows playlists (mock provider returns 3)
+# Verify picker shows playlists
 - assertVisible:
     id: "playlist-picker-list"
 
@@ -89,11 +89,9 @@ name: "Playlist Source - Select and Sift"
     id: "summary-count-removed"
     text: "0"
 
-# A Keep writes nothing to Music: the three keeps are remembered for
-# Chill Vibes, and Done offers to save them as a playlist. Chill Vibes has
-# no "- Sifted" playlist in the mock, so the save creates one (createPlaylist,
-# which is never injected; 09_save_failure_retry.yaml covers a failed save
-# and Retry via the EXPO_PUBLIC_MOCK_FAIL_ADDS injection).
+# A Keep writes nothing to Music; Done offers to save the keeps as a playlist.
+# The mock has no "- Sifted" playlist for Chill Vibes, so saving creates one.
+# createPlaylist is never injected; flow 09 covers failures.
 - extendedWaitUntil:
     visible: "Save kept songs as a playlist"
     timeout: 30000
@@ -117,10 +115,8 @@ name: "Playlist Source - Select and Sift"
     visible: "Start Over\\?"
     timeout: 30000
 
-# Cancel keeps everything: still on Done, saved message intact.
-# Wait for the Cancel button itself, not just the "Start Over?" title above:
-# on a slow runner the native alert's buttons enter the accessibility tree a
-# beat after its title, so a bare tapOn "Cancel" intermittently misses it.
+# Cancel keeps everything. Wait for the Cancel button, not just the title: alert
+# buttons reach accessibility late, so tapOn misses.
 - extendedWaitUntil:
     visible: "Cancel"
     timeout: 30000

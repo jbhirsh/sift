@@ -2,11 +2,9 @@ appId: com.jessicahirsh.sift
 name: "Resume Session Modal"
 ---
 
-# Exercise the resume affordances. Behavior (pinned by unit tests in
-# screens.test.tsx): backing out of an active sift shows the INLINE
-# "Resume Sifting" button — the modal must NOT pop over an in-memory-
-# resumable sift. The ResumeSessionModal appears only when the setup
-# screen mounts with a persisted session and no live one: cold start.
+# Resume affordances (pinned in screens.test.tsx): backing out shows the inline
+# "Resume Sifting" button, no modal. The ResumeSessionModal appears only on cold
+# start with a persisted session.
 
 # ── Build up a session with progress ──
 - launchApp:
@@ -14,9 +12,8 @@ name: "Resume Session Modal"
     arguments:
       SiftResetState: "true"
 
-# Wait for the setup screen before tapping Start Sifting: on a cold,
-# fresh launch the button can render before the screen is ready, and
-# a tap landing then is lost (flow 05 hit this in CI: no card within 30s).
+# Wait for Setup before tapping Start Sifting. A cold launch can render the
+# button early and lose the tap (flow 05).
 - extendedWaitUntil:
     visible:
       id: "setup-brand"

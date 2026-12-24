@@ -1,5 +1,4 @@
-# Maestro E2E test configuration for Sift
-# The app falls back to MockMusicProvider on simulator (no native MusicKit),
-# so all flows run against 10 mock tracks automatically.
+# Maestro E2E configuration for Sift. The simulator has no MusicKit, so flows
+# use MockMusicProvider's 10 tracks.
 
 appId: com.jessicahirsh.sift

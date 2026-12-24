@@ -2,11 +2,9 @@ appId: com.jessicahirsh.sift
 name: "Start at Chorus Setting"
 ---
 
-# Turning on "Start at chorus" makes the next card start mid-song instead of
-# at 0:00. The E2E build runs the mock provider, whose tracks run 2:17–5:54,
-# so whichever source answers the start is at least 0:13: a lyrics chorus
-# can't start before 10% of the track (minus a 0.5 s lead-in), and the
-# estimate (used when the simulator can't reach LRCLIB) is at least 0:30.
+# "Start at chorus" starts the next card mid-song. Mock tracks run 2:17–5:54, so
+# any start is at least 0:13. A lyrics chorus starts no earlier than 10% in,
+# less 0.5 s; the estimate is 0:30 or later.
 - launchApp:
     # A fresh start without a reinstall (services/e2eReset), and a song
     # clock that runs (MockMusicProvider), as this flow reads its time.
@@ -21,9 +19,8 @@ name: "Start at Chorus Setting"
 
 - runFlow: shared/start_sifting.yaml
 
-# No waitForAnimationToEnd here: the first card plays as it appears, and the
-# moving seek bar keeps that wait going up to its 10 s timeout, by which
-# time the clock is past 0:09 (#188's run: play at 22:17:16, check at :27).
+# No waitForAnimationToEnd: the moving seek bar holds it 10 s, past 0:09 (#188's
+# run).
 - extendedWaitUntil:
     visible:
       id: "card-track-name"
@@ -58,10 +55,8 @@ name: "Start at Chorus Setting"
       id: "card-track-name"
     timeout: 30000
 
-# The next card should start at its chorus. Skipping stops the previous song
-# and resets the clock to 0:00, so reaching 0:13 within 8 s (the chorus can
-# take up to 2.5 s to resolve) means the song started mid-track: one played
-# from 0:00 couldn't get there in time.
+# The next card starts at its chorus. Skip resets the clock, so reaching 0:13
+# within 8 s (resolving takes up to 2.5 s) proves a mid-track start.
 - tapOn:
     id: "action-skip"
 

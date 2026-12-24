@@ -2,8 +2,7 @@ appId: com.jessicahirsh.sift
 name: "Finish Early, Then Continue"
 ---
 
-# A sift can end before the last card (#142): Finish shows Done with the
-# decisions so far, and Continue sifting picks up at the next card.
+# Finish ends a sift early (#142); Continue sifting resumes at the next card.
 - launchApp:
     # A fresh start without a reinstall (services/e2eReset).
     arguments:

@@ -2,10 +2,8 @@ appId: com.jessicahirsh.sift
 name: "Cancel on Loading"
 ---
 
-# A long load has a way out (#177): Cancel goes back to Setup, and the load
-# finishing later must not start a sift. The mock's "Long Drive" playlist
-# takes 15 s to load (SLOW_PLAYLIST_LOAD_MS), long enough to press Cancel,
-# and answers at once when cancelled.
+# Cancel escapes a long load (#177), and the late load must not start a sift.
+# Mock "Long Drive" takes 15 s (SLOW_PLAYLIST_LOAD_MS); cancel answers at once.
 - launchApp:
     # A fresh start without a reinstall (services/e2eReset).
     arguments:

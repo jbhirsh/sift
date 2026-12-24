@@ -8,9 +8,8 @@ name: "Complete All Tracks"
     arguments:
       SiftResetState: "true"
 
-# Wait for the setup screen before tapping Start Sifting: on a cold,
-# fresh launch the button can render before the screen is ready, and
-# a tap landing then is lost (flow 05 hit this in CI: no card within 30s).
+# Wait for Setup before tapping Start Sifting. A cold launch can render the
+# button early and lose the tap (flow 05).
 - extendedWaitUntil:
     visible:
       id: "setup-brand"
@@ -23,9 +22,8 @@ name: "Complete All Tracks"
       id: "card-track-name"
     timeout: 30000
 
-# Sift through all 10 tracks (keep them all for simplicity)
-# Each tap waits until the screen stops changing, which with the E2E
-# build's still song clock is soon after the card has gone.
+# Sift through all 10 tracks (keeping all). Each tap waits for the screen to
+# settle, soon after the card goes.
 - repeat:
     times: 10
     commands:
