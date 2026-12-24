@@ -1,21 +1,15 @@
 #!/bin/bash
-# Puts the settled simulator snapshot (scripts/settle-simulator.sh, restored
-# from the cache by .github/actions/simulator-app) into a device's data
-# folder before it boots, so the device starts with its first-boot chores
-# already done.
+# Restores the settled snapshot (settle-simulator.sh) into a device's data
+# folder before boot.
 #
-# Only the data folder is replaced, the CircleCI way: the device keeps its
-# own UDID and device.plist, so a snapshot made on one runner image goes
-# into the matching device of a newer one. The device must be shut down
-# (it's shut down first if it isn't). The snapshot is unpacked beside the
-# data folder first, so a broken archive never touches the device; then the
-# two folders swap by rename.
+# Only the data folder is swapped, keeping UDID and device.plist, so it works
+# across runner images. Unpacked beside first, so a broken archive never touches
+# the device.
 #
 #   scripts/restore-simulator.sh <udid> <snapshot-dir>
 #
-# Exits 0 once the snapshot is in place. Otherwise exits 1 with the device
-# as it was (its own data folder) or, if the swap broke halfway, erased:
-# either way it boots fresh.
+# Exits 0 once in place; else 1, with the device intact or erased, booting
+# fresh.
 set -uo pipefail
 
 udid="${1:?usage: scripts/restore-simulator.sh <udid> <snapshot-dir>}"

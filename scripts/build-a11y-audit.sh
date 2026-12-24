@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# Builds the accessibility audit's UI-test bundle (e2e/a11y-audit, #146)
-# for the iOS Simulator into <out dir>, for scripts/run-a11y-audit.sh to
-# run with `xcodebuild test-without-building -xctestrun`. The bundle
-# depends only on e2e/a11y-audit, this script and Xcode, so CI builds it
-# once and caches it under those (.github/actions/a11y-audit-bundle):
-# generating the project and compiling took about 5 minutes on a fresh
-# runner, every run.
-# Usage: scripts/build-a11y-audit.sh <out dir>
+# Builds the accessibility audit's UI-test bundle (e2e/a11y-audit, #146) for
+# run-a11y-audit.sh. It depends only on e2e/a11y-audit, this script and Xcode,
+# so CI caches it by those: building took 5 minutes. Usage:
+# scripts/build-a11y-audit.sh <out dir>
 set -euo pipefail
 
 OUT=${1:?usage: build-a11y-audit.sh <out dir>}

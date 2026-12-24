@@ -1,14 +1,9 @@
-// The GIF flows a PR changes, which CI's Screenshots and GIFs job records
-// and no others (jbhirsh/ci#89): recording takes about 90 s of a Mac a
-// flow, and only a changed flow's video is attached to the PR
-// (pr-gif-attach.yml). Run on a PR's merge commit, two commits deep, it
-// prints the flows' names, space-separated, for scripts/take-gifs.sh, or an
-// empty line when the PR changes none.
+// The GIF flows a PR changes. CI records only those (jbhirsh/ci#89), as each
+// takes about 90 s of a Mac. Run on a PR's merge commit, two commits deep, it
+// prints their names, space-separated, for take-gifs.sh.
 //
-// A flow is what jbhirsh/ci's GIF tool takes for one (gif/scenario.ts
-// isScenarioFile, gif/workflow.ts changedScenarios): a .yaml file directly
-// in e2e/gifs, added, changed or renamed, with a name plain enough to pass
-// on as an argument and a marker.
+// A flow is a plainly named .yaml file directly in e2e/gifs, as jbhirsh/ci's
+// GIF tool has it (gif/scenario.ts, gif/workflow.ts).
 import { execFileSync } from 'node:child_process';
 
 const FOLDER = 'e2e/gifs/';

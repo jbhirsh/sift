@@ -1,48 +1,22 @@
 #!/bin/bash
-# Picks the simulator CI's simulator jobs test on, and names its settled
-# snapshot, so .github/actions/simulator-app (which boots it) and ci.yml's
-# simulator-snapshot job (which settles one like it) always agree.
+# Picks CI's simulator and names its snapshot, so the action and ci.yml agree.
+# Pinned SIM_MODEL: visual review compares pixels.
 #
-# Pinned to one model (SIM_MODEL), on the newest iOS runtime that has it:
-# visual review compares a PR's screenshots pixel for pixel with main's, so
-# the screen they come from can't change with the runner image's device
-# list. When an image drops the model this fails and lists what it has:
-# move to a newer one; every screen differs until main's next run.
-#
-# Prints NAME=value lines, for $GITHUB_ENV or $GITHUB_OUTPUT:
-#   SIM_UDID            the runner's own device of that model and runtime
-#   SIM_MODEL           its name (iPhone 17 Pro)
-#   SIM_DEVICE_TYPE     its device type identifier, to create another
-#   SIM_RUNTIME_ID      the runtime's identifier
-#   SIM_RUNTIME         the runtime, readable (iOS 26.4)
-#   SIM_RUNTIME_BUILD   the runtime's build (23E244)
-#   SIM_SNAPSHOT_KEY    the settled snapshot's cache key:
-#                       sim-settled-<version>-<runtime build>-<model slug>,
-#                       empty when the runtime's build can't be read (the
-#                       jobs then boot fresh)
-#   SIM_SNAPSHOT_VERSION
-#
-# The key holds what decides a device's data folder: how it was made, the
-# runtime's build and the model. The version is the start of
-# scripts/settle-simulator.sh's hash, so a change to how a snapshot is made
-# makes a new one and no job restores one made the old way. Not the runner
-# image: a newer image with the same runtime restores the same snapshot
-# into its own device (scripts/restore-simulator.sh copies the data folder,
-# so the UDID needn't match).
+# Prints NAME=value lines (SIM_UDID, SIM_DEVICE_TYPE, SIM_RUNTIME_ID,
+# SIM_SNAPSHOT_KEY, …) for $GITHUB_ENV/$GITHUB_OUTPUT.
 #
 #   scripts/simulator-device.sh
+#   scripts/simulator-device.sh --data <udid>       prints data folder
+#   scripts/simulator-device.sh --shut-down <udid>  exits 1 if it can't
 #
-# Exits 1, with the runner's devices on stderr, when the model is missing.
-# Two helpers for one device, which the snapshot scripts share:
-#
-#   scripts/simulator-device.sh --data <udid>       prints its data folder
-#   scripts/simulator-device.sh --shut-down <udid>  shuts it down (simctl
-#                                                   returns once it's down);
-#                                                   exits 1, with simctl's
-#                                                   reason, if it isn't
+# Exits 1 when the model is missing.
 set -euo pipefail
 
+# The newest iOS runtime with it is used. If an image drops it, move to a newer model: every screen
+# differs until main's next run.
 SIM_MODEL='iPhone 17 Pro'
+# A changed settle script makes a new snapshot. The runner image isn't keyed: a newer one restores
+# into its own device.
 SNAPSHOT_VERSION=$(shasum -a 256 "$(dirname "$0")/settle-simulator.sh" | cut -c1-8)
 
 # One field of one device from simctl's list (state, dataPath), or nothing.
