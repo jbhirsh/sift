@@ -1,8 +1,8 @@
 # Sift
 
-**Go through your whole music library, one song at a time.** Swipe through every track you own and decide, in a second each: **Keep**, **Skip**, or **Remove** — with instant playback so you actually hear what you're culling. Works with **Apple Music**, on iPhone and iPad (iOS only: MusicKit has no Android SDK).
+**Go through your whole music library, one song at a time.** Swipe through every track you own and decide, in a second each: **Keep**, **Skip**, or **Remove**. Playback is instant, so you actually hear what you're culling. Works with **Apple Music**, on iPhone and iPad (iOS only: MusicKit has no Android SDK).
 
-Sift is a production-quality React Native (Expo) app built in TypeScript, with a hand-written Swift/MusicKit native module, gesture-driven animations, offline session persistence, and a full CI pipeline.
+Sift is a production-quality React Native (Expo) app built in TypeScript. It has a hand-written Swift/MusicKit native module, gesture-driven animations, offline session persistence, and a full CI pipeline.
 
 Its icon is a stack of song cards, the front one marked with Remove and Keep.
 
@@ -19,21 +19,27 @@ Its icon is a stack of song cards, the front one marked with Remove and Keep.
 
 Settings: the optional **Start at chorus** switch (Apple Music).
 
-> Setup, Sift and Done keep themselves current: when a merged PR changes how they look, the iOS Simulator shots CI took of it (the mock music library; native Apple Music access is device-only) come back as a bot PR ([`readme-screenshots.yml`](.github/workflows/readme-screenshots.yml)). The Settings crop is rendered from Expo Web with the same mock provider.
+> Setup, Sift and Done keep themselves current. When a merged PR changes how they look, CI's iOS Simulator shots of it come back as a bot PR ([`readme-screenshots.yml`](.github/workflows/readme-screenshots.yml)). They show the mock music library, as native Apple Music access is device-only. The Settings crop is rendered from Expo Web with the same mock provider.
 
 ---
 
 ## Highlights
 
-- **Custom native Expo module (`modules/expo-musickit`)** — a thin, hand-written Swift module bridging Apple's **MusicKit** into React Native via the Expo Modules API. It exposes primitives: authorization, library and playlist reads and edits, in-app playback through `ApplicationMusicPlayer`, and on-device artwork resolution with a file cache. The decisions live in TypeScript (`src/utils/musicKit.ts`, `src/services/AppleMusicProvider.ts`), so they ship over the air: paging, batching, lookup fallbacks, and the `Sift — Removed` policy (MusicKit can't delete library items, so removals are rerouted into that playlist for the user to clear). A CI check keeps the bridge thin. See [`modules/expo-musickit/ios/ExpoMusicKitModule.swift`](modules/expo-musickit/ios/ExpoMusicKitModule.swift).
-- **A music backend behind one interface** — Apple Music (native MusicKit) implements `MusicProviderService`, so another service can be added behind it (a Spotify provider was removed in [#140](https://github.com/jbhirsh/sift/issues/140)). A factory picks it at runtime and falls back to an in-memory mock when no native module is present (Expo Go, CI).
-- **Gesture-driven swipe deck** — the card stack is built on `react-native-gesture-handler` + `react-native-reanimated` worklets, with drag rotation, spring-back, and threshold-based Keep/Remove overlays.
+- **Custom native Expo module (`modules/expo-musickit`)** — a thin, hand-written Swift module. It bridges Apple's **MusicKit** into React Native via the Expo Modules API. It exposes primitives:
+  - authorization;
+  - library and playlist reads and edits;
+  - in-app playback through `ApplicationMusicPlayer`;
+  - on-device artwork resolution with a file cache.
+
+  The decisions live in TypeScript (`src/utils/musicKit.ts`, `src/services/AppleMusicProvider.ts`), so they ship over the air. They are paging, batching, lookup fallbacks, and the `Sift — Removed` policy. MusicKit can't delete library items, so removals are rerouted into that playlist for the user to clear. A CI check keeps the bridge thin. See [`modules/expo-musickit/ios/ExpoMusicKitModule.swift`](modules/expo-musickit/ios/ExpoMusicKitModule.swift).
+- **A music backend behind one interface** — Apple Music (native MusicKit) implements `MusicProviderService`, so another service can be added behind it. A Spotify provider was removed in [#140](https://github.com/jbhirsh/sift/issues/140). A factory picks it at runtime. It falls back to an in-memory mock when no native module is present (Expo Go, CI).
+- **Gesture-driven swipe deck** — the card stack is built on `react-native-gesture-handler` + `react-native-reanimated` worklets. It has drag rotation, spring-back, and threshold-based Keep/Remove overlays.
 - **"Liquid glass" UI** — a reusable blur/material design system (`GlassCard`, `GlassBackground`) with centralized design tokens and automatic light/dark theming.
 - **Start at chorus** — an optional setting that starts each song at its most recognizable part. The chorus is found from timed lyrics ([LRCLIB](https://lrclib.net)): the block of lines a song repeats. When that fails, ShazamKit locates Apple Music's preview clip (which labels start at "the good part") inside the full track. Results are cached per song, and the next cards are resolved ahead of time so swiping stays instant.
-- **Crash-safe sessions** — all state lives in a single typed `useReducer`; sessions auto-save (debounced) to `AsyncStorage` after every decision and resume exactly where you left off.
-- **Undo, and second thoughts** — a decision waits a few seconds before it reaches Apple Music, so Undo takes it back, and the decisions list changes any earlier one.
-- **Nothing is deleted behind your back** — a Keep writes nothing to Apple Music, and a Remove only collects the song in "Sift — Removed" for you to delete in Music; Sift edits only the playlists it made.
-- **Observability** — Sentry is wired for errors and sampled tracing (5%), with breadcrumbs on user actions and provider calls. No session replay, profiling or default PII; breadcrumbs never name a track or playlist, and quoted names and URL queries are scrubbed from JavaScript events before they leave the device (`utils/sentryScrub`).
+- **Crash-safe sessions** — all state lives in a single typed `useReducer`. Sessions auto-save (debounced) to `AsyncStorage` after every decision and resume exactly where you left off.
+- **Undo, and second thoughts** — a decision waits a few seconds before it reaches Apple Music, so Undo takes it back. The decisions list changes any earlier one.
+- **Nothing is deleted behind your back** — a Keep writes nothing to Apple Music. A Remove only collects the song in "Sift — Removed" for you to delete in Music. Sift edits only the playlists it made.
+- **Observability** — Sentry is wired for errors and sampled tracing (5%), with breadcrumbs on user actions and provider calls. No session replay, profiling or default PII. Breadcrumbs never name a track or playlist. Quoted names and URL queries are scrubbed from JavaScript events before they leave the device (`utils/sentryScrub`).
 
 ---
 
@@ -57,7 +63,14 @@ Settings: the optional **Start at chorus** switch (Apple Music).
 
 ## Architecture
 
-- **`src/`, the app:** `App.tsx` switches screens by the sift's phase (setup, loading, sifting, done; no router); the one reducer holding all state (`context/`); the music services behind one interface, and the stores that keep the session, preferences and decisions on the device (`services/`); the hooks joining state to the services (`hooks/`); the screens and components; the design tokens and light and dark themes (`theme/`); and pure helpers (`utils/`).
+- **`src/`, the app:**
+  - `App.tsx` switches screens by the sift's phase (setup, loading, sifting, done; no router);
+  - the one reducer holding all state (`context/`);
+  - the music services behind one interface (`services/`), with the stores that keep the session, preferences and decisions on the device;
+  - the hooks joining state to the services (`hooks/`);
+  - the screens and components;
+  - the design tokens and light and dark themes (`theme/`);
+  - pure helpers (`utils/`).
 - **`modules/expo-musickit/`, the native module:** Swift asking MusicKit, ShazamKit or the player one thing per function, behind a TypeScript wrapper.
 - **`__tests__/`, `.maestro/` and `e2e/`:** the Jest suite, the Maestro flows, and the screenshot, GIF and accessibility-audit runs on the Simulator.
 - **`scripts/`:** the CI jobs' runners (the E2E suite, the audit, screenshots and GIFs) and the checks behind them.

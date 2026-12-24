@@ -2,8 +2,8 @@
 
 ## Setup
 
-Node 24, as CI uses; the scripts need at least 22.18, as Node runs them as TypeScript. Xcode
-26.4 or later for a native iOS build (Expo SDK 58 needs it). Expo comes with the project: use
+Node 24, as CI uses; the scripts need at least 22.18, as Node runs them as TypeScript. Xcode 26.4
+or later for a native iOS build (Expo SDK 58 needs it). Expo comes with the project: use
 `npx expo`, with no global CLI.
 
 ```bash
@@ -30,16 +30,20 @@ in-memory mock library.
 | `make format`                               | Prettier rewrites the tree (CI only checks it)                                               |
 | `make typecheck` / `npm run typecov`        | TypeScript 7 / type coverage at 100% (`npm run typecov:strict` also counts `as` casts)       |
 | `npm run depcruise`                         | the import layering rules (`.dependency-cruiser.cjs`)                                        |
-| `make check`                                | the unit job's lint, format check, typecheck, type coverage, depcruise, bridge check and tests with coverage (not its commit, pins, autofix-trigger, unmeasured, Expo Doctor or audit steps) |
+| `make check`                                | the unit job's lint, format check, typecheck, type coverage, depcruise, bridge check and tests with coverage. It leaves out the commit, pins, autofix-trigger, unmeasured, Expo Doctor and audit steps |
 | `make build-e2e`, then `make test-e2e`      | the E2E simulator build, then the Maestro suite on a booted simulator                        |
 | `make test-mutation`                        | Stryker over the whole mutation scope (slow; `npx stryker run --mutate <file>` while iterating) |
 | `make doctor`                               | Expo Doctor (needs the network; CI runs it as advice)                                        |
 | `npx knip` / `npm run jscpd`                | what the weekly audit reports: dead code / duplicated code                                   |
-| `npm run pr-gifs -- <PR> --out <dir>`       | a PR's before/after GIFs into a folder, unattached (a push that changes a flow in `e2e/gifs/` attaches them on its own) |
+| `npm run pr-gifs -- <PR> --out <dir>`       | a PR's before/after GIFs into a folder, unattached. A push that changes a flow in `e2e/gifs/` attaches them on its own |
 
-The git hooks run lint, Prettier on the staged files, the type-check, the layering rules and the
-native bridge check on commit, and the unit tests under coverage on push (not for a push of only
-the `screenshots` branch). Both do nothing when `$CI` is set; CI re-runs everything.
+The git hooks:
+
+- on commit: lint, Prettier on the staged files, the type-check, the layering rules and the native
+  bridge check;
+- on push: the unit tests under coverage, but not for a push of only the `screenshots` branch.
+
+Both do nothing when `$CI` is set; CI re-runs everything.
 
 ## Tests
 
@@ -49,31 +53,40 @@ the `screenshots` branch). Both do nothing when `$CI` is set; CI re-runs everyth
 | E2E      | whole flows on the iOS Simulator                | Maestro flows in `.maestro/`, on every PR that can affect the app                |
 | Mutation | how much the unit tests check                   | Stryker over each PR's changed lines, and a monthly full sweep                   |
 
-CI also runs Xcode's accessibility audit on Setup, Sift, Settings and Done in light and dark (on
-the E2E job's Mac, after the flows; its results are the `a11y-audit` artifact), and
-takes screenshots of the main screens, which visual review compares with main's.
+CI also runs Xcode's accessibility audit on Setup, Sift, Settings and Done in light and dark. It
+runs on the E2E job's Mac, after the flows, and its results are the `a11y-audit` artifact. CI takes
+screenshots of the main screens too, which visual review compares with main's.
 
 **When a simulator job fails or flakes,** its run summary gives the verdict and what needs
-attention (failed or re-run flows, flaky ones, steps and flows slower than usual) and links to its
-report: every step and flow beside the job's recent runs, the machine's CPU across the job, and
-its notes (the simulator, runner image, Xcode, whether the simulator booted from the settled
-snapshot, Maestro, the warm-up, apsd and the busiest processes after setup). Read it before the
-logs. The E2E job's `maestro-results` artifact then holds:
+attention. That is failed or re-run flows, flaky ones, and steps and flows slower than usual. It
+links to the job's report, which holds:
 
-- `trace.txt`, the app's trace (E2E build only): every touch with where it landed and how late
-  JavaScript saw it, every screen and sheet (when it started rendering, when React committed it,
-  when it was up), every app action, each decision-guard check and any JavaScript stall;
+- every step and flow beside the job's recent runs;
+- the machine's CPU across the job;
+- its notes:
+  - the simulator, runner image, Xcode, Maestro and the warm-up;
+  - whether the simulator booted from the settled snapshot;
+  - apsd and the busiest processes after setup.
+
+Read the report before the logs. The E2E job's `maestro-results` artifact then holds:
+
+- `trace.txt`, the app's trace (E2E build only):
+  - every touch, with where it landed and how late JavaScript saw it;
+  - every screen and sheet: when it started rendering, when React committed it, when it was up;
+  - every app action, each decision-guard check and any JavaScript stall;
 - Maestro's log, each command's result and the view hierarchy at the failure (`suite-debug/`);
 - the system log for the app (`app-log.txt`);
 - the machine's load: `machine-load.txt` (the busiest processes every 10 s), `machine-memory.txt`,
   `machine-disk.txt`;
 - the screenshots.
 
-**Visual changes** (`visual-review.yml`, from jbhirsh/ci) compares a PR's screenshots with main's of
-the PR's base and puts the before/after table in the PR's description. Merging accepts a changed
-screen, and a PR that merges itself fails the check when a screen changed: look, then merge it or
-turn auto-merge off and on again. A screen that wasn't taken is a flow that stopped: the
-`ios-screenshots` artifact holds Maestro's logs and the app's trace, read as for a failed E2E flow.
+**Visual changes** (`visual-review.yml`, from jbhirsh/ci) compares a PR's screenshots with main's
+of the PR's base. It puts the before/after table in the PR's description. Merging accepts a changed
+screen. A PR that merges itself fails the check when a screen changed. Look, then merge it or turn
+auto-merge off and on again.
+
+A screen that wasn't taken is a flow that stopped. The `ios-screenshots` artifact holds Maestro's
+logs and the app's trace. Read them as for a failed E2E flow.
 
 ## Required checks
 
@@ -81,77 +94,93 @@ The `main` branch rule requires these jobs by name, and each reports on every PR
 
 | Check                         | Workflow           | What it runs                                                                                                       |
 | ----------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `Lint, Typecheck & Unit Test` | `ci.yml`           | commit messages, pins, autofix triggers, lint, Prettier, typecheck, type coverage, layering, the native bridge, Jest with coverage, unmeasured source files, `npm audit --omit=dev` (critical) |
-| `Build iOS simulator app`     | `ci.yml`           | the E2E app: the native code's compile gate when a PR changes native files, and otherwise built when it isn't cached |
+| `Lint, Typecheck & Unit Test` | `ci.yml`           | commit messages, pins, autofix triggers, lint, Prettier, typecheck, type coverage, layering and the native bridge. Then Jest with coverage, unmeasured source files and `npm audit --omit=dev` (critical) |
+| `Build iOS simulator app`     | `ci.yml`           | the E2E app. It is the native code's compile gate when a PR changes native files. Otherwise it is built when it isn't cached |
 | `E2E Tests (Maestro)`         | `ci.yml`           | the Maestro suite on the Simulator, then the accessibility audit on the same Mac                                   |
 | `Accessibility audit`         | `ci.yml`           | what Xcode's accessibility audit found, reported from the E2E job                                                  |
 | `Mutation Tests (Stryker)`    | `mutation.yml`     | mutation testing of the lines a PR changed                                                                         |
 | `Claude Review`               | `claude-review.yml` | jbhirsh/ci's AI review; this repo's guide is `.github/claude-review.md`                                           |
 | `Description Check`           | `pr-description.yml` | the PR's description in the shared shape (headings, the goal's issue, each change's commit, Revisions naming the head) |
-| `Visual changes`              | `pr-screens.yml`, `visual-review.yml` | a status, not a job: no screen changed, or a changed screen is there for a person to look at and merge            |
+| `Visual changes`              | `pr-screens.yml`, `visual-review.yml` | a status, not a job. No screen changed, or a changed screen is there for a person to look at and merge            |
 | `Gitleaks`, `Semgrep`         | `code-security.yml` | gitleaks and Semgrep's free CLI, also swept weekly (rows `Code Security / Gitleaks` and `Code Security / Semgrep`) |
 
-`Screenshots and GIFs` makes pictures and never gates. The CI tooling is shared with fog-and-frontier and BoardGames from
-[jbhirsh/ci](https://github.com/jbhirsh/ci), run from its `main`; this repo's settings for each
-tool are its key in `.github/ci.json`. Dependabot's npm PRs merge themselves once every required
-check is green.
+`Screenshots and GIFs` makes pictures and never gates. The CI tooling is shared with
+fog-and-frontier and BoardGames from [jbhirsh/ci](https://github.com/jbhirsh/ci), run from its
+`main`. This repo's settings for each tool are its key in `.github/ci.json`. Dependabot's npm PRs
+merge themselves once every required check is green.
 
 ## Visual review
 
-`Visual changes` (`visual-review.yml`) is a required check. `BOT_PR_TOKEN` (One-time setup) needs Issues read and write for it too, beside Contents and Pull
-requests: it posts a mockup's pictures on the mockup's issue.
+`Visual changes` (`visual-review.yml`) is a required check. `BOT_PR_TOKEN` (One-time setup) needs
+Issues read and write for it too, beside Contents and Pull requests. It posts a mockup's pictures
+on the mockup's issue.
 
 ## Deployment
 
-Every merge to `main` runs `preview-deploy.yml`. JavaScript-only changes ship as an EAS Update
-that the installed preview build downloads on launch and runs from its next cold launch (swipe
-Sift away and reopen it). A change to native code (anything in the native fingerprint) builds a
-new preview app instead, on a GitHub macOS runner rather than with EAS's monthly cloud builds,
-uploaded to EAS and installed from its link on expo.dev.
+Every merge to `main` runs `preview-deploy.yml`. JavaScript-only changes ship as an EAS Update. The
+installed preview build downloads it on launch and runs it from its next cold launch. For that,
+swipe Sift away and reopen it.
 
-Preview builds install only on registered iPhones: register one with `npx eas-cli device:create`
-(open its link in Safari on the phone and install the profile), then run Preview deploy from the
-Actions tab with "Build a new preview app" ticked, so the new build's ad hoc provisioning profile
-includes the phone. The phone also needs Developer Mode on (Settings, Privacy & Security), which
-iOS asks for on the first launch.
+A change to native code (anything in the native fingerprint) builds a new preview app instead. It
+builds on a GitHub macOS runner rather than with EAS's monthly cloud builds. It is uploaded to EAS
+and installed from its link on expo.dev.
+
+Preview builds install only on registered iPhones:
+
+1. Register one with `npx eas-cli device:create`: open its link in Safari on the phone and install
+   the profile.
+2. Run Preview deploy from the Actions tab with "Build a new preview app" ticked. The new build's
+   ad hoc provisioning profile then includes the phone.
+
+The phone also needs Developer Mode on (Settings, Privacy & Security), which iOS asks for on the
+first launch.
 
 ## One-time setup
 
 - **Actions secrets:** `EXPO_TOKEN` (EAS builds and updates), `SENTRY_AUTH_TOKEN` (source maps) and
-  `BOT_PR_TOKEN`, a fine-grained token for this repository with Contents and Pull requests read and
-  write and Actions read, and no Workflows permission. Claude autofix pushes its fixes and runs
-  `gh` with it, so its pushes start the PR's workflows (Actions read is for the failed runs' logs).
-  The README screenshot bot opens its PR with it: a PR the default Actions token opens starts no
-  workflows, so its required checks would never report. PR GIFs attach (`pr-gif-attach.yml`), and PR
-  GIFs (`pr-gif.yml`) run by hand, need it too, to attach GIFs: GitHub refuses the Actions token for
-  attachments. Bots' PRs get no Actions secrets, so the simulator app builds without an Expo or
+  `BOT_PR_TOKEN`. Bots' PRs get no Actions secrets, so the simulator app builds without an Expo or
   Apple login on them (`scripts/build-simulator-app.sh`).
-- **Claude Review and autofix** sign in by workload identity federation: the workflows pass the IDs
-  of a rule in the Anthropic Console (Workload identity). The IDs aren't secret. Review and
-  autofix run on the Agent SDK (`"engine": "sdk"` in `.github/ci.json`), which the Max plan's API
-  credit pays for (jbhirsh/ci#68).
-- **`CLAUDE_CODE_OAUTH_TOKEN`**, as an Actions secret and as a Dependabot secret (Dependabot's
-  PRs see only Dependabot secrets): the owner's Claude subscription token, from
-  `claude setup-token`. Claude Review retries a pass the API refuses for credit or a limit on it,
-  once; without it, such a stop fails the check (jbhirsh/ci#57).
+- **`BOT_PR_TOKEN`** is a fine-grained token for this repository. It has Contents and Pull requests
+  read and write and Actions read, and no Workflows permission. It is for:
+  - Claude autofix, which pushes its fixes and runs `gh` with it, so its pushes start the PR's
+    workflows. Actions read is for the failed runs' logs;
+  - the README screenshot bot, which opens its PR with it. A PR the default Actions token opens
+    starts no workflows, so its required checks would never report;
+  - PR GIFs attach (`pr-gif-attach.yml`), and PR GIFs (`pr-gif.yml`) run by hand, to attach GIFs.
+    GitHub refuses the Actions token for attachments.
+- **Claude Review and autofix** sign in by workload identity federation. The workflows pass the IDs
+  of a rule in the Anthropic Console (Workload identity). The IDs aren't secret. Review and autofix
+  run on the Agent SDK (`"engine": "sdk"` in `.github/ci.json`), which the Max plan's API credit
+  pays for (jbhirsh/ci#68).
+- **`CLAUDE_CODE_OAUTH_TOKEN`** is the owner's Claude subscription token, from
+  `claude setup-token`. Keep it as an Actions secret and as a Dependabot secret. Dependabot's PRs
+  see only Dependabot secrets. When the API refuses a pass for credit or a limit, Claude Review
+  retries it on this token, once. Without it, such a stop fails the check (jbhirsh/ci#57).
 - **The `main` branch rule:** it requires the checks above, Claude Review included, and resolved
-  review threads. A bot PR merges as soon as the rule lets it, so a check missing from the rule
+  review threads. A bot PR merges as soon as the rule lets it. So a check missing from the rule
   doesn't gate it.
 - **Pages:** Settings, Pages: Deploy from a branch, `job-reports`, `/ (root)`, for each simulator
-  job's report. `job-reports.yml` publishes them when CI finishes, so a PR's checks list shows no row for it.
+  job's report. `job-reports.yml` publishes them when CI finishes, so a PR's checks list shows no
+  row for it.
 - **ShazamKit:** Start at chorus falls back to ShazamKit, which needs the ShazamKit App Service on
-  the App ID (Apple Developer, Identifiers, `com.jessicahirsh.sift`, App Services). Without it the
-  setting still works, from lyrics and the estimate.
-- **The shared Claude rules:** sessions read them from jbhirsh/ci; on your own computer, link them
+  the App ID. Turn it on in Apple Developer: Identifiers, `com.jessicahirsh.sift`, App Services.
+  Without it the setting still works, from lyrics and the estimate.
+- **The shared Claude rules:** sessions read them from jbhirsh/ci. On your own computer, link them
   once as its `CONTRIBUTING.md` says ("The shared Claude rules").
 - **Blame:** `git config blame.ignoreRevsFile .git-blame-ignore-revs`, so local blame skips the
   one-time reformat (GitHub's blame already does).
 
 ## The app icon
 
-`ios.icon` in `app.json` takes `assets/icon.png` (light: on Setup's dark purple), `icon-dark.png`
-(no background: iOS adds its own) and `icon-tinted.png` (grayscale on black: iOS tints it); the
-launch screen shows `splash-icon.png` (the light icon as a rounded tile) on Setup's light or dark
-purple. Each PNG is its same-named SVG in `assets/icon-source/` rendered at 1024x1024 (with
-headless Chromium, say), with a transparent background for the dark icon and the tile. A new PNG
-is a native change: it ships in a new build, not an EAS Update.
+`ios.icon` in `app.json` takes three pictures:
+
+- `assets/icon.png`: light, on Setup's dark purple;
+- `icon-dark.png`: no background, as iOS adds its own;
+- `icon-tinted.png`: grayscale on black, as iOS tints it.
+
+The launch screen shows `splash-icon.png` (the light icon as a rounded tile) on Setup's light or
+dark purple.
+
+Each PNG is its same-named SVG in `assets/icon-source/`, rendered at 1024x1024 (with headless
+Chromium, say). The dark icon and the tile have a transparent background. A new PNG is a native
+change: it ships in a new build, not an EAS Update.
