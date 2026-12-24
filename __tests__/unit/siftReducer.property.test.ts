@@ -2,10 +2,8 @@ import * as fc from 'fast-check';
 import { siftReducer, SiftState } from '../../src/context/SiftContext';
 import type { Track } from '../../src/types';
 
-// Property-based tests (#61): random sequences of actions, checked against
-// invariants that must hold after every step. Example tests catch the bugs
-// we thought of; the bugs this reducer has had (double adds, a buffer wiped
-// mid-save, exit-path races) were unanticipated sequences.
+// Property tests (#61): random action sequences, invariants checked each step. Real reducer bugs
+// (double adds, wiped buffer, exit races) came from unanticipated sequences.
 
 const track = (i: number): Track => ({
   id: `t${i}`,

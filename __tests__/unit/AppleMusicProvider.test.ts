@@ -1,9 +1,8 @@
 import { Platform } from 'react-native';
 import type { RawTrack } from '../../src/utils/musicKit';
 
-// A stateful fake of the thin native module: a library, a catalog and the
-// module's caches, so the provider's call sequences run against something
-// that behaves like MusicKit (lookups fill caches, adds read them).
+// A stateful fake native module (library, catalog, caches), so call sequences behave like MusicKit:
+// lookups fill caches, adds read them.
 type AddResult = 'added' | 'failed' | 'unresolved';
 
 const rawSong = (id: string, over: Partial<RawTrack> = {}): RawTrack => ({
@@ -361,8 +360,7 @@ describe('AppleMusicProvider', () => {
       expect(mockNative.aliasCachedItem).not.toHaveBeenCalled();
     });
 
-    // No caller passes metadata yet; the pairing is ready for one that does
-    // (an EAS Update away), so exercise it directly.
+    // No caller passes metadata yet; an EAS Update could add one, so test directly.
     type Resolver = {
       resolveIntoCaches(ids: string[], known?: Map<string, unknown>): Promise<void>;
     };
@@ -641,9 +639,8 @@ describe('AppleMusicProvider', () => {
     });
 
     test('a playlist entry is looked up as a library song, and goes on the list either way', async () => {
-      // A music video, or a song added with Music's playlist-songs-to-library
-      // setting off, has no library song: the user takes it out of the
-      // playlist by hand, so it's listed too.
+      // A music video, or a song never added to the library. It has no library song, so list it for
+      // manual removal.
       fake.trackCache.set('entry', rawEntry('entry'));
       fake.library.set('a', rawSong('a'));
       await provider.removeFromLibrary(['entry', 'a']);
@@ -713,8 +710,7 @@ describe('AppleMusicProvider', () => {
     });
 
     test('a song no playlist takes makes at most one more playlist per launch', async () => {
-      // Not the playlist's fault (no network, say): a second copy can't
-      // help, and every retry making one would leave empty copies behind.
+      // Not the playlist's fault (no network, say): copies on every retry would pile up empty.
       fake.playlists.set('ours', { name: 'Sift — Removed', items: [] });
       fake.library.set('a', rawSong('a'));
       fake.refuseAdds.add('a');

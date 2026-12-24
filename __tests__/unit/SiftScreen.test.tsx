@@ -177,16 +177,13 @@ import { decisionHaptic, undoHaptic } from '../../src/services/haptics';
 import * as Sentry from '@sentry/react-native';
 import { markReviewed } from '../../src/services/ReviewedLedgerStore';
 
-// React Native's index loads each component the first time it's read: on a
-// cold Jest cache, the first test to open the decisions sheet spent 1.5 s of
-// its 5-second timeout loading Modal and FlatList. Read here, that loading
-// happens once as the file loads, inside no test's timeout. (The
-// InteractiveCard mock above reads TouchableOpacity, Text and View already.)
+// On a cold cache, opening the decisions sheet spent 1.5 s of the 5 s timeout loading Modal and
+// FlatList. Loading here keeps it outside any test. (The InteractiveCard mock already reads the
+// rest.)
 void [FlatList, Modal];
 
-// A press whose finger lifted at `timestamp` (the touch's own clock, which
-// performance.now() shares: helpers/clock.setup.ts), however late JavaScript
-// gets to it.
+// A press lifted at `timestamp` (performance.now()'s clock: helpers/clock.setup.ts), however late
+// JavaScript gets it.
 const pressAt = (timestamp: number) => ({ nativeEvent: { timestamp } });
 
 describe('SiftScreen', () => {
@@ -313,16 +310,14 @@ describe('SiftScreen', () => {
     const { getByTestId, getByLabelText } = await renderWithProviders(<FinishAndCheck />, {
       initialTracks: tracks,
     });
-    // Each press carries when its finger lifted, as the guard judges it, so
-    // a slow machine can't stretch the gap between them past the window.
+    // Each press carries its lift time, so a slow machine can't stretch the gap past the window.
     const t0 = Date.now();
     await fireEvent.press(getByLabelText('Skip'), pressAt(t0));
     // Mid-decision (the skip's settle window), Finish does nothing: a
     // Keep/Remove decides only when its animation ends.
     await fireEvent.press(getByTestId('finish-button'), pressAt(t0 + 100));
     expect(getByTestId('current-phase').props.children).toBe('sifting');
-    // Past the skip's hold, as its press time says: the guard judges each
-    // press by when it lifted, so no time has to pass here.
+    // The press time is past the skip's hold, so no time needs to pass.
     await fireEvent.press(getByTestId('finish-button'), pressAt(t0 + 350));
     expect(getByTestId('current-phase').props.children).toBe('done');
     // Where it stopped is kept, so Continue sifting picks up there.
@@ -454,9 +449,8 @@ describe('SiftScreen', () => {
       await fireEvent.press(getByLabelText('Skip'));
       expect(saveSession).not.toHaveBeenCalled();
 
-      // …and leaving before it fires must persist it instead of dropping it
-      // (the autosave effect's cleanup cancels the pending timer on phase
-      // change, which used to lose the last decisions).
+      // …and leaving before it fires must persist it: the cancelled autosave timer once lost the
+      // last decisions.
       await fireEvent.press(getByTestId('back-button'));
       expect(saveSession).toHaveBeenCalledTimes(1);
       expect((saveSession as jest.Mock).mock.calls[0][0]).toMatchObject({ cursor: 1 });
@@ -479,8 +473,8 @@ describe('SiftScreen', () => {
 
       // Left by an earlier sift's save.
       mark('session-saved');
-      // Skipping the only card finishes the sift: Done is often where the
-      // app is left, so the save can't wait out the debounce.
+      // Skipping the only card finishes the sift; Done may be where the app is left, so save
+      // without debounce.
       await fireEvent.press(getByLabelText('Skip'));
       expect(saveSession).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: 1 }));
       // Flow 15's E2E mark says so only once this save is written.
@@ -508,8 +502,7 @@ describe('SiftScreen', () => {
     await fireEvent.press(getByLabelText('Skip'));
     expect(sift.state.phase).toBe('done');
     (saveSession as jest.Mock).mockClear();
-    // While the clear is under way the phase is still Done; a change then
-    // (a removal's late error, say) must not save the session again.
+    // Phase is still Done during the clear; a late change (removal error) mustn't resave.
     await act(async () => {
       sift.resetToSetup();
       sift.dispatch({ type: 'SET_SORT_ORDER', sortOrder: 'most-played' });
@@ -536,8 +529,8 @@ describe('SiftScreen', () => {
 
       // Swipe-decide (via the card's onDecide)…
       await fireEvent.press(getByTestId('mock-card-keep'));
-      // …then a Skip press in the settle window must be ignored — Skip used
-      // to rely only on the render-lagged disabled prop.
+      // …then a Skip press in the settle window must be ignored; it once relied on a lagging
+      // disabled prop.
       await fireEvent.press(getByLabelText('Skip'));
 
       expect(getByTestId('stat-kept').props.children).toEqual(['1', ' ', 'kept']);
@@ -587,8 +580,7 @@ describe('SiftScreen', () => {
 
   describe('the decision guard', () => {
     test('taps queued in a stall each count, judged by when the finger lifted (flow 21)', async () => {
-      // A stalled JavaScript thread runs its queued taps back to back, long
-      // after they happened, and before any timer that came due meanwhile.
+      // A stalled JS thread runs queued taps back to back, before any due timer.
       jest.useFakeTimers();
       try {
         const { getByTestId, getByLabelText } = await renderWithProviders(<SiftScreen />, {
@@ -654,8 +646,7 @@ describe('SiftScreen', () => {
     });
 
     test('two Skips JavaScript gets to in one go both count, one card each', async () => {
-      // As after a stall: the second runs before React shows the first, so
-      // it waits, then skips the next card with the state that shows.
+      // As after a stall: the second runs before React shows the first, so it waits, then skips.
       jest.useFakeTimers();
       try {
         const { getByTestId } = await renderWithProviders(<SiftScreen />, {

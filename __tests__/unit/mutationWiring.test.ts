@@ -1,8 +1,5 @@
-// The Stryker setup's files, as .github/ci.json lists them for the shared
-// mutation tooling (`mutation.wiring`): a PR that changes one runs the smoke
-// scope even when it changes no mutable line, so a broken setup still shows.
-// Jest's own setup is part of it, so every local file jest.config.js loads,
-// and the custom Jest runner Stryker uses, must be listed.
+// `mutation.wiring` lists Stryker setup files: changing one runs the smoke scope, exposing broken
+// setup. Every local file jest.config.js loads, and the custom runner, must be listed.
 
 import { readFileSync } from 'node:fs';
 import { matchesGlob } from 'node:path';

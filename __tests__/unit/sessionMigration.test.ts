@@ -20,10 +20,8 @@ jest.mock('@sentry/react-native', () => ({
   addBreadcrumb: jest.fn(),
 }));
 
-// Frozen copies of every session shape a build has saved (#61). They are
-// never edited: a new field gets a new fixture, and each old one must keep
-// loading with the right defaults.
-// The ledger key of the playlist the playlist fixtures sift ("Road Trip", p1).
+// Frozen copies of every saved session shape (#61). Never edit them: new fields get new fixtures,
+// and old ones must load with defaults. The ledger key of the fixtures' playlist ("Road Trip", p1).
 const ROAD_TRIP = 'apple-music:playlist:p1';
 // Fields the automatic "- Sifted" playlist used, gone once keeps were
 // remembered for playlists too.
@@ -93,9 +91,7 @@ describe('saved sessions from every build (#61)', () => {
   });
 
   test('a keep that never reached "Road Trip - Sifted" (pendingKeeps) is remembered in the ledger', async () => {
-    // Nothing fills "- Sifted" on a Keep any more: the parked keep goes
-    // where a keep goes now, so Done's Save includes it and later sifts of
-    // the playlist leave it out, whether the session is resumed or not.
+    // Nothing fills "- Sifted" now: the parked keep goes to Done's Save and later sifts exclude it.
     const state = await resumeFrom(v3);
     expectNoGoneFields(state);
     await expect(loadReviewedIds(ROAD_TRIP)).resolves.toEqual(new Set(['a']));
@@ -158,9 +154,8 @@ describe('saved sessions from every build (#61)', () => {
   });
 
   test('an old playlist session: the keeps it sent to "- Sifted" are remembered, not the one held for Undo', async () => {
-    // Its build copied each sent keep into "Road Trip - Sifted" and recorded
-    // none: they go to the ledger, where a keep goes now. The held keep (c)
-    // isn't sent yet: Resume sends it, or Undo takes it back.
+    // Its build copied sent keeps into "Road Trip - Sifted" without recording: they go to the
+    // ledger. Held keep (c) is unsent: Resume sends it, or Undo.
     const legacy = {
       ...v6State,
       source: { type: 'playlist', playlist: { id: 'p1', name: 'Road Trip', trackCount: 4 } },

@@ -108,17 +108,13 @@ import PlaylistPicker from '../../src/components/PlaylistPicker';
 import { loadReviewedIds, unmarkReviewed } from '../../src/services/ReviewedLedgerStore';
 import { useMusicProvider } from '../../src/hooks/useMusicProvider';
 
-// React Native's index loads each component the first time it's read, and
-// ScrollView brings Animated and the rest with it: on a cold Jest cache the
-// first render took 2-3 s of the first test's 5-second timeout, and opening
-// the playlist picker (Modal, FlatList) a second more. Read here, that
-// loading happens once as the file loads, inside no test's timeout.
+// On a cold cache the first render took 2-3 s of 5 s. The playlist picker added a second. Loading
+// here keeps both outside tests.
 void [View, ScrollView, Text, TouchableOpacity, Pressable, FlatList, Modal, Switch, ActivityIndicator];
 
 describe('SetupScreen', () => {
-  // Start Sifting and Start Over read the saved session from disk before
-  // they decide whether to ask (#137), so a test's queued loadSession results
-  // must not spill into the next test.
+  // Start Sifting and Start Over read the saved session first (#137), so queued loadSession results
+  // mustn't leak across tests.
   beforeEach(async () => {
     const { loadSession } = require('../../src/services/SessionStore');
     (loadSession as jest.Mock).mockReset();
@@ -519,8 +515,7 @@ describe('SetupScreen', () => {
         <PhaseProbe />
       </>,
     );
-    // The source is picked while the saved sift loads, so no sheet pops up
-    // and the inline Resume block offers it instead.
+    // Source picked while the saved sift loads: no sheet; inline Resume instead.
     await act(async () => {
       await fireEvent.press(getByTestId('source-library'));
     });
@@ -723,8 +718,7 @@ describe('SetupScreen', () => {
   });
 
   test.each([
-    // Saved before failed removals were recorded by id: derived from the
-    // names, so the chip and Done still count the failure.
+    // Sessions from before ids for failed removals derive them from names.
     ['a legacy session (names only)', {}, 'b'],
     // Saved with ids: taken as saved, not re-derived from names.
     ['a session with ids', { failedRemovalIds: ['c'] }, 'c'],
@@ -791,8 +785,7 @@ describe('SetupScreen', () => {
       await act(async () => {
         await fireEvent.press(getByTestId('resume-modal-resume'));
       });
-      // From the card it resumes on: the cards up next (with the playlist
-      // reload), then the rest, the decided ones last.
+      // From the resumed card: up-next (with playlist reload), then the rest, decided last.
       expect(warm).toHaveBeenNthCalledWith(1, [mockTrackB.id, mockTrackC.id], expectedPlaylist);
       expect(warm).toHaveBeenNthCalledWith(2, [mockTrackA.id], undefined);
     } finally {
@@ -1035,11 +1028,9 @@ describe('SetupScreen', () => {
   });
 
   test('with the sift still in memory, picking its source again resumes it, not the older copy Setup loaded', async () => {
-    // Setup loads the saved session when it opens. A sift backed out of is
-    // in memory too, and changes after that load (a held decision sent on
-    // the way out, a removal that failed): the copy on disk is older.
-    // Picking the sift's source again used to offer that copy in the
-    // resume sheet, and Resume restored it over the newer sift.
+    // Setup loads the saved session on open. A backed-out sift is also in memory and may change
+    // after (held decision, failed removal). The resume sheet once restored the older disk copy
+    // over it.
     function Probe() {
       const { state } = useSift();
       return <Text testID="probe-cursor">{`${state.phase}:${state.cursor}:${state.skipped.length}`}</Text>;
@@ -1212,8 +1203,7 @@ describe('SetupScreen', () => {
   });
 
   test('a finished session is dropped silently, even one an older build saved with keeps that never reached "- Sifted"', async () => {
-    // Those keeps are remembered in the ledger as the session loads
-    // (SessionStore), so nothing is left on it to resume for.
+    // The ledger takes those keeps on load (SessionStore), leaving nothing to resume.
     const { loadSession } = require('../../src/services/SessionStore');
     (loadSession as jest.Mock).mockResolvedValueOnce({
       tracks: [mockTrackA, mockTrackB],
@@ -1962,9 +1952,8 @@ describe('DoneScreen', () => {
 
     // Kick off a restore; it parks on taking the song out of "Sift — Removed".
     await act(async () => {
-      // Not awaited, as in v13: the handler deliberately parks on a promise
-      // this test settles later, so awaiting the press here never settles
-      // inside this act() and the test times out.
+      // Not awaited, as in v13: the handler parks on a promise settled later, so awaiting would
+      // time out.
       void fireEvent.press(getByTestId(`restore-track-${mockTrackA.id}`));
     });
     expect(resolveRestore).toBeDefined();
@@ -2010,8 +1999,7 @@ describe('DoneScreen', () => {
     // The warning block names the track whose removal failed…
     expect(getByTestId('removal-errors')).toBeTruthy();
     expect(getByTestId('removal-error-0').props.children).toBe(mockTrackA.name);
-    // …and the blanket "have been removed" claim gives way to real counts
-    // (#141): this one removal failed, so none were moved.
+    // …and real counts replace "have been removed" (#141): none moved.
     expect(queryByText('These tracks have been added to "Sift — Removed" in Music.')).toBeNull();
     // The effect above re-fires: three tracks get removed and the error for
     // Track A is recorded more than once. Only Track A's removal failed.
@@ -2025,8 +2013,7 @@ describe('DoneScreen', () => {
 describe('DoneScreen: Finish, Continue, Review skipped (#142)', () => {
   const tracks = [mockTrackA, mockTrackB, mockTrackC];
 
-  // Applies the given decisions once, then shows Done beside probes of the
-  // phase and the track list, as the router would.
+  // Applies decisions once, then shows Done beside phase and track probes.
   function DoneAfter({ decisions }: { decisions: ('keep' | 'remove' | 'skip')[] }) {
     const { decide, dispatch, state } = useSift();
     const applied = React.useRef(false);
@@ -2168,8 +2155,7 @@ describe('DoneScreen: Finish, Continue, Review skipped (#142)', () => {
   });
 
   test('Restore does nothing while the decisions list is already restoring that song', async () => {
-    // A Remove changed to Skip in the list restores the song first; a Restore
-    // pressed meanwhile must not record it as kept over that change.
+    // A Remove changed to Skip restores first; a Restore meanwhile mustn't record it kept.
     await emptyLedger();
     let finish: ((out: number) => void) | undefined;
     mockProvider.restoreRemoved.mockImplementationOnce(

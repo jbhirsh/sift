@@ -160,9 +160,7 @@ describe('siftReducer', () => {
   });
 
   test('SET_SORT_ORDER mid-sift re-sorts only remaining tracks', () => {
-    // trackA=10 plays, trackB=20 plays, trackC=5 plays
-    // Current order: least-played → [C(5), A(10), B(20)]
-    // Cursor at 1 means C is already decided, A and B remain
+    // trackA=10 plays, trackB=20, trackC=5. Least-played order: [C, A, B]. Cursor 1: C is decided.
     const state = makeState({
       tracks: [trackC, trackA, trackB],
       cursor: 1,

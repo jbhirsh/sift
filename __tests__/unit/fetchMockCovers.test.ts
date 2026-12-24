@@ -14,9 +14,8 @@ const segment = (marker: number, payload: number[]) => [
 ];
 
 /**
- * A tiny JPEG-shaped buffer: SOI, an APP1 holding `metadata`, tables, a
- * frame header of `width` x `height`, a scan (with a stuffed 0xFF00 and a
- * restart in its data) and EOI.
+ * A tiny JPEG-shaped buffer: SOI, APP1 with `metadata`, tables, a `width` x `height` frame, a scan
+ * and EOI. The scan has a stuffed 0xFF00 and a restart.
  */
 function jpeg(options: { metadata?: number[]; scan?: number[]; width?: number; height?: number }) {
   const { metadata = [1, 2, 3], scan = [0x11, 0xff, 0x00, 0x22, 0xff, 0xd0, 0x33], width = 8 } = options;

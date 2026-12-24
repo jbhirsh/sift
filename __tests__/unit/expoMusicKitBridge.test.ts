@@ -1,8 +1,6 @@
-// modules/expo-musickit/src/index.ts: each wrapper hands its arguments to
-// the Swift function of the same name and returns its answer untouched (the
-// bridge stays thin; the decisions are in utils/musicKit and
-// AppleMusicProvider). The native module is faked here; the Native bridge
-// check holds the Swift side to the same names.
+// Each wrapper in modules/expo-musickit passes arguments to the same-named Swift function and
+// returns its answer. Decisions live in TypeScript. The native module is faked; the Native bridge
+// check matches names.
 
 type Native = Record<string, jest.Mock>;
 

@@ -1,16 +1,12 @@
 /**
- * A small VoiceOver regression guard (#146). Walks a rendered host tree
- * (RNTL's toJSON()) and lists what VoiceOver would get wrong:
+ * A small VoiceOver regression guard (#146). Walks RNTL's toJSON() tree and lists:
  *
- * - a pressable (anything with onClick: every Touchable and Pressable)
- *   without an accessibility role, or without a name (a label or text);
- * - a switch without a label;
- * - a tab, radio or checkbox without its selected/checked state;
- * - an image or SF Symbol that is neither labeled, hidden, nor inside an
- *   element VoiceOver reads as one (an `accessible` ancestor).
+ * - pressables without a role or name;
+ * - switches without a label;
+ * - tabs, radios or checkboxes without selected/checked state;
+ * - images or SF Symbols neither labeled, hidden nor inside an `accessible` ancestor.
  *
- * Off-the-shelf scanners don't fit this stack (see #146), so this checks
- * the props the app actually sets. Usage:
+ * Off-the-shelf scanners don't fit this stack. Usage:
  *   expect(a11yViolations(toJSON())).toEqual([]);
  */
 

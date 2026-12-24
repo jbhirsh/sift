@@ -46,8 +46,8 @@ function service(
 
 const roadTrip = { name: 'Road Trip', tracks: [peaches, stay, intro] };
 
-// Both modules afresh for each test, as on a new launch (they remember
-// keeps taken back and looks under way), on the same storage.
+// Fresh modules per test, as on launch (they remember undone keeps and pending looks), same
+// storage.
 const asyncStorageModule = jest.requireMock('@react-native-async-storage/async-storage');
 const AsyncStorage = asyncStorageModule.default as {
   getItem: jest.Mock;
@@ -78,8 +78,8 @@ beforeEach(async () => {
 
 describe('importSiftedKeeps', () => {
   test('remembers the playlist songs found in its "- Sifted", by song, under the playlist\'s own ids', async () => {
-    // "- Sifted" files each song under a new id, and can hold songs since
-    // taken out of the playlist (Levitating): only the playlist's own count.
+    // "- Sifted" files songs under new ids and may hold removed ones (Levitating): only the
+    // playlist's own count.
     const music = service({
       p1: roadTrip,
       s1: {

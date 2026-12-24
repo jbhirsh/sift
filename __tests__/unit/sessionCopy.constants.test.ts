@@ -1,7 +1,5 @@
-// sessionCopy's fixed strings, from a copy of the module loaded inside the
-// test: constants are built when the module loads, so a test that imports it
-// at the top of the file never runs while Stryker's mutant of a constant is
-// active (the mutant is "static"), and the copy would go untested.
+// Fixed strings, from a module loaded inside the test. Constants are built at load, so top-level
+// imports never run under Stryker's static mutants.
 
 import type * as SessionCopy from '../../src/utils/sessionCopy';
 

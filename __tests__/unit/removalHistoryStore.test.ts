@@ -218,9 +218,8 @@ describe('removeFromHistory', () => {
   });
 
   test('does not purge a record removed under a different playlist id', async () => {
-    // The record lives under playlist p2; the restore targets playlist p1.
-    // Even though the track id matches, the playlist ids differ, so the
-    // record must survive (sameSource keys on the playlist id, not just type).
+    // Record under playlist p2, restore targets p1. Same track id, but sameSource keys on playlist
+    // id, so it survives.
     const p2Record: RemovalRecord = {
       ...record,
       source: { type: 'playlist', playlist: { id: 'p2', name: 'Other', trackCount: 4 } },
@@ -395,8 +394,7 @@ describe('clearHistoryForSource', () => {
 
     const result = await clearHistoryForSource('p1');
 
-    // The failure is surfaced to callers so they don't proceed with stale
-    // exclusions, and it is reported under the clear flow.
+    // Callers see the failure and skip stale exclusions; reported under the clear flow.
     expect(result).toBe(false);
     expect(Sentry.captureException).toHaveBeenCalledWith(expect.any(Error), {
       tags: { flow: 'removal-history-clear' },
@@ -423,12 +421,8 @@ describe('mutation serialization', () => {
   };
 
   test('a restore in flight when Start Over clears cannot resurrect cleared records', async () => {
-    // Emulate the real file: writes persist and later reads see them, but
-    // the FIRST read (the restore's snapshot) is slow — it captures its
-    // content at issue time and delivers it only when released. Without the
-    // mutation queue, the clear would read+write while the restore is
-    // parked, and the restore's stale-snapshot write would then resurrect
-    // recordB, which Start Over had just wiped.
+    // Emulate the real file, but delay the first read (the restore's snapshot). Without the
+    // mutation queue, the stale restore write would resurrect recordB, which Start Over wiped.
     let fileContent = JSON.stringify([recordA, recordB]);
     mockExists.mockReturnValue(true);
     mockWrite.mockImplementation((content: string) => {
@@ -522,9 +516,8 @@ describe('malformed history on disk', () => {
   });
 
   test('clearHistoryForSource backs up wrong-shaped records before rewriting without them', async () => {
-    // A parseable file whose entries lack `source` used to make the filter
-    // throw on every call, so a playlist Start Over could never proceed. The
-    // rewrite drops them, so the original is copied aside first.
+    // Entries without `source` once made the filter always throw. The rewrite drops them, so copy
+    // the original aside first.
     mockExists.mockReturnValue(true);
     mockText.mockResolvedValue(JSON.stringify([{ track: record.track }, validRecord]));
     mockCopy.mockResolvedValue(undefined);
@@ -585,9 +578,8 @@ describe('malformed history on disk', () => {
   });
 
   test('a Restore after a reset rewrites the file, so it is backed up only once', async () => {
-    // removeFromHistory skips the write when nothing matched; after a reset
-    // that would leave the corrupt file in place and back it up again on
-    // every later Restore.
+    // removeFromHistory skips no-op writes; after a reset, the corrupt file would then be
+    // re-backed-up on every Restore.
     let fileContent = 'not json';
     mockExists.mockReturnValue(true);
     mockText.mockImplementation(() => Promise.resolve(fileContent));
@@ -667,8 +659,7 @@ describe('malformed history on disk', () => {
   });
 
   test('a read failure aborts the mutation instead of writing over the history', async () => {
-    // A transient I/O error is not an empty history: appending to [] would
-    // replace every stored record with just the new one.
+    // A transient I/O error isn't empty history: appending to [] would replace all records.
     mockExists.mockReturnValue(true);
     mockText.mockRejectedValue(new Error('read failed'));
 

@@ -12,10 +12,8 @@ import { Playlist, Track } from '../../src/types';
 import { isMarked, unmark } from '../../src/services/e2eMarks';
 import { trace } from '../../src/services/trace';
 
-// Companion to useMusicProvider.test.tsx. That file wires provider calls;
-// this one asserts the hook's observable outcomes: the state it leaves in
-// SiftContext, its return values, the alerts it raises, and the error
-// messages users actually see.
+// Companion to useMusicProvider.test.tsx: observable outcomes in SiftContext, return values, alerts
+// and user-facing errors.
 
 jest.mock('@sentry/react-native', () => ({
   setTag: jest.fn(),
@@ -59,9 +57,8 @@ const mockProvider = {
   loadCancelled: jest.fn(),
 };
 
-// The active provider is swappable per test so we can exercise providers
-// that implement only the required subset of MusicProviderService (every
-// optional method missing) — the hook must degrade gracefully, not crash.
+// The provider is swappable per test, to check that providers missing every optional method
+// degrade gracefully, not crash.
 let mockActiveProvider: unknown;
 
 jest.mock('../../src/services', () => ({
@@ -103,9 +100,8 @@ jest.mock('../../src/services/RemovalHistoryStore', () => ({
   clearHistoryForSource: jest.fn(() => Promise.resolve()),
 }));
 
-// React Native's index re-exports these modules via `.default`, so the mock
-// must provide that key — a bare object would make the import resolve to
-// undefined and every Alert.alert call would throw instead of alerting.
+// React Native re-exports these via `.default`, so the mock needs that key, or every Alert.alert
+// would throw.
 jest.mock('react-native/Libraries/Alert/Alert', () => ({
   __esModule: true,
   default: { alert: jest.fn() },
@@ -137,10 +133,8 @@ const mockTrackB: Track = {
 };
 
 // ── Harness ────────────────────────────────────────────
-// Captures the hook API and the context value after every committed render
-// (in an effect, per the rules of React) so tests can call methods directly
-// and read the resulting state without testID plumbing. Effects flush inside
-// act(), so both bindings are current after every `await act(...)`.
+// Captures hook API and context after each commit (in an effect), so tests call and read state
+// directly. act() flushes, so both stay current.
 
 let api!: ReturnType<typeof useMusicProvider>;
 let sift!: ReturnType<typeof useSift>;
@@ -208,8 +202,7 @@ describe('useMusicProvider — observable state', () => {
     mockProvider.getPlaybackState.mockReturnValue({ position: 30, isPlaying: true });
   });
 
-  // Each test starts with an empty reviewed ledger: let a write an earlier
-  // test started land, then clear what it stored.
+  // Start with an empty ledger: let earlier writes land, then clear them.
   beforeEach(async () => {
     await unmarkReviewed('settle', 'nothing');
     await AsyncStorage.clear();
@@ -1057,8 +1050,7 @@ describe('useMusicProvider — observable state', () => {
   });
 
   test('the library filter matches by id: a second copy of a removed song is still offered', async () => {
-    // A duplicate (same name, artist and length, its own library id) wasn't
-    // removed; only the copy the user removed is skipped.
+    // A duplicate with its own library id wasn't removed; only the removed copy is skipped.
     const secondCopy: Track = { ...peaches, id: 'peaches-copy' };
     mockProvider.loadLibrary.mockResolvedValue([mockTrack, peaches, secondCopy]);
     (loadHistory as jest.Mock).mockResolvedValueOnce([libraryRemoval(peaches)]);
@@ -1289,9 +1281,7 @@ describe('useMusicProvider — observable state', () => {
   // ── loadTracks filtering behaviors ───────────────────
 
   test('skipFiltering re-offers already-sifted tracks without any filter lookups', async () => {
-    // The ledger remembers the only source track as kept — normal filtering
-    // would empty the sift, but "Include songs I've already sifted" must
-    // offer it again.
+    // The only track is remembered kept; "Include songs I've already sifted" must offer it again.
     mockProvider.loadPlaylistTracks.mockResolvedValue([mockTrack]);
     await markReviewed('apple-music:playlist:p1', '1');
     // Its "- Sifted" was looked for once already (services/SiftedImport).
@@ -1304,10 +1294,8 @@ describe('useMusicProvider — observable state', () => {
     });
     expect(sift.state.phase).toBe('sifting');
     expect(sift.state.tracks.map((t) => t.id)).toEqual(['1']);
-    // Skipping the filters means not even reading the ledger, and a
-    // playlist sift never lists playlists. The history is still read:
-    // songs waiting in "Sift \u2014 Removed" stay out, as for the library
-    // (starting over un-removes nothing).
+    // Skipping filters reads no ledger, and playlist sifts never list playlists. History is still
+    // read: "Sift \u2014 Removed" songs stay out.
     expect(mockProvider.loadPlaylists).not.toHaveBeenCalled();
     expect(loadHistory).toHaveBeenCalledTimes(1);
   });
@@ -1358,8 +1346,8 @@ describe('useMusicProvider — observable state', () => {
   });
 
   test('older removals from another playlist, which never took effect, hide nothing', async () => {
-    // Before removals were collected, a playlist Remove edited the playlist,
-    // which MusicKit refuses for the user's own: those songs never left.
+    // Before collection, playlist Removes edited the playlist, which MusicKit refuses for users'
+    // own: songs stayed.
     mockProvider.loadPlaylistTracks.mockResolvedValueOnce([mockTrack]);
     mockProvider.loadPlaylists.mockResolvedValue([]);
     (loadHistory as jest.Mock).mockResolvedValueOnce([
@@ -1441,8 +1429,7 @@ describe('useMusicProvider — observable state', () => {
   });
 
   test('the first sift of a playlist leaves out the songs an older build saved to its "- Sifted", and looks once', async () => {
-    // An older build copied each Keep into "My Playlist - Sifted", where
-    // Apple Music files the song under a new id: matched by song.
+    // Older builds copied Keeps into "My Playlist - Sifted", under new ids: match by song.
     mockProvider.loadPlaylists.mockResolvedValue([
       { id: 'p1', name: 'My Playlist', trackCount: 2 },
       { id: 's1', name: 'My Playlist - Sifted', trackCount: 1 },
@@ -1517,10 +1504,8 @@ describe('useMusicProvider — observable state', () => {
   });
 
   // ── Providers without optional APIs ──────────────────
-  // MusicProviderService marks the playlist/library-mutation APIs optional.
-  // When a flow has no real work for the missing API, it must degrade
-  // gracefully on a provider that lacks it — never crash, never claim false
-  // failure.
+  // Playlist and library mutation APIs are optional. A provider lacking one must degrade
+  // gracefully: no crash, no false failure.
 
   test('saveKeptPlaylist with no playlist lookup creates the playlist empty, then adds', async () => {
     const minimal = makeMinimalProvider({

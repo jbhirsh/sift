@@ -104,9 +104,8 @@ describe('useResolvedArtwork', () => {
   });
 
   it('ignores a stale native resolve after the trackID changed', async () => {
-    // First track's resolve is deferred so it settles *after* the trackID
-    // switches — the effect cleanup must cancel it so its late value is
-    // never adopted. Pins the `cancelled` guard + cleanup assignment.
+    // First resolve settles after the trackID switch; cleanup must cancel it. Pins the `cancelled`
+    // guard.
     let resolveFirst: (url: string | null) => void = () => {};
     const firstPromise = new Promise<string | null>((res) => {
       resolveFirst = res;

@@ -7,9 +7,8 @@ import { clearSession, saveSession } from '../../src/services/SessionStore';
 import { trace } from '../../src/services/trace';
 import type { SiftSource, Track } from '../../src/types';
 
-// What SiftProvider does around its reducer: when the autosave writes (and
-// what), the Sentry context and breadcrumbs, and the work it drops when a
-// session is discarded or it unmounts.
+// SiftProvider beyond its reducer: autosave timing, Sentry breadcrumbs, and dropped work on discard
+// or unmount.
 
 import 'expo';
 

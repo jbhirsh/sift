@@ -1,8 +1,5 @@
-// scripts/pr-gifs.ts fetches jbhirsh/ci beside the checkout (as ../ci) and
-// hands over to its GIF tool. Each test runs it on a scratch checkout, with
-// a fake git on PATH (no network, and nothing touches a real ../ci) and a
-// fake gif/cli.mjs (or gif/cli.ts, the entry once jbhirsh/ci drops cli.mjs)
-// that writes what it was given to FAKE_OUT.
+// scripts/pr-gifs.ts fetches jbhirsh/ci as ../ci and runs its GIF tool. Tests use a scratch
+// checkout with fake git (no network) and a fake gif/cli.mjs or cli.ts writing to FAKE_OUT.
 import {
   copyFileSync,
   existsSync,
@@ -22,9 +19,8 @@ writeFileSync(process.env.FAKE_OUT, JSON.stringify({ args: process.argv.slice(2)
 process.exit(Number(process.env.FAKE_STATUS || 0));
 `;
 
-// Logs each call; a clone puts the fake GIF tool where it was asked to, as
-// gif/cli.mjs, or as FAKE_ENTRY when that names another file;
-// FAKE_GIT=fail makes every call fail.
+// Logs each call; a clone installs the fake tool as gif/cli.mjs or FAKE_ENTRY. FAKE_GIT=fail fails
+// every call.
 const FAKE_GIT = `#!/bin/sh
 echo "$*" >> "$GIT_LOG"
 [ "$FAKE_GIT" = fail ] && exit 1
@@ -54,9 +50,8 @@ afterEach(() => {
 });
 
 /**
- * A clone of jbhirsh/ci at `at`, holding the fake GIF tool as `entry`:
- * gif/cli.mjs as ci's main has it today, or gif/cli.ts alone, as it will
- * once ci#180 deletes cli.mjs.
+ * A jbhirsh/ci clone at `at` with the fake tool as `entry`: gif/cli.mjs today, or gif/cli.ts once
+ * ci#180 deletes cli.mjs.
  */
 function cloneAt(at: string, entry: 'cli.mjs' | 'cli.ts' = 'cli.mjs'): void {
   mkdirSync(`${at}/.git`, { recursive: true });

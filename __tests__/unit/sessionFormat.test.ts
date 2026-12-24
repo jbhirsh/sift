@@ -13,8 +13,7 @@ const track = (i: number): Track => ({
   dateAdded: '2020-01-01T00:00:00.000Z',
 });
 
-// A session as the reducer builds one: decided cards split three ways,
-// some removed songs restored to kept (appended out of order).
+// A reducer-built session: cards split three ways, some removals restored to kept, out of order.
 const sessionArb = fc
   .tuple(
     fc.integer({ min: 1, max: 30 }),

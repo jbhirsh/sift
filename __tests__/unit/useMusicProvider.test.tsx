@@ -16,10 +16,8 @@ import { forgetRemovals } from '../../src/services/RemovalHistoryStore';
 import { loadReviewedIds, markReviewed, unmarkReviewed } from '../../src/services/ReviewedLedgerStore';
 import { Track } from '../../src/types';
 
-// React Native's index loads each component the first time it's read, and
-// TouchableOpacity brings Animated and the rest with it: read here, that
-// loading happens once as the file loads, not inside the first test's
-// 5-second timeout, where a busy machine made it run out.
+// Loading React Native's lazy components here keeps it out of the first test's 5 s timeout, which
+// busy machines exceeded.
 void [Text, TouchableOpacity];
 
 // Mock Sentry
@@ -83,11 +81,8 @@ jest.mock('../../src/services/RemovalHistoryStore', () => ({
   clearHistoryForSource: jest.fn(() => Promise.resolve()),
 }));
 
-// Mock Alert. React Native's index re-exports this module via `.default`,
-// so the mock must provide that key — a bare { alert } object makes the
-// `import { Alert }` in the hook resolve to undefined, and every
-// Alert.alert call would throw a TypeError instead of alerting (silently
-// rerouting the auth-denial flows through their catch blocks).
+// React Native re-exports Alert via `.default`, so the mock needs that key. Otherwise Alert.alert
+// throws, silently rerouting auth-denial flows into catch blocks.
 jest.mock('react-native/Libraries/Alert/Alert', () => ({
   __esModule: true,
   default: { alert: jest.fn() },
@@ -225,8 +220,7 @@ function renderWithProvider() {
   );
 }
 
-// Renders the current state.tracks order as text and lets the test drive the
-// sort order + load path, so we can assert the loaded order reflects it.
+// Shows state.tracks order as text and drives sort and load.
 function SortConsumer() {
   const provider = useMusicProvider();
   const { state, dispatch } = useSift();
@@ -521,10 +515,8 @@ describe('useMusicProvider', () => {
   });
 
   test('restoreTrack on a playlist takes the song out of "Sift — Removed" and purges every exclusion record', async () => {
-    // The playlist load path filters out tracks in removal history, so
-    // restoring must clear the record or the track stays hidden on the next
-    // sift of the playlist. A collected removal hides the song from every
-    // sift, so every record of it goes.
+    // Playlist loads filter removal history, so restoring must clear the record. Collected removals
+    // hide songs from every sift, so clear all.
     const { getByTestId } = await render(
       <SiftProvider initialTracks={[mockTrack]}>
         <TestConsumerWithPlaylistActions />

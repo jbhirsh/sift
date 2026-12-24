@@ -31,8 +31,7 @@ import {
 import type { MusicProvider, SiftSource, Track } from '../../src/types';
 
 const library: SiftSource = { type: 'library' };
-// A provider whose Remove really deletes, or edits the playlist (none today:
-// Spotify was removed, #140), for the copy that isn't Apple Music's.
+// A provider whose Remove deletes or edits the playlist (none today, #140), for non-Apple copy.
 const deleting = 'spotify' as unknown as MusicProvider;
 const playlist: SiftSource = {
   type: 'playlist',
