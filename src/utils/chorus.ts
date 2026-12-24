@@ -1,17 +1,11 @@
-// Chorus detection for the "Start at chorus" setting. Apple publishes no
-// chorus timestamps and Apple Music's DRM rules out analysing the audio, so
-// the chorus is inferred from synced (LRC) lyrics: a chorus is the block of
-// lines a song repeats. Pure functions only; the network lookup and caching
-// live in services/ChorusFinder.
+// "Start at chorus" detection. Apple gives no timestamps and DRM blocks analysis. So the chorus is
+// the repeated block in synced lyrics. Pure; lookup is in services/ChorusFinder.
 
 export interface LyricLine {
   /** Seconds from the start of the track. */
   time: number;
   text: string;
-  /**
-   * The line opens a new section: the LRC had a blank line or an empty or
-   * "♪" (instrumental) line before it.
-   */
+  /** Opens a section: blank, empty or "♪" line before it. */
   sectionStart?: boolean;
 }
 
@@ -84,8 +78,7 @@ export function parseSyncedLyrics(lrc: string): LyricLine[] {
     }
     for (const time of times) {
       const entry: LyricLine = { time: Math.max(0, time - offset), text };
-      // Stacked timestamps reuse one line at several points; a break only
-      // describes where it sits in the file, so it applies to single ones.
+      // Stacked timestamps reuse a line, so breaks only apply to single ones.
       if (pendingBreak && times.length === 1) entry.sectionStart = true;
       lines.push(entry);
     }
@@ -115,11 +108,8 @@ export function normalizeTitle(title: string): string {
 }
 
 /**
- * Whether a normalized lyric line sings the normalized title: the title as a
- * whole-word phrase, or, for titles with two or more distinctive words (over
- * two letters, not a common word like "the" or "you"), each of those words in
- * order, long words by their stem ("blinding lights" in "im blinded by the
- * lights").
+ * Whether a normalized line sings the title, as a phrase. With two or more distinctive words, each
+ * in order also counts (long ones by stem).
  */
 export function singsTitle(line: string, title: string): boolean {
   if (` ${line} `.includes(` ${title} `)) return true;
@@ -139,18 +129,9 @@ export function singsTitle(line: string, title: string): boolean {
 }
 
 /**
- * Where the first chorus starts, from synced lyrics, or null when no rule is
- * confident. Rules, strongest first:
- *
- * - **title**: the earliest repeated line that sings the title, extended back
- *   to the start of its block (see walkBack). Catches songs that repeat a
- *   whole verse, where "most repeated" alone picks the verse.
- * - **block**: the earliest start of the most-repeated run of 2–4 lines.
- * - **line**: the earliest line sung at least three times.
- *
- * Every rule only accepts a start inside 10–60% of the track, which rejects
- * intros and the repeated outro that often out-repeats the chorus. Lines
- * that are only bracketed ad-libs ("(oh)") are ignored throughout.
+ * First chorus start from lyrics, or null. Strongest first: **title** (earliest repeated title
+ * line, walked back), **block** (most repeated 2–4 lines), **line** (sung thrice). Only 10–60% of
+ * the track. Ad-libs ignored.
  */
 export function findChorusStart(
   allLines: LyricLine[],
@@ -187,8 +168,7 @@ export function findChorusStart(
   let best: { index: number; score: number } | null = null;
   for (let i = 0; i < norm.length; i++) {
     if (!inWindow(lines[i].time)) continue;
-    // A block repeats only if its first line does, and one reaching the last
-    // line can't repeat after itself: blockRepeats gives 1 and the loop ends.
+    // A last-line block can't repeat after itself: blockRepeats gives 1 and the loop ends.
     for (let len = 2; len <= 4; len++) {
       const repeats = blockRepeats(norm, i, len);
       if (repeats < 2) break;
@@ -237,16 +217,8 @@ function blockRepeats(norm: string[], i: number, len: number): number {
 }
 
 /**
- * Extend a chorus anchor back to the start of its block. Each earlier line
- * joins while all of these hold:
- *
- * - the block hasn't reached a section start (a blank or "♪" line in the LRC);
- * - it is within 30 s of the anchor and inside the chorus window;
- * - it also precedes another occurrence of the anchor at the same distance;
- * - it is sung at least half as often as the anchor. A pre-chorus precedes
- *   the chorus just as consistently but is repeated far less than a title
- *   line the chorus sings twice; half, not equal, because the chorus's own
- *   first line is sung less often than a title line it repeats.
+ * Extend an anchor back to its block start, while lines stay in the section, window and 30 s. Each
+ * must precede another anchor occurrence at the same distance, and repeat at least half as often.
  */
 function walkBack(anchor: number, lines: LyricLine[], norm: string[], positions: number[][], minTime: number): number {
   const limit = lines[anchor].time - MAX_WALKBACK_SECONDS;
@@ -265,9 +237,8 @@ function walkBack(anchor: number, lines: LyricLine[], norm: string[], positions:
 }
 
 /**
- * Fallback when nothing better is known: about a fifth of the way in, kept
- * between 0:30 and 1:00. #1 hits reach their first chorus at 0:33–0:45 on
- * average (Hit Songs Deconstructed, 2021–2024).
+ * Fallback: a fifth in, within 0:30–1:00. #1 hits average 0:33–0:45 (Hit Songs Deconstructed,
+ * 2021–2024).
  */
 export function estimateChorusStart(duration: number): number {
   return clampStart(Math.min(60, Math.max(30, duration * 0.2)), duration);
@@ -287,10 +258,7 @@ export function startFromLyrics(match: ChorusMatch, duration: number): number {
   return clampStart(match.time - LEAD_IN_SECONDS, duration);
 }
 
-/**
- * Whether a ShazamKit preview offset is usable as a start: the preview must
- * begin after the very top of the track and leave room before the end.
- */
+/** Usable preview offset: after the top, with room before the end. */
 export function isUsablePreviewOffset(offset: number | null | undefined, duration: number): offset is number {
   // A missing offset becomes NaN, which Number.isFinite rejects.
   const value = offset ?? Number.NaN;

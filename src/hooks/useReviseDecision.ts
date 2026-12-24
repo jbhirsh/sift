@@ -5,20 +5,14 @@ import { wasSent } from './usePendingDecision';
 import { decisionFor } from '../utils/decisions';
 import type { Decision, PendingDecision, Track } from '../types';
 
-// The time stamped on the last change sent. A sent decision is known by its
-// track and time (usePendingDecision's sent set), so two changes of one song
-// in the same millisecond must not share one: the second would count as
-// sent already and never go out.
+// Time of the last change sent. Sends are keyed by track and time, so same-millisecond changes
+// mustn't share one, or the second never sends.
 let lastSentAt = 0;
 
 /**
- * Changes a decided card's decision (the decisions list), beyond what
- * Undo reaches. A decision still held for Undo just changes, and goes out
- * as the new one when its window ends. One already sent is taken back
- * first (a Remove restored, a Keep taken out of the reviewed ledger), then
- * the new one goes out through `send`, the screen's useSendPending, which
- * sends each decision once. Resolves to whether it changed: if taking the
- * old one back fails, nothing changes.
+ * Changes a decided card's decision, beyond Undo. A held one just changes. A sent one is reversed
+ * first (restore, or ledger), then `send` (useSendPending). Resolves whether it changed; a failed
+ * reversal changes nothing.
  */
 export function useReviseDecision(
   send: (pending: PendingDecision) => void,
@@ -44,9 +38,8 @@ export function useReviseDecision(
       }
       if (current === 'remove' && !(await restoreTrack(track))) return false;
       if (current === 'keep' && !(await unkeepTrack(track))) return false;
-      // The held decision this replaces already went out: clear it first, so
-      // REVISE doesn't rewrite it into one that looks unsent and goes out
-      // again (or brings Undo back).
+      // The replaced held decision already went out: clear it, or REVISE makes it resend (or
+      // revives Undo).
       const sentHeld = latest.current.pending;
       if (sentHeld?.trackId === track.id) {
         dispatch({ type: 'PENDING_SENT', trackId: sentHeld.trackId, at: sentHeld.at });
@@ -61,9 +54,8 @@ export function useReviseDecision(
 }
 
 /**
- * The decisions list as a screen (Sift, Done) wires it: whether it's open,
- * each card's decision as it stands, and changing one through the screen's
- * `send` (useReviseDecision).
+ * The decisions list as Sift and Done wire it: open state, each card's decision, and changes via
+ * `send`.
  */
 export function useDecisionsSheet(send: (pending: PendingDecision) => void) {
   const { state } = useSift();

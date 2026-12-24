@@ -1,16 +1,12 @@
 /**
- * Runs async jobs one at a time, in the order they were queued. A job that
- * never settles holds the queue for at most `stallMs`; after that the next
- * job starts anyway, so one hung call can't block every later one, and the
- * hung job's caller gets a QueueStallError instead of waiting forever.
+ * Runs async jobs serially. A job holds the queue at most `stallMs`; then its caller gets a
+ * QueueStallError and the next starts.
  */
 export interface SerialQueue {
   run<T>(job: () => Promise<T>): Promise<T>;
   /**
-   * Resolves once every job queued so far has really settled, one whose
-   * caller already got a QueueStallError included, but waits for a job at
-   * most `giveUpMs` after it started: one that never settles can't hold
-   * every later caller for the rest of the launch.
+   * Resolves once queued jobs have settled, stalled ones too, waiting at most `giveUpMs` per job
+   * from start.
    */
   settled(): Promise<void>;
 }

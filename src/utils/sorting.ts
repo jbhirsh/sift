@@ -1,11 +1,8 @@
 import { Track, SortOrder } from '../types';
 
 /**
- * Parse a track's dateAdded into epoch ms, or null when it is missing or
- * unparseable. Non-library playlist tracks have no date added, which
- * toTrack (utils/musicKit) turns into `dateAdded: ""`, and
- * `Date.parse('')` is NaN (as it is for a missing value) — a NaN-returning
- * comparator makes the sort order undefined.
+ * dateAdded as epoch ms, or null. Non-library tracks have `""`, parsing to NaN, which would make
+ * sort order undefined.
  */
 function dateAddedMs(track: Track): number | null {
   const ms = Date.parse(track.dateAdded);
@@ -28,11 +25,7 @@ function sortByDateAdded(tracks: Track[], direction: 1 | -1): Track[] {
   return [...dated.map((d) => d.track), ...undated];
 }
 
-/**
- * A name as the Artist and Album sorts compare it (#176): case and a
- * leading "The " ignored, so The Weeknd files under W. Empty when there is
- * no name.
- */
+/** Name for Artist and Album sorts (#176): case and leading "The " ignored. Empty if none. */
 export function sortName(name: string): string {
   return name
     .trim()
@@ -42,11 +35,7 @@ export function sortName(name: string): string {
 
 const collator = new Intl.Collator('en-US', { sensitivity: 'base', numeric: true });
 
-/**
- * The artist a song is filed under: its credit without a featured guest
- * (Apple credits "Doja Cat feat. SZA" per song), so an album with guests
- * stays one run and those songs sit with the artist's others.
- */
+/** Filing artist: credit minus featured guests, keeping an artist's songs together. */
 export function primaryArtist(artist: string): string {
   return artist.split(/\s+(?:feat\.?|ft\.?|featuring)\s|\s*[([](?:feat\.?|ft\.?|featuring)\s/i)[0];
 }
@@ -61,11 +50,7 @@ function compareNames(a: string, b: string): number {
 
 const compareArtists = (a: Track, b: Track) => compareNames(primaryArtist(a.artist), primaryArtist(b.artist));
 
-/**
- * Album order: disc, then track. A song without a track number (a playlist
- * entry from an older build, say) comes after the album's numbered ones;
- * those, and ties, by title.
- */
+/** Disc then track; unnumbered songs after, ties by title. */
 function compareTrackOrder(a: Track, b: Track): number {
   if (a.trackNumber == null || b.trackNumber == null) {
     const unnumbered = (a.trackNumber == null ? 1 : 0) - (b.trackNumber == null ? 1 : 0);

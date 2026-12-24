@@ -35,10 +35,8 @@ Sentry.init({
   integrations: [Sentry.reactNativeTracingIntegration()],
   // No trace headers on requests to other services (LRCLIB).
   tracePropagationTargets: [],
-  // Native crash reports skip the JavaScript hooks below, and the native SDK
-  // records every NSURLSession request as a breadcrumb, LRCLIB's track and
-  // artist query included. The React Native SDK passes options through to
-  // sentry-cocoa's options dictionary, but doesn't declare this one.
+  // Native crash reports skip the JS hooks, and the native SDK breadcrumbs every request, LRCLIB's
+  // artist query included. sentry-cocoa takes this undeclared option.
   ...({ enableNetworkBreadcrumbs: false } as Record<string, unknown>),
   beforeBreadcrumb: scrubBreadcrumb,
   beforeSend: scrubEvent,
@@ -50,9 +48,8 @@ function PhaseRouter() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [settingsVisible, setSettingsVisible] = useState(false);
-  // Whether the Settings sheet has finished sliding in (its Modal's onShow),
-  // for the accessibility audit's E2E marker: a sheet mid-slide reads as
-  // low contrast.
+  // Whether Settings finished sliding in (onShow), for the audit marker: mid-slide reads as low
+  // contrast.
   const [settingsShown, setSettingsShown] = useState(false);
   const closeSettings = () => {
     setSettingsShown(false);

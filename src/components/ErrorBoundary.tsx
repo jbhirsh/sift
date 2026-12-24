@@ -16,10 +16,8 @@ interface ErrorBoundaryState {
 }
 
 /**
- * Root error boundary. Without one, any error thrown while rendering
- * unmounts the whole app and leaves a blank screen. This reports the error
- * to Sentry and shows a fallback whose Restart remounts the subtree, so the
- * app starts over from setup with fresh state.
+ * Root error boundary: without it a render error blanks the app. Reports to Sentry and offers
+ * Restart, remounting with fresh state.
  */
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { hasError: false, resetKey: 0 };

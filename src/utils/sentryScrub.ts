@@ -1,19 +1,13 @@
-// Keeps listening history out of the events Sift's JavaScript sends to
-// Sentry (#147). Sift's own breadcrumbs no longer name tracks or playlists;
-// this catches what else could: error messages that quote a name, and the
-// HTTP breadcrumbs and spans the SDK records on its own, whose URLs carry
-// LRCLIB's track_name/artist_name query. It redacts quoted names and URL
-// queries; an unquoted name in free text gets through. Native crash reports
-// bypass the JavaScript hooks entirely (App.tsx turns off the native network
-// breadcrumbs they would otherwise carry).
+// Keeps listening history out of Sentry events (#147): redacts quoted names (error messages) and
+// URL queries (LRCLIB's). Unquoted names get through. Native crash reports bypass hooks (App.tsx
+// disables their network breadcrumbs).
 //
-// Structural types rather than Sentry's, so utils stay free of SDK imports.
+// Structural types keep utils free of SDK imports.
 
 export const REDACTED = '[redacted]';
 
-// A URL's query and fragment in free text. encodeURIComponent leaves
-// apostrophes, parentheses and the like unencoded, so the query runs to the
-// next whitespace or double quote, never to an apostrophe ("Don't").
+// URL query and fragment in free text. encodeURIComponent leaves apostrophes unencoded, so queries
+// end only at whitespace or double quote.
 const URL_QUERY = /(https?:\/\/[^\s?#"“”]+)[?#][^\s"“”]*/g;
 // A double-quoted run, straight or curly, closed by either kind or by the
 // end of the text. Names are quoted by convention in messages
@@ -40,8 +34,7 @@ const MAX_DEPTH = 5;
 function scrubValue(value: unknown, depth: number): unknown {
   if (typeof value === 'string') return scrubText(value);
   if (value == null || typeof value !== 'object') return value;
-  // Deeper than it copies, it can't vouch for what's inside: an object or
-  // list there could quote a name, so none of it goes.
+  // Beyond copy depth it can't vouch: drop it all.
   if (depth >= MAX_DEPTH) return REDACTED;
   if (Array.isArray(value)) {
     const items: unknown[] = value;

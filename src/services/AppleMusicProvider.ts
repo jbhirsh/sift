@@ -27,37 +27,23 @@ import {
   type RawTrack,
 } from '../utils/musicKit';
 
-// Type-only, which knip follows (`typeof import()` it doesn't): the module
-// itself loads lazily below, as loading it outside a dev build throws. knip
-// counts every export of the wrapper as used through it, so what holds that
-// API to the Swift module is the native bridge check
-// (scripts/check-native-bridge.ts), not knip.
+// Type-only, which knip follows: the module loads lazily below, as loading outside a dev build
+// throws. The native bridge check, not knip, holds the API to Swift.
 import type * as MusicKitModule from '../../modules/expo-musickit/src/index';
 
 /** The native module's API, typed from its wrapper so the two can't drift. */
 type NativeMusicKit = typeof MusicKitModule;
 
-// Remove collects; it never deletes or edits the user's playlists. MusicKit
-// can't delete library songs and edits only playlists the app created, so
-// every Remove, from a library or a playlist sift, adds the song to "Sift —
-// Removed" (removeFromLibrary) for the user to delete from their library in
-// Music. Removed songs are left out of every later sift
-// (utils/libraryRemovals), Restore takes the song back out (restoreRemoved)
-// and forgets every record of it, and Start Over clears a playlist's other
-// records but never un-removes.
+// Remove collects; it never deletes or edits user playlists (MusicKit can't). Removes add to "Sift
+// — Removed"; later sifts skip them. Restore undoes.
 //
-// Library writes run one at a time (utils/serialQueue): a native playlist
-// removal reads the playlist and writes it back, so two at once would undo
-// each other. A write that doesn't settle within WRITE_STALL_MS lets the
-// next one start and rejects for its caller with a QueueStallError (it may
-// still land); writesSettled resolves once every queued write has really
-// finished, giving up on one 2 minutes after it started.
+// Writes are serialized (utils/serialQueue). A stalled write rejects (QueueStallError) but may
+// still land.
 
 // How long a write that never settles holds up the next one.
 export const WRITE_STALL_MS = 30000;
-// How long a playlist created here counts when the library doesn't list it
-// yet. Long enough for the library to catch up, short enough that one the
-// user has since deleted in Music isn't used again.
+// How long a new playlist counts unlisted: enough for the library to catch up, short enough to
+// forget deletions.
 export const RECENT_PLAYLIST_SECONDS = 60;
 
 /**
@@ -82,20 +68,16 @@ function getNativeModule(): NativeMusicKit {
 }
 
 /**
- * Apple Music through the thin native module: the native side asks MusicKit
- * one thing per call, and the steps and decisions are here and in
- * utils/musicKit, so they ship with an EAS Update.
+ * Apple Music via a thin native module: one MusicKit question per call. Decisions live here and in
+ * utils/musicKit, shipped by EAS Update.
  */
 export class AppleMusicProvider implements MusicProviderService {
   private native = getNativeModule();
-  // Every write to the library goes through here, one at a time. A playlist
-  // removal reads the playlist and writes it back without the removed
-  // entries, so two at once would each write back the other's entry; and
-  // two first library Removes would each create a "Sift — Removed".
+  // All library writes, serially. Concurrent removals would restore each other's entries, and first
+  // Removes would each create "Sift — Removed".
   private writes = createSerialQueue(WRITE_STALL_MS);
-  // Whether this launch made a "Sift — Removed". When every one found
-  // refuses a song, another is made only if not: a failure that isn't the
-  // playlist's (no network) mustn't leave a trail of empty copies.
+  // Whether this launch made "Sift — Removed". Make another only if not, so network failures don't
+  // leave empty copies.
   private madeRemovedPlaylist = false;
 
   async requestAuthorization(): Promise<boolean> {
@@ -132,10 +114,7 @@ export class AppleMusicProvider implements MusicProviderService {
     return this.native.getPlaybackState();
   }
 
-  /**
-   * An empty playlist, made at once so its id is known before anything is
-   * added (an add that fails can't then lose it, or lead to a second).
-   */
+  /** An empty playlist made first, so its id survives a failed add. */
   createPlaylist(name: string): Promise<string> {
     return this.writes.run(() => this.native.createEmptyPlaylist(name));
   }
@@ -154,9 +133,8 @@ export class AppleMusicProvider implements MusicProviderService {
   }
 
   /**
-   * A Remove, from a library or a playlist sift: Apple doesn't let apps
-   * delete library songs, or edit a playlist they didn't create, so collect
-   * them in the "Sift — Removed" playlist for the user to delete in Music.
+   * A Remove: apps can't delete library songs or edit others' playlists, so collect them in "Sift —
+   * Removed".
    */
   removeFromLibrary(trackIDs: string[]): Promise<void> {
     return this.writes.run(() => this.removeFromLibraryNow(trackIDs));
@@ -165,15 +143,13 @@ export class AppleMusicProvider implements MusicProviderService {
   private async removeFromLibraryNow(trackIDs: string[]): Promise<void> {
     await this.lookUpLibrarySongs(trackIDs);
     const kinds = this.native.cachedKinds(trackIDs);
-    // A library song, or a playlist entry that isn't one (a music video, or
-    // a song added with Music's playlist-songs-to-library setting off): it
-    // goes on the list too, for the user to take out of the playlist.
+    // A library song, or a playlist-only entry, listed for manual removal. That's a music video,
+    // or a song added with Music's playlist-songs-to-library setting off.
     const songIDs = trackIDs.filter((_, i) => kinds[i] != null);
     if (songIDs.length === 0) throw new Error(NO_TRACKS_FOUND);
 
-    // MusicKit edits only playlists Sift made, and one the user made by this
-    // name takes nothing: try each in turn, and make one when none takes a
-    // song.
+    // MusicKit edits only Sift's playlists, so a user's namesake takes nothing: try each, then make
+    // one.
     let moved = 0;
     const found = await this.native.findPlaylistsByName(
       APPLE_REMOVED_PLAYLIST,
@@ -201,10 +177,8 @@ export class AppleMusicProvider implements MusicProviderService {
   }
 
   /**
-   * Out of every "Sift — Removed": a lookup that missed a just-created one
-   * can make a second. One the user made by that name can't be edited
-   * (MusicKit edits only playlists Sift created): it's skipped, and only
-   * fails the Restore when nothing came out anywhere.
+   * Removes from every "Sift — Removed" (missed lookups can create two). A user's same-named one is
+   * skipped; fails only if nothing came out.
    */
   restoreRemoved(trackIDs: string[]): Promise<number> {
     return this.writes.run(async () => {
@@ -243,8 +217,7 @@ export class AppleMusicProvider implements MusicProviderService {
 
   async deletedFromLibrary(tracks: Track[]): Promise<string[]> {
     if (tracks.length === 0) return [];
-    // Still in a "Sift — Removed" (by id or by song, as playlists can file
-    // a song under another id): not deleted.
+    // Still in "Sift — Removed" (by id or song, as ids differ): not deleted.
     const listed = new TrackIndex();
     for (const id of await this.native.findPlaylistsByName(
       APPLE_REMOVED_PLAYLIST,
@@ -288,9 +261,7 @@ export class AppleMusicProvider implements MusicProviderService {
 
   private async addToPlaylistNow(playlistID: string, trackIDs: string[]): Promise<void> {
     await this.resolveIntoCaches(trackIDs);
-    // A shortfall means some tracks couldn't be resolved or added; turn it
-    // into a visible failure, with the counts of each, so the caller can
-    // tell what's worth trying again.
+    // Shortfall: make it a visible failure with counts, so the caller knows what to retry.
     const shortfall = AddShortfallError.of(await this.native.addEachToPlaylist(playlistID, trackIDs));
     if (shortfall) throw shortfall;
   }
@@ -333,11 +304,8 @@ export class AppleMusicProvider implements MusicProviderService {
   }
 
   async warmSongCache(trackIDs: string[], playlistID?: string): Promise<number> {
-    // A playlist's entries come back only by loading the playlist: a music
-    // video in one is neither a library nor a catalog song, so the lookups
-    // below can't find it, and after a relaunch it couldn't be played or
-    // kept (#54). Reload it as the first session did; if it's gone, the
-    // lookups still resolve what they can.
+    // Music videos are neither library nor catalog songs, so only loading the playlist restores
+    // them (#54). Reload it; if gone, look up the rest.
     if (playlistID != null) {
       try {
         await this.loadPlaylistTracks(playlistID);
@@ -356,11 +324,8 @@ export class AppleMusicProvider implements MusicProviderService {
   }
 
   /**
-   * Where the track's preview clip starts within the full track ("Start at
-   * chorus"). Library songs usually carry no preview, so borrow the
-   * catalog's: by ISRC, else the closest-duration search hit with the same
-   * title and artist. Throws while the track isn't loaded yet, so the
-   * caller retries.
+   * Where the preview starts in the full track. Library songs usually lack previews, so use the
+   * catalog's (ISRC, else closest search hit). Throws until loaded, so the caller retries.
    */
   async previewOffset(trackID: string): Promise<number | null> {
     const info = await this.native.previewInfo(trackID);
@@ -376,9 +341,8 @@ export class AppleMusicProvider implements MusicProviderService {
   }
 
   /**
-   * Cache a library song for every id that has none, failing the call if a
-   * lookup itself fails (a Remove or restore must not half-run on a
-   * transient error). Ids not in the library just stay without a song.
+   * Cache library songs for uncached ids; lookup errors fail, so Remove or restore never half-runs.
+   * Unknown ids stay empty.
    */
   private async lookUpLibrarySongs(trackIDs: string[]): Promise<void> {
     const kinds = this.native.cachedKinds(trackIDs);
@@ -390,13 +354,9 @@ export class AppleMusicProvider implements MusicProviderService {
   }
 
   /**
-   * Cache something playable/addable for every id that has nothing: a
-   * library song, else the catalog's song. Lookup failures are tolerated;
-   * ids that stay unresolved show up in the callers' shortfall counts.
-   * `known` is the requested songs' metadata where the caller has it: it
-   * lets a catalog answer under a different id be filed under the
-   * requested one (see canonicalPairing). Without it, such an answer stays
-   * unpaired, the safe default.
+   * Cache something playable for uncached ids: library song, else catalog. Failures show as
+   * shortfalls. `known` metadata files a catalog answer under the requested id (canonicalPairing);
+   * without it, unpaired.
    */
   private async resolveIntoCaches(trackIDs: string[], known?: ReadonlyMap<string, CandidateSong>): Promise<void> {
     const kinds = this.native.cachedKinds(trackIDs);

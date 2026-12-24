@@ -16,15 +16,10 @@ interface SwitchRowProps {
 }
 
 /**
- * A row that is one switch: a tap anywhere on it flips the value, and
- * VoiceOver reads it as one element ("<label>, switch, off").
+ * A row that is one switch; VoiceOver reads one element ("<label>, switch, off").
  *
- * The native switch only draws the value: it takes no touches. A UISwitch
- * decides its toggle from touch-down and touch-up as UIKit hands them over,
- * so when the main thread is busy for the length of a tap (about 100 ms)
- * both arrive together and it doesn't toggle, though the app saw the tap:
- * flow 15 lost one that way on #197's run. The row's press, through React
- * Native's touch handling, sees both and goes.
+ * The native switch takes no touches: a UISwitch misses toggles when the main thread stalls (flow
+ * 15, #197). React Native's press doesn't.
  */
 export default function SwitchRow({ label, hint, value, onValueChange, testID, style, children }: SwitchRowProps) {
   const { colors } = useTheme();

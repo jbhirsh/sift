@@ -1,12 +1,9 @@
 import * as Sentry from '@sentry/react-native';
 import { BREADCRUMB_EVENTS, formatTraceLine, traceMode, type TraceData, type TraceMode } from '../utils/trace';
 
-// The E2E trace, read first when a flow fails or flakes: in the E2E build
-// each event is a line in the iOS system log, which CI records for the whole
-// suite (maestro-results/trace.txt), so a tap that did nothing says where it
-// went. React Native writes console.info there (os_log, subsystem
-// com.facebook.react.log). Not console.error: a release build reports that
-// as a soft exception.
+// The E2E trace, read first on failures: each event is a system-log line, recorded by CI
+// (maestro-results/trace.txt). Uses console.info (os_log); console.error would report a soft
+// exception.
 
 export interface Tracer {
   readonly mode: TraceMode;

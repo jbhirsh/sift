@@ -114,11 +114,9 @@ export default function SetupScreen() {
   const [showPlaylistPicker, setShowPlaylistPicker] = useState(false);
   const [savedSession, setSavedSession] = useState<SiftSession | null>(null);
   const [showResumeModal, setShowResumeModal] = useState(false);
-  // Set by the resume sheet's Cancel: the sheet isn't offered again this
-  // mount, but the saved sift is kept for the inline Resume Sifting.
+  // Resume sheet's Cancel: not offered again this mount; the sift stays for inline Resume.
   const [resumePromptDismissed, setResumePromptDismissed] = useState(false);
-  // Songs kept in earlier sifts of the selected library or playlist, which
-  // a new sift leaves out unless the switch says otherwise (#143).
+  // Songs kept earlier for this source, left out unless the switch says otherwise (#143).
   const [includeSifted, setIncludeSifted] = useState(false);
   const sourceLedgerKey = ledgerKey(state.provider, state.source);
   // With the source it was counted for: another source's count doesn't
@@ -126,9 +124,8 @@ export default function SetupScreen() {
   const [reviewed, setReviewed] = useState({ key: '', count: 0 });
   const reviewedCount = reviewed.key === sourceLedgerKey ? reviewed.count : 0;
   const selectedSource = state.source;
-  // Songs Sift collected that the user has since deleted from their library
-  // in Music (#183): said once. Marked shown only once this Setup shows it,
-  // so one that goes away before the look finishes leaves it for the next.
+  // Collected songs since deleted in Music (#183), said once. Marked shown only when actually
+  // shown.
   const [deletedInMusic, setDeletedInMusic] = useState(0);
   useEffect(() => {
     let cancelled = false;
@@ -188,12 +185,8 @@ export default function SetupScreen() {
       setSavedSession(session);
       const current = stateRef.current;
       if (inMemoryResumableFor(current, current.source)) {
-        // Backing out of an active sift leaves the same session both in
-        // memory and on disk (the back button flushes the autosave without
-        // clearing in-memory state, and this screen remounts on every phase
-        // change). The inline Resume Sifting button already offers exactly
-        // this choice — popping the modal on top of it would double-prompt
-        // on every back-out.
+        // Backing out leaves the session in memory and on disk. Inline Resume already offers it, so
+        // no modal too.
         return;
       }
       if (setupTouchedRef.current) {
@@ -218,11 +211,8 @@ export default function SetupScreen() {
     if (!savedSession || resumePromptDismissed) return;
     const sessionSource = savedSession.source;
     if (!sessionSource) return;
-    // The sift in memory for this source is the same session, and newer
-    // than the copy loaded from disk when this screen mounted (a held
-    // decision sent on the way out, a removal that failed since): the
-    // inline Resume Sifting resumes it. Offering the disk copy here would
-    // restore it over the newer one and lose those changes.
+    // The in-memory sift for this source is newer than the disk copy (held decisions, failed
+    // removals): inline Resume uses it. Offering disk would lose changes.
     if (inMemoryResumableFor(state, chosen)) return;
     if (sourceMatches(chosen, sessionSource)) {
       setShowResumeModal(true);
@@ -240,11 +230,8 @@ export default function SetupScreen() {
     // Clear stale artwork URLs from the previous session synchronously…
     clearArtworkCache();
 
-    // …and resume FIRST. Warming the native song cache used to happen before
-    // this dispatch, leaving an unguarded await window where the user was
-    // stuck on Setup with the modal gone; play/artwork degrade gracefully
-    // while the cache warms, so restoring the session must not wait for it.
-    // Marked warming first: a play that fails meanwhile isn't reported.
+    // …and resume FIRST. Warming the cache first once left the user stuck on Setup. Marked warming
+    // first, so failing plays aren't reported.
     dispatch({ type: 'SONG_CACHE_WARMING' });
     dispatch({
       type: 'RESUME_SESSION',
@@ -257,13 +244,8 @@ export default function SetupScreen() {
       }),
     });
 
-    // Warm the native cache in the background for playback/artwork: the
-    // cards up next first, which play, artwork and the chorus start then
-    // retry (songCacheGeneration), then the rest. Only the first warm-up
-    // holds back a failed play's message: the rest can take minutes on a
-    // big library, and a song that really won't play must say so. A
-    // playlist sift reloads its playlist too: its music videos come back no
-    // other way (#54).
+    // Warm the cache in background, upcoming cards first (they retry via songCacheGeneration). Only
+    // the first warm-up holds back play errors. Playlists reload for music videos (#54).
     const { upNext, rest } = warmUpOrder(
       savedSession.tracks.map((t) => t.id),
       savedSession.cursor,
@@ -292,8 +274,7 @@ export default function SetupScreen() {
       // the session is discarded.
       sendSavedPending(await loadSession());
       if (source.type === 'playlist') {
-        // Only go on once the clear landed: discarding the saved session
-        // after a failed clear would lose the sift while the history stays.
+        // Continue only after a successful clear, or the sift is lost but history stays.
         const historyCleared = await clearHistoryForSource(source.playlist.id);
         if (!historyCleared) {
           dispatch({
@@ -304,19 +285,16 @@ export default function SetupScreen() {
         }
       }
       setSavedSession(null);
-      // Songs kept in earlier sifts stay left out unless the switch says
-      // otherwise (#143): dropping an unfinished sift shouldn't bring back
-      // every song already kept.
+      // Kept songs stay excluded unless the switch says otherwise (#143), even after dropping a
+      // sift.
       startFresh(includeReviewed);
     } finally {
       setIsStartingOver(false);
     }
   };
 
-  // The unfinished sift a discard here would throw away, read from disk after
-  // flushing any debounced save, so its provider and source are its own, not
-  // whatever the pickers show now. Sift keeps one saved session for all
-  // sources, so starting anything new replaces it.
+  // The unfinished sift a discard would drop, read after flushing debounced saves, with its own
+  // source. One session serves all sources.
   const sessionAtRisk = async () => {
     flushPendingSave();
     const saved = await loadSession();
@@ -331,8 +309,7 @@ export default function SetupScreen() {
     };
   };
 
-  // Guards the async look-up behind Start Sifting and Start Over, so a double
-  // tap can't raise two prompts or start twice.
+  // Guards the async look-up, so double taps can't prompt or start twice.
   const discardCheckRef = useRef(false);
   const withDiscardCheck = async (run: () => Promise<void>) => {
     if (discardCheckRef.current) return;
@@ -345,12 +322,8 @@ export default function SetupScreen() {
   };
 
   const confirmDiscard = (copy: { title: string; message: string; confirm: string }, onConfirm: () => void) => {
-    // Present it on a later turn of the event loop, once React has committed
-    // the resume modal's dismissal: setShowResumeModal(false) merely
-    // schedules it, and presenting a UIAlertController in the same turn can
-    // land the alert behind the sheet or drop it entirely. (This was
-    // InteractionManager.runAfterInteractions, which React Native 0.88
-    // removed; by then it was only this setImmediate.)
+    // Present on a later turn, after React commits the modal's dismissal, or the alert may hide or
+    // drop. (Once InteractionManager.runAfterInteractions, removed in React Native 0.88.)
     setImmediate(() => {
       Alert.alert(copy.title, copy.message, [
         { text: 'Cancel', style: 'cancel' },
@@ -432,9 +405,8 @@ export default function SetupScreen() {
     <View style={styles.container}>
       <GlassBackground phase="setup" />
 
-      {/* Scrolls only when it must: on a small phone with an error, a
-          playlist and the resume buttons showing, the content can outgrow
-          the screen. flexGrow keeps it vertically centered otherwise. */}
+      {/* Scrolls only when needed (small phone, error, playlist, resume buttons); flexGrow centers
+          otherwise. */}
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={{ flex: 1 }} />
 
@@ -489,8 +461,8 @@ export default function SetupScreen() {
                   <TouchableOpacity
                     key={sourceType}
                     testID={`source-${sourceType}`}
-                    // A button with its selected state: iOS has no tab trait
-                    // for a segment, and the container is the tab bar.
+                    // Selected state: iOS has no tab trait for segments; the container is the tab
+                    // bar.
                     accessibilityRole="button"
                     accessibilityState={{ selected: isSelected }}
                     style={[styles.segment, isSelected && [styles.segmentSelected, { borderColor: glass.borderColor }]]}
@@ -567,10 +539,8 @@ export default function SetupScreen() {
 
         {showPlaylistPicker && (
           <PlaylistPicker
-            // "<name> - Sifted" playlists (Done's "Save kept songs as a
-            // playlist") and "Sift — Removed" are outputs of sifting, not
-            // sources: offering them would let a sift save to
-            // "<x> - Sifted - Sifted", or sift songs already removed.
+            // "- Sifted" and "Sift — Removed" are outputs: offering them would nest names or sift
+            // removed songs.
             playlists={playlists.filter((p) => !p.name.endsWith(' - Sifted') && p.name !== APPLE_REMOVED_PLAYLIST)}
             loading={loadingPlaylists}
             onSelect={(playlist) => {
@@ -648,9 +618,8 @@ export default function SetupScreen() {
             }}
             onStartOver={handleStartOver}
             onCancel={() => {
-              // "Not now", not "throw it away": the saved sift stays, so the
-              // inline Resume Sifting still offers it, and re-picking its
-              // source doesn't pop the sheet again.
+              // "Not now": the saved sift stays, inline Resume offers it, and re-picking its source
+              // shows no sheet.
               setShowResumeModal(false);
               setResumePromptDismissed(true);
             }}
@@ -809,16 +778,14 @@ const styles = StyleSheet.create({
   segmentText: {
     fontSize: 15,
   },
-  // The value's hit area reaches past its text; the negative margin keeps
-  // the text 16 pt from the card's edge, like the label on the left.
+  // Hit area extends past the text; the negative margin keeps it 16 pt from the edge.
   sortButton: {
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: SPACING.base,
     marginRight: -SPACING.base,
   },
-  // Every row the same: the 44 pt value button (#174) plus 4 pt above and
-  // below, so Sort by, Plays and Added line up as one group.
+  // Every row matches: the 44 pt button (#174) plus 4 pt around.
   optionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -875,9 +842,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: SPACING.base,
   },
-  // 44 pt to hit; the row grows to fit it. (A negative vertical margin kept
-  // the old row height only at the default text size: larger text spilled
-  // into the rows above and below.)
+  // 44 pt to hit, and the row grows. A negative margin only worked at default text size.
   changeButton: {
     minHeight: 44,
     justifyContent: 'center',

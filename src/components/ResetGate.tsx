@@ -9,11 +9,8 @@ let resetDone = false;
 type GateState = 'ready' | 'resetting' | { error: string };
 
 /**
- * Holds the app back until an E2E launch's reset (services/e2eReset) has
- * cleared what it saves, so no store reads the last flow's data. Every
- * other launch renders straight through. A reset that fails shows why
- * (testID reset-failed) instead of starting on half-cleared data, so the
- * flow fails at once and its screenshot names the cause.
+ * Holds the app until an E2E reset (services/e2eReset) clears saved data. Other launches render
+ * straight through. A failed reset shows why (reset-failed).
  */
 export default function ResetGate({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<GateState>(() => (resetRequested && !resetDone ? 'resetting' : 'ready'));

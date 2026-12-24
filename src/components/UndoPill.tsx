@@ -13,17 +13,13 @@ interface UndoPillProps {
 }
 
 /**
- * The "↶ Undo" pill (#152): an opaque surface, so it reads over anything,
- * with text on colors.text for 4.5:1 in both themes. It fades in and out;
- * the caller places it and decides when it shows.
+ * The "↶ Undo" pill (#152): opaque, 4.5:1 in both themes, fading; the caller places and shows it.
  */
 export default function UndoPill({ accessibilityLabel, onPress, testID }: UndoPillProps) {
   const { colors } = useTheme();
 
-  // Reanimated's entering/exiting, not core Animated: a native-driven
-  // opacity can be reset to its start value when the screen re-renders
-  // (playback ticks re-render it twice a second), and an invisible pill
-  // also drops out of the accessibility tree.
+  // Reanimated, not core Animated: native opacity can reset on re-render (twice a second), and
+  // invisible pills leave the accessibility tree.
   return (
     <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)}>
       <TouchableOpacity

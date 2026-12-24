@@ -6,11 +6,8 @@ import type {
   MusicKitTrack,
 } from '../../modules/expo-musickit/src/ExpoMusicKit.types';
 
-// The decisions behind Apple Music access. The native module
-// (modules/expo-musickit) only asks MusicKit one thing at a time and hands
-// back raw values; what to do with them lives here, so it ships with an EAS
-// Update instead of a reinstall. Pure functions only: AppleMusicProvider
-// makes the native calls.
+// Apple Music decisions. The native module asks MusicKit one thing at a time; logic lives here so
+// it ships via EAS Update. Pure; AppleMusicProvider makes native calls.
 
 // The native module's raw shapes, defined once beside its wrapper.
 /** A track as the native module returns it: missing values are null. */
@@ -33,10 +30,8 @@ export const PLAYLISTS_PAGE_SIZE = 100;
 export const PREVIEW_SEARCH_LIMIT = 10;
 
 /**
- * An artwork URL an <Image> can load, or undefined. Library artwork can
- * come back under a private scheme (musicKit://) that only the native
- * module can read; that counts as "no artwork" here, and the card resolves
- * it lazily (useResolvedArtwork).
+ * An <Image>-loadable artwork URL, or undefined. musicKit:// URLs count as none; useResolvedArtwork
+ * resolves them.
  */
 export function webArtworkURL(url: string | null | undefined): string | undefined {
   return url != null && /^https?:\/\//i.test(url) ? url : undefined;
@@ -113,12 +108,7 @@ export function countAdded(results: readonly AddResult[]): number {
   return results.filter((result) => result === 'added').length;
 }
 
-/**
- * An add to a playlist that landed only some of its items. `unresolved`
- * ones have no song to add (gone from the catalog, say): retrying won't
- * help, so a caller can count them. `failed` ones were refused by the add
- * itself (no network, say): those are worth trying again.
- */
+/** A partial add. `unresolved` have no song: retrying won't help. `failed` were refused: retry. */
 export class AddShortfallError extends Error {
   readonly added: number;
   readonly unresolved: number;
@@ -153,10 +143,8 @@ export function countCached(kinds: readonly CachedKind[]): number {
 }
 
 /**
- * Whether two candidates describe the same song: title and artist equal
- * after trimming and case folding, and durations within a second when both
- * are known. A missing duration doesn't block a match; a contradicting one
- * does.
+ * Same song: title and artist equal (trimmed, case-folded), durations within a second if both
+ * known.
  */
 export function songMetadataMatches(a: CandidateSong, b: CandidateSong): boolean {
   const norm = (value: string) => value.trim().toLowerCase();
@@ -166,14 +154,9 @@ export function songMetadataMatches(a: CandidateSong, b: CandidateSong): boolean
 }
 
 /**
- * The catalog sometimes answers a batch request with a song under a
- * different (canonical) id than the one asked for. Callers look tracks up
- * by the id they requested, so that answer has to be filed under it too.
- * Pairing by count alone can pick the wrong song (one id genuinely failed
- * and an unrelated extra item came back), so pair only when there is
- * exactly one unanswered id and one unmatched answer AND the requested
- * song's known metadata matches the answer. Anything else: null, and the
- * id stays unresolved for the caller's shortfall handling.
+ * The catalog may answer under a canonical id, but callers look up the requested one. Pair only
+ * with exactly one unanswered id and one unmatched answer whose metadata matches, since counts
+ * alone mispair. Else null: a shortfall.
  */
 export function canonicalPairing(
   unansweredIDs: readonly string[],
@@ -186,11 +169,8 @@ export function canonicalPairing(
 }
 
 /**
- * The catalog search hit to borrow a preview from (for "Start at chorus")
- * when a library song has none: same title and artist (case folded) and
- * the closest duration, within `toleranceSeconds`. A missing duration
- * counts as 0. Null when nothing is close enough: better no hint than
- * another recording's.
+ * Catalog hit for a preview: same title and artist, closest duration within `toleranceSeconds`
+ * (missing = 0). Null beats another recording's.
  */
 export function bestPreviewCandidate<T extends CandidateSong>(
   song: CandidateSong,
@@ -222,15 +202,11 @@ export const NO_TRACKS_FOUND = 'No tracks found for the given IDs.';
 const NOT_AUTHORIZED = 'Music library access not authorized';
 
 /**
- * Why loading songs failed (#174), for the words Setup shows:
- * - `gone`: the playlist isn't in the library any more (MusicKit's
- *   noTracksFound for a playlist id); trying again won't help.
- * - `denied`: library access was taken away.
- * - `offline`: the network, by the system's own wording. Only English
- *   wording is known: on another language it counts as `other`.
- * - `other`: anything else.
- * Not "connection" alone: the system's "connection to service … was
- * interrupted" is no network problem.
+ * Why loading failed (#174):
+ * - `gone`: playlist no longer in library (noTracksFound); retrying won't help.
+ * - `denied`: access removed.
+ * - `offline`: network, by English system wording only; other languages give `other`.
+ * - `other`. Not "connection" alone: "connection to service … interrupted" isn't network.
  */
 export type LoadFailure = 'gone' | 'denied' | 'offline' | 'other';
 

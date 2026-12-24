@@ -1,9 +1,7 @@
 import { Track } from '../types';
 
-// LRCLIB (https://lrclib.net/docs): a free, open database of synced lyrics.
-// No API key; it asks clients to identify themselves in the User-Agent and to
-// space requests out rather than burst them. Sift reads only the timestamps
-// (to find the chorus); lyrics are never shown or stored.
+// LRCLIB (https://lrclib.net/docs): free synced lyrics. No key; identify in User-Agent and space
+// requests. Sift reads only timestamps; lyrics aren't shown or stored.
 
 const BASE_URL = 'https://lrclib.net/api';
 const USER_AGENT = 'Sift/1.0.0 (https://github.com/jbhirsh/sift)';
@@ -22,15 +20,11 @@ interface LrclibRecord {
 
 export interface LrclibClient {
   /**
-   * Synced lyrics for a track. Resolves 'not-found' when LRCLIB has none;
-   * rejects on a network error, timeout, rate limit or server error, so a
-   * caller can tell "no lyrics" (worth remembering) from "try again later".
+   * Synced lyrics. 'not-found' if none; rejects on network, timeout, rate or server errors, so
+   * "none" differs from "later".
    */
   lookup(track: Track): Promise<LyricsLookup>;
-  /**
-   * Move a track's queued lookup to the front: the card on screen must not
-   * wait behind prefetches for cards the user has already swiped past.
-   */
+  /** Move a track's lookup to the front, so the on-screen card doesn't wait. */
   prioritize(trackID: string): void;
 }
 
@@ -74,9 +68,8 @@ export function createLrclibClient(options: LrclibClientOptions = {}): LrclibCli
   const doFetch = options.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const gapMs = options.gapMs ?? DEFAULT_GAP_MS;
-  // Requests run one at a time with a pause after each (LRCLIB's request
-  // etiquette), in queue order except that a prioritized track's requests,
-  // including the search a lookup may follow up with, go first.
+  // One at a time with a pause (LRCLIB etiquette), in order, but prioritized tracks (search
+  // follow-ups too) first.
   const jobs: Job[] = [];
   const urgent = new Set<string>();
   let running = false;
@@ -161,8 +154,7 @@ export function createLrclibClient(options: LrclibClientOptions = {}): LrclibCli
       const exact = fromRecord(body);
       if (exact) return exact;
     }
-    // Not found, or found with plain lyrics only: a search may turn up
-    // another release of the same recording that has synced lyrics.
+    // Missing or plain-only: search may find another release with synced lyrics.
     return search(track);
   }
 

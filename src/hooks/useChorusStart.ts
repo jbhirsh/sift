@@ -5,20 +5,16 @@ import { estimateChorusStart } from '../utils/chorus';
 import { Track } from '../types';
 
 /**
- * How long a card waits for its chorus before playing from the estimate
- * instead. Prefetching (below) means the upcoming cards are usually resolved
- * long before they're shown; this only bounds the first card and fast swipes.
+ * Max wait for a chorus before the estimate. Prefetch usually resolves early; this bounds the first
+ * card and fast swipes.
  */
 export const CHORUS_WAIT_MS = 2500;
 
 /**
- * "Start at chorus": where each card's playback should begin. Off (or on a
- * provider other than Apple Music, whose full-track playback it needs) every
- * track starts at 0:00. On, the current and next two cards are resolved in
- * the background so a swipe can start the next song at its chorus at once.
+ * "Start at chorus": where playback begins. Off, or non-Apple Music (needs full tracks): 0:00. On,
+ * current and next two resolve ahead.
  *
- * previewOffset comes from the caller's useMusicProvider, so this hook
- * doesn't create a second provider (and a second playback poller).
+ * previewOffset comes from the caller, avoiding a second provider and poller.
  */
 export function useChorusStart(previewOffset?: PreviewOffsetLookup) {
   const { state, currentTrack, nextTrack, nextNextTrack } = useSift();

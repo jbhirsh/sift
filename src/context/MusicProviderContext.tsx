@@ -7,10 +7,8 @@ const POLL_INTERVAL_MS = 500;
 const MusicProviderContext = createContext<{ readonly current: MusicProviderService } | null>(null);
 
 /**
- * Owns the one music provider the app uses, and its playback poller (#144).
- * Every useMusicProvider shares it, so there is one player, one poller and
- * one native module load (with its Sentry breadcrumb) per provider change,
- * not one per component per render.
+ * Owns the one music provider and playback poller (#144). There is one player, poller and native
+ * load per provider change.
  */
 export function MusicProviderHost({
   provider,

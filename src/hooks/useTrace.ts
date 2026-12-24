@@ -5,18 +5,12 @@ import { showTouches, touchMarks } from '../services/touchOverlay';
 import { STALL_TICK_MS, stallGap } from '../utils/trace';
 
 /**
- * A screen or sheet in the trace: `screen name=… at=render|commit|up|down`,
- * and the name touches carry while it's on top. `render` is when React
- * started drawing it (once per mount), `commit` when React had committed it
- * (before paint), `up` when its effects ran. A busy thread before it shows
- * as the gap from the tap to `render`. `render` to `commit` is React drawing
- * it (its children's layout effects too) and swapping out the screen it
- * replaced. `commit` to `up` is effects: the old screen's cleanups (its
- * `down`) and the new screen's other effects. After a tap that is all it
- * holds, as React runs them in the same task; after an update from an
- * animation (a swiped card's last decision) React can run other queued work
- * first. A stall in either gap with no work to show for it is the thread
- * being held (#172).
+ * Traces a screen or sheet (`screen name=… at=render|commit|up|down`), the name touches carry on
+ * top.
+ *
+ * `render` is draw start, `commit` before paint, `up` after effects. Tap-to-`render` shows a busy
+ * thread. `render` to `commit` is drawing; `commit` to `up` is effects. After taps nothing else
+ * runs; after animations queued work may. A stall with no work is the thread held (#172).
  */
 export function useTraceScreen(name: string): void {
   useState(() => trace('screen', { name, at: 'render' }));
@@ -59,13 +53,9 @@ const touchHandler =
   };
 
 /**
- * Capture handlers for the app's root view: every touch JavaScript sees, on
- * any screen or sheet (a Modal's content is still under the root in React's
- * tree), with where it landed and how late JavaScript saw it. A touch on a
- * disabled button is still recorded, so "no line" means JavaScript never saw
- * it. Capturing only watches: it doesn't take the touch from anything.
- * When a GIF recording asked for it, the same handlers draw each touch
- * (components/TouchOverlay). Nothing in builds that don't trace.
+ * Root capture handlers for every touch JavaScript sees (Modals too), with place and delay.
+ * Disabled buttons count, so no line means unseen. Capture only watches. Draws GIF touches when
+ * asked. Nothing outside tracing builds.
  */
 export const touchTraceProps: TouchTraceProps = tracing
   ? {
@@ -77,11 +67,7 @@ export const touchTraceProps: TouchTraceProps = tracing
     }
   : {};
 
-/**
- * A heartbeat that says when the JavaScript thread stalled: `js-stall
- * gap=…` for a gap between ticks of a second or more, nothing otherwise.
- * Runs only in the E2E build.
- */
+/** Heartbeat logging `js-stall gap=…` for gaps of a second or more. E2E only. */
 export function useJsStallWatch(): void {
   useEffect(() => {
     if (!tracing) return undefined;

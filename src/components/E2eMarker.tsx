@@ -3,10 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { tracing } from '../services/trace';
 
 /**
- * E2E only: a hidden element with testID `id` while `when` holds, for a
- * Maestro flow or the accessibility audit to wait on (services/e2eMarks).
- * Sized and on screen, so Maestro counts it as visible; it takes no touch
- * and changes no layout. Nothing outside the E2E build.
+ * E2E only: a hidden on-screen element with testID `id` while `when` holds, for Maestro or the
+ * audit (services/e2eMarks). No touch or layout effect.
  */
 export default function E2eMarker({ id, when }: { id: string; when: boolean }) {
   if (!tracing || !when) return null;

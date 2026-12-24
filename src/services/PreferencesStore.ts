@@ -4,12 +4,8 @@ import { DEFAULT_PREFERENCES, PreferenceChanges, Preferences, TrackFilter } from
 import { ADDED_AGES, PLAY_LIMITS } from '../utils/trackFilter';
 import { isSortOrder } from '../utils/validators';
 
-// User settings, not session state: Start at chorus, and Setup's last sort
-// and Plays/Added choices (#175). They load at launch (APPLY_PREFERENCES,
-// applied only while Setup shows no sift: a sift in hand or loading when
-// they arrive keeps its own). RESUME_SESSION never touches the stored ones:
-// a resumed session brings its own sort without saving it, and Setup shows
-// that sort until the next launch or a new pick.
+// User settings: Start at chorus, last sort and Plays/Added (#175). Sort and filter apply at
+// launch only while Setup shows no sift. RESUME_SESSION never saves its own sort.
 const PREFERENCES_KEY = 'sift_preferences';
 
 /** A stored filter, each choice kept only if Setup still offers it. */
@@ -27,9 +23,7 @@ function readFilter(value: unknown): TrackFilter {
 function readPreferences(json: string | null): Preferences {
   // Nothing saved reads as JSON null, which falls through to the defaults.
   const parsed: unknown = JSON.parse(json ?? 'null');
-  // Object() makes null an empty object and a bare number, string or boolean
-  // its wrapper, which has none of the keys read below: each falls back to
-  // its default.
+  // Object() turns null or primitives into objects lacking these keys, so defaults apply.
   const saved: Record<string, unknown> = Object(parsed);
   return {
     startAtChorus: typeof saved.startAtChorus === 'boolean' ? saved.startAtChorus : DEFAULT_PREFERENCES.startAtChorus,
@@ -39,10 +33,8 @@ function readPreferences(json: string | null): Preferences {
 }
 
 /**
- * Load saved preferences over the defaults. Unknown keys are ignored and a
- * field with the wrong type (or a choice Setup no longer offers) keeps its
- * default, so a preferences blob from another build can never break the
- * app; a failed read yields the defaults.
+ * Load preferences over defaults. Unknown keys, wrong types or retired choices default, so other
+ * builds can't break it. Failed reads give defaults.
  */
 export async function loadPreferences(): Promise<Preferences> {
   try {
@@ -53,15 +45,12 @@ export async function loadPreferences(): Promise<Preferences> {
   }
 }
 
-// Updates run one at a time: each reads what the last one wrote, so a sort
-// change and a Start at chorus toggle close together can't drop each other.
+// Updates run serially, so close changes can't drop each other.
 let updates: Promise<void> = Promise.resolve();
 
 /**
- * Save some preferences, keeping the others as stored (Plays and Added each
- * on its own). A failed read writes nothing: writing over defaults would
- * lose the other choices. A stored value that won't parse is written over,
- * or no preference could ever be saved again.
+ * Save some preferences, keeping others. A failed read writes nothing, avoiding losses; unparseable
+ * values are overwritten.
  */
 export function updatePreferences(changes: PreferenceChanges): Promise<void> {
   updates = updates.then(async () => {
@@ -93,10 +82,8 @@ export function updatePreferences(changes: PreferenceChanges): Promise<void> {
   return updates;
 }
 
-// Whether the one-time note on the first Apple Music library remove has been
-// shown (#141). Kept under its own key, not in the Preferences blob: it is
-// written from the Sift screen, and a whole-blob save from there could race
-// the Settings toggle and overwrite startAtChorus.
+// Whether the first-removal note was shown (#141). Its own key, so Sift's write can't race Settings
+// and overwrite startAtChorus.
 const SEEN_REMOVE_NOTE_KEY = 'sift_seen_remove_note';
 
 // Whether the one-time swipe hint on the first card has been shown, kept

@@ -4,10 +4,8 @@
 export const DEFAULT_UNDO_WINDOW_MS = 5000;
 
 /**
- * The undo window, given a build-time override in milliseconds. Only the
- * E2E build sets one (eas.json, EXPO_PUBLIC_UNDO_WINDOW_MS): its Undo flow
- * must land a tap inside the window, and a slow simulator can take longer
- * than 5 s to make one. Anything but a positive whole number is ignored.
+ * The undo window with a build override. Only E2E sets one (EXPO_PUBLIC_UNDO_WINDOW_MS), as slow
+ * simulators can exceed 5 s. Non-positive-integers ignored.
  */
 export function undoWindowMs(override: string | undefined): number {
   // Number(undefined) is NaN: no override, or one that isn't all digits,

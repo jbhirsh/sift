@@ -1,8 +1,4 @@
-/**
- * A count short enough for the Sift screen's stats pill (#142): 2,655 is
- * "2.6k", so four- and five-digit counts no longer clip at 360 pt. Rounds
- * down, so a count never reads as more than it is.
- */
+/** A short count for the stats pill (#142): 2,655 is "2.6k". Rounds down. */
 export function compactCount(n: number): string {
   if (n < 1000) return String(n);
   const scaled = (value: number, unit: string) => {

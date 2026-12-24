@@ -28,8 +28,7 @@ export function Button({
   testID,
 }: ButtonProps) {
   const colors = useThemeColors();
-  // A filled button takes the fill blue under its white label; outlined and
-  // plain buttons draw the tint as text, so they take the text blue.
+  // Filled buttons use fill blue under white; outlined and plain draw text blue.
   const tint = color ?? (variant === 'primary' ? colors.accentFill : colors.accent);
 
   const containerStyle: ViewStyle[] = [

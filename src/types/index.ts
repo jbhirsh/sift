@@ -16,10 +16,8 @@ export interface Track {
 export type Decision = 'keep' | 'remove' | 'skip';
 
 /**
- * The latest decision, held back from the music service for the undo window
- * (#152): Undo can take it back until it is sent. Sent on the next decision,
- * after the window, or when the Sift screen goes away (Finish, Back, the app
- * leaving the foreground).
+ * The latest decision, held for the undo window (#152). Sent on the next decision, after the
+ * window, or leaving Sift (Finish, Back, backgrounding).
  */
 export interface PendingDecision {
   trackId: string;
@@ -33,10 +31,8 @@ export type AppPhase = 'setup' | 'loading' | 'sifting' | 'done';
 export type SortOrder = 'least-played' | 'most-played' | 'oldest' | 'newest' | 'artist' | 'album' | 'random';
 
 /**
- * Apple Music only. Spotify was removed (#140): its token lacked the scope
- * library Remove and Restore need, it no longer returns previews to new
- * apps, and it couldn't be disconnected. The provider abstraction stays, so
- * another service can come back behind MusicProviderService.
+ * Apple Music only. Spotify was removed (#140): missing token scope, no previews, no disconnect.
+ * MusicProviderService stays for another service.
  */
 export type MusicProvider = 'apple-music';
 
@@ -62,11 +58,8 @@ export interface SiftSession {
   provider?: MusicProvider;
   source?: SiftSource;
   /**
-   * Failed-removal messages, persisted so Done's warning and the retries
-   * survive an app kill/relaunch. Optional because sessions saved by older
-   * builds don't carry it. (Builds before keeps were remembered for
-   * playlists also saved pendingKeeps and siftedPlaylistId: SessionStore
-   * reads the first once and drops both.)
+   * Failed-removal messages, persisted for Done and retries. Optional for older sessions.
+   * (SessionStore reads older pendingKeeps and siftedPlaylistId once, then drops them.)
    */
   removalErrors?: string[];
   /** Ids of the removed tracks whose removal failed; optional for the same reason. */

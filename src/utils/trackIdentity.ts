@@ -1,22 +1,12 @@
 import { Track } from '../types';
 
 /**
- * Whether two tracks are the same song for "is it already there?" checks.
+ * Same song, for "already there?" checks. Apple Music re-ids songs in playlists, so match exact
+ * name and artist, durations within DURATION_TOLERANCE_SECONDS (0 = unknown). Tolerance, not
+ * rounding (#55).
  *
- * Apple Music re-identifies a track when it lands in a playlist (catalog id
- * at keep-time vs library-instance id on readback), so id equality alone
- * cannot recognize "this song is already there". Name and artist (exact)
- * with durations within DURATION_TOLERANCE_SECONDS survive that
- * re-identification. A duration of 0 means unknown and doesn't block a
- * match. A tolerance rather than a rounded key (#55): 238.4 s and 238.6 s
- * are the same song, but round to different seconds.
- *
- * Accepted trade-off: two GENUINELY different tracks that share name and
- * artist and come within a second of each other (e.g. same-titled
- * interludes on different albums) count as one song: the second is treated
- * as already present and never double-added. That narrow false positive is
- * the deliberate price of not re-adding every track whose Apple Music id
- * changed, which affects every non-library keep on every re-sift.
+ * Trade-off: same-named tracks within a second count as one, the price of not re-adding changed
+ * ids.
  */
 export function sameSong(a: Track, b: Track): boolean {
   // One rule: TrackIndex is the implementation, this the pairwise view.
@@ -57,11 +47,8 @@ export class TrackIndex {
 }
 
 /**
- * The tracks with repeated ids dropped, first occurrence first (#56). A
- * playlist can hold one song twice, and MusicKit reports both entries under
- * the song's id, so everything keyed by id (removing, restoring, the
- * reviewed ledger, list keys) would conflate the two cards. One card per id matches
- * what a decision does anyway: removing an id removes every entry of it.
+ * Drops repeated ids, first kept (#56). Duplicate playlist entries share an id, so keyed actions
+ * would conflate cards. Removing an id removes all entries anyway.
  */
 export function uniqueTracks(tracks: readonly Track[]): Track[] {
   const seen = new Set<string>();

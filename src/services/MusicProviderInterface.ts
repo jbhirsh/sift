@@ -1,11 +1,8 @@
 import { Playlist, SiftSource, Track } from '../types';
 
 /**
- * Abstract interface for music provider services.
- *
- * Apple Music (via the native MusicKit module) and the mock implement this
- * interface, so the UI layer doesn't need to know which provider is active
- * and another service can be added behind it (Spotify was removed, #140).
+ * Music provider interface: Apple Music and the mock implement it, so the UI is provider-agnostic
+ * (Spotify was removed, #140).
  */
 export interface MusicProviderService {
   /** Request authorization from the user. Returns true if granted. */
@@ -32,11 +29,7 @@ export interface MusicProviderService {
   /** Get the current playback position and playing state. */
   getPlaybackState(): { position: number; isPlaying: boolean };
 
-  /**
-   * Create an empty playlist with the given name; resolves to its id, so
-   * tracks can be added to it at once (a new playlist can take a moment to
-   * show up in loadPlaylists).
-   */
+  /** Create an empty playlist, resolving its id for immediate adds (listing may lag). */
   createPlaylist(name: string): Promise<string>;
 
   /**
@@ -45,17 +38,10 @@ export interface MusicProviderService {
    */
   findPlaylists?(name: string): Promise<string[]>;
 
-  /**
-   * Resolves once every write queued so far has finished, including one
-   * that timed out for its caller but was still running.
-   */
+  /** Resolves once every queued write finished, timed-out ones included. */
   writesSettled?(): Promise<void>;
 
-  /**
-   * Remove tracks from the user's library. Apple Music can't delete library
-   * songs, so it collects them in "Sift — Removed" instead, for library and
-   * playlist sifts alike (utils/libraryRemovals).
-   */
+  /** Remove from library. Apple Music collects them in "Sift — Removed" (utils/libraryRemovals). */
   removeFromLibrary(trackIDs: string[]): Promise<void>;
 
   /**
@@ -65,28 +51,18 @@ export interface MusicProviderService {
    */
   removeFromPlaylist(playlistID: string, trackIDs: string[]): Promise<number>;
 
-  /**
-   * Take tracks back out of "Sift — Removed" (a Restore); resolves to how
-   * many entries came out, 0 when the playlist isn't there.
-   */
+  /** Restore: take tracks out of "Sift — Removed"; resolves how many came out. */
   restoreRemoved(trackIDs: string[]): Promise<number>;
 
   /**
-   * Of these songs Sift put in "Sift — Removed", the ids of the ones the
-   * user has since deleted from their library in Music (#183): no longer in
-   * "Sift — Removed" (deleting a song takes it out of every playlist) and
-   * not found as a library song. One only taken out of the playlist is
-   * still in the library, and doesn't count; nor does one whose lookup
-   * failed.
+   * Of collected songs, ids the user has since deleted in Music (#183): gone from "Sift — Removed"
+   * and the library. Playlist-only removals and failed lookups don't count.
    */
   deletedFromLibrary?(tracks: Track[]): Promise<string[]>;
 
   /**
-   * Whether a removal from this source already landed, for retrying a
-   * failed one safely (#151): a removal can fail after taking effect, and
-   * repeating a Remove would add the song to "Sift — Removed" twice. For a
-   * provider that collects removals, it's whether the song is there,
-   * whatever the source.
+   * Whether a removal already landed, for safe retries (#151): repeating could add twice.
+   * Collecting providers check "Sift — Removed", whatever the source.
    */
   removalLanded(source: SiftSource, trackID: string): Promise<boolean>;
 
@@ -105,18 +81,12 @@ export interface MusicProviderService {
   /** Load all tracks from a specific playlist. */
   loadPlaylistTracks?(playlistID: string): Promise<Track[]>;
 
-  /**
-   * Loading's Cancel (#177): the app no longer wants the load under way.
-   * E2E mock only: its slow playlist answers at once, so a flow sees the
-   * late answer dropped without waiting it out.
-   */
+  /** Loading's Cancel (#177). E2E mock only: its slow playlist answers at once. */
   loadCancelled?(): void;
 
   /**
-   * Warm the native cache for a list of track IDs (used on session resume).
-   * `playlistID`: the playlist the session sifts, whose entries (music
-   * videos included) only a playlist load can bring back. Resolves to how
-   * many of the ids can now be played or added.
+   * Warm the native cache for resume. `playlistID`: the sifted playlist, whose entries (music
+   * videos too) need a playlist load. Resolves how many ids are playable.
    */
   warmSongCache?(trackIDs: string[], playlistID?: string): Promise<number>;
 

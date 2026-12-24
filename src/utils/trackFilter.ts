@@ -19,10 +19,8 @@ export function addedAgeLabel(years: number | null): string {
 }
 
 /**
- * Whether a song passes the filter at `now`. A song whose date added isn't
- * known (a playlist entry that isn't a library song) can't be shown to be
- * old enough, so a date limit leaves it out. Such an entry reads as never
- * played (no play count), as the least-played sort treats it.
+ * Passes the filter at `now`. Unknown date added fails date limits. Such entries read as never
+ * played.
  */
 export function matchesFilter(track: Track, filter: TrackFilter, now: Date): boolean {
   if (filter.maxPlays != null && track.playCount > filter.maxPlays) return false;

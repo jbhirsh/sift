@@ -19,16 +19,13 @@ if (Platform.OS === 'ios') {
 const cache = new Map<string, string>();
 
 /**
- * Lazily resolves artwork for a track.
+ * Lazily resolves artwork.
  *
- * - If `artworkURL` is already defined (HTTP), returns it immediately.
- * - If undefined (local MusicKit track), calls the native module to
- *   resolve the musicKit:// URL to a file:// path.
- * - Returns `undefined` while loading or if artwork is unavailable.
+ * - A defined (HTTP) `artworkURL` returns at once.
+ * - Undefined (local track) resolves musicKit:// to file:// natively.
+ * - `undefined` while loading or unavailable.
  *
- * Keyed on the track: a caller showing one track after another remounts it
- * per track (InteractiveCard is keyed), so one track's artwork never shows
- * on the next while that one resolves.
+ * Callers must remount per track (InteractiveCard is keyed), or artwork carries over.
  */
 export function useResolvedArtwork(
   trackID: string,

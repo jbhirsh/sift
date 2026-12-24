@@ -1,10 +1,8 @@
 import type { MusicProvider, RemovalRecord, Track } from '../types';
 
 /**
- * Where an Apple Music Remove puts a song. MusicKit can't delete library
- * songs, and edits only playlists the app created, so AppleMusicProvider
- * collects removed songs in this playlist, from library and playlist sifts
- * alike, for the user to delete from their library in Music.
+ * Where Apple Music Remove puts songs. MusicKit can't delete library songs, edits only app-made
+ * playlists. So collect them for the user to delete.
  */
 export const APPLE_REMOVED_PLAYLIST = 'Sift — Removed';
 
@@ -25,16 +23,10 @@ export function collectsRemovals(provider: MusicProvider): boolean {
 }
 
 /**
- * Ids of the songs this provider's earlier sifts put in "Sift — Removed":
- * every library removal, and every playlist removal marked `collected`.
- * Older playlist removals tried to edit the playlist, which MusicKit
- * refuses for one the user made, so they never took effect: their songs
- * are offered again.
+ * Ids this provider's earlier sifts collected: library removals and `collected` playlist removals.
+ * Older playlist edits never took effect, so those are re-offered.
  *
- * Matched by id alone: loadLibrary returns library ids, which stay stable,
- * and the name/artist/duration identity the playlist filters fall back on
- * would also catch a second copy of a duplicated song, or a song deleted in
- * Music and re-added from the catalog, neither of which the user removed.
+ * Id only: library ids are stable, and name matching would catch duplicates or re-added songs.
  */
 export function collectedRemovalIds(history: readonly RemovalRecord[], provider: MusicProvider): Set<string> {
   return new Set(
@@ -45,11 +37,8 @@ export function collectedRemovalIds(history: readonly RemovalRecord[], provider:
 }
 
 /**
- * The collected songs a later launch checks for having been deleted from
- * the library in Music (#183), once each: library songs only. A playlist
- * entry with no library song (a music video, say) comes without a date
- * added (utils/musicKit toTrack), and a library lookup that can't find it
- * says nothing about whether the user deleted it.
+ * Collected songs to check for deletion (#183): library songs only. Playlist-only entries lack a
+ * date added, and a lookup missing them doesn't mean deletion.
  */
 export function deletionCandidates(history: readonly RemovalRecord[], provider: MusicProvider): Track[] {
   const ids = collectedRemovalIds(history, provider);

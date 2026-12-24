@@ -4,9 +4,8 @@ import { MusicProvider, RemovalRecord, SiftSource } from '../types';
 import { isLegacyLocalFileRecord, isRemovalRecord } from '../utils/validators';
 
 const HISTORY_NAME = 'removal-history.json';
-// A rewrite goes here first and is moved over the history once it's
-// complete, so the app being killed mid-write can't leave the history cut
-// short (which reads as empty, and would offer every removed song again).
+// Rewrites go here then move over, so a kill can't truncate history, which would re-offer removed
+// songs.
 const NEXT_NAME = 'removal-history.next.json';
 const historyFile = new File(Paths.document, HISTORY_NAME);
 
@@ -18,11 +17,7 @@ async function writeHistory(records: RemovalRecord[]): Promise<void> {
   await next.move(new File(Paths.document, HISTORY_NAME), { overwrite: true });
 }
 
-/**
- * The newer copy left by a rewrite the app was killed during, if it was
- * written in full: the move replaces the history by deleting it first, so
- * a kill between the two leaves only this copy.
- */
+/** A complete newer copy from a killed rewrite: move deletes first, so only this may remain. */
 async function interruptedRewrite(): Promise<unknown[] | null> {
   const next = new File(Paths.document, NEXT_NAME);
   if (!next.exists) return null;
@@ -47,11 +42,8 @@ type HistoryRead =
   | { readable: false; error: Error };
 
 /**
- * Read and validate the history file. A file that parses to an array keeps
- * its usable records and counts the rest as dropped. A file that cannot be
- * parsed as an array at all (typically one cut short by a crash mid-write)
- * comes back as unreadable. Either way, a mutation backs the file up before
- * rewriting it. I/O errors propagate: a failed read is not an empty history.
+ * Read and validate history. Arrays keep usable records, counting dropped ones; unparseable files
+ * are unreadable. Mutations back up first. I/O errors propagate.
  */
 async function readHistory(): Promise<HistoryRead> {
   let parsed: unknown = await interruptedRewrite();
@@ -81,13 +73,9 @@ interface MutationBase {
 }
 
 /**
- * The history a mutation builds on. A file the mutation would not write back
- * in full (unparseable, or with entries that failed validation) is never
- * overwritten silently: it is copied aside first, and a failed copy throws,
- * aborting the mutation so the file stays put. Corruption is reported to
- * Sentry; dropping only legacy local-file records is expected and leaves a
- * breadcrumb. `reset` tells the caller to write even if it changed nothing,
- * so the next mutation doesn't back the same file up again.
+ * The history mutations build on. A file a rewrite would lose data from is copied aside first
+ * (failure aborts). Corruption goes to Sentry; dropped local-file records leave a breadcrumb.
+ * `reset` forces a write, avoiding repeat backups.
  */
 async function loadForMutation(): Promise<MutationBase> {
   const result = await readHistory();
@@ -119,14 +107,8 @@ async function loadForMutation(): Promise<MutationBase> {
   return { records: result.records, reset: true };
 }
 
-// Every mutation below is an unsynchronized read → filter → write of the
-// same file. Two overlapping mutations (e.g. a Restore's removeFromHistory
-// racing Start Over's clearHistoryForSource) would each snapshot, then the
-// later write would clobber the earlier one with a filtered version of its
-// STALE snapshot — resurrecting records the other mutation just removed.
-// Serializing every mutation through this module-scoped chain makes each
-// one re-read only after the previous write landed. Links never reject
-// (each operation catches internally), so the chain cannot get poisoned.
+// Mutations are read-filter-write on one file. Overlaps would resurrect removed records from stale
+// snapshots, so chain them. Links never reject.
 let mutationQueue: Promise<unknown> = Promise.resolve();
 
 function enqueueMutation<T>(operation: () => Promise<T>): Promise<T> {
@@ -153,11 +135,8 @@ export function logRemoval(record: RemovalRecord): Promise<void> {
 }
 
 /**
- * Drop the history records for a playlist source (a playlist Start Over),
- * except collected ones: those songs wait in "Sift — Removed", and starting
- * over un-removes nothing, as for the library. Returns false when the
- * rewrite failed so callers can surface the failure instead of silently
- * proceeding with stale exclusions.
+ * Drop a playlist source's records (Start Over), except collected ones, never un-removed. Returns
+ * false on failed rewrite so callers surface it.
  */
 export function clearHistoryForSource(playlistId: string): Promise<boolean> {
   return enqueueMutation(async () => {
@@ -176,10 +155,8 @@ export function clearHistoryForSource(playlistId: string): Promise<boolean> {
 }
 
 /**
- * The validated history for read-only use (filtering a sift). Dropped
- * entries are left out quietly here (the next mutation backs the file up and
- * reports), so a playlist load doesn't send an event every time. An
- * unreadable file reads as empty and is reported.
+ * Validated history for reading. Drops are quiet (mutations report), to avoid an event per load.
+ * Unreadable reads empty and reports.
  */
 export async function loadHistory(): Promise<RemovalRecord[]> {
   try {
@@ -193,19 +170,13 @@ export async function loadHistory(): Promise<RemovalRecord[]> {
   }
 }
 
-/**
- * Drop every history record for a track under a given source. Called when a
- * removed track is restored, so it is no longer filtered out of future sifts
- * of that source. Best-effort — a failure is reported but never throws, and
- * the file is only rewritten when something changed (or it was just reset).
- */
+/** Drop a restored track's records for a source. Best-effort; writes only if changed or reset. */
 export function removeFromHistory(trackId: string, source: SiftSource): Promise<void> {
   return enqueueMutation(async () => {
     try {
       const { records: history, reset } = await loadForMutation();
       const filtered = history.filter((r) => !(r.track.id === trackId && sameSource(r.source, source)));
-      // After a reset the file must be rewritten even when nothing matched,
-      // or every later Restore would back the same file up again.
+      // After a reset, rewrite even without matches, or each Restore re-backs up.
       if (reset || filtered.length !== history.length) {
         await writeHistory(filtered);
       }
@@ -215,11 +186,7 @@ export function removeFromHistory(trackId: string, source: SiftSource): Promise<
   });
 }
 
-/**
- * Drop every history record for a track with this provider, whatever sift
- * made it: a Restore for a provider that collects removals (one "Sift —
- * Removed" for every sift). Best-effort, like removeFromHistory.
- */
+/** Drop a track's records across sifts, for Restore with collecting providers. Best-effort. */
 export function forgetRemovals(trackId: string, provider: MusicProvider): Promise<void> {
   return enqueueMutation(async () => {
     try {

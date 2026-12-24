@@ -22,11 +22,8 @@ import type { MusicProvider, Playlist, SiftSource, Track } from '../types';
 
 const SKIP_SECONDS = 15;
 
-// Done's "Save kept songs as a playlist" adds the songs this many at a time.
-// Each batch is one queued library write with its own stall timeout
-// (AppleMusicProvider adds one item at a time), so a few hundred kept songs
-// don't add up to one write that times out while it's still working, and a
-// batch that does time out leaves few songs still landing behind it.
+// Done's save adds songs this many per batch. Each is a queued write with its own stall timeout. So
+// large saves don't time out, and timed-out batches leave little landing.
 export const KEPT_SAVE_BATCH = 10;
 
 // How long a save waits for earlier library writes to finish before it
@@ -36,15 +33,11 @@ export const KEPT_SAVE_SETTLE_MS = 15000;
 
 export const STILL_FINISHING = 'Music is still finishing an earlier change. Try again in a moment.';
 
-// One kept-songs save at a time, launch-wide: two would each read
-// "<name> - Sifted" before the other's adds landed and add the same songs
-// twice, or each create the playlist. Module-scoped because a Done screen
-// left mid-save and shown again is a new hook instance. Links never reject.
+// One kept-songs save at a time launch-wide, or two would add duplicates or create playlists twice.
+// Module-scoped, as remounting makes a new hook. Links never reject.
 let keptSaveQueue: Promise<unknown> = Promise.resolve();
-// The "<name> - Sifted" playlists saves made this launch, by name: when the
-// lookup lists more than one, it's the one to add to. Without a provider
-// lookup that knows new playlists (findPlaylists), it's used even while
-// the library doesn't list it yet.
+// "<name> - Sifted" playlists made this launch: preferred among several. Without findPlaylists,
+// used even before the library lists them.
 const createdKeptPlaylists = new Map<string, string>();
 
 /** Forget the playlists saves made, as a fresh launch would. For tests. */
@@ -88,29 +81,21 @@ async function settlesWithin(promise: Promise<unknown>, ms: number): Promise<boo
   }
 }
 
-// Failed removals are retried (#151) at most this many times per song per
-// launch, so a song that can't be removed doesn't retry forever.
+// Max retries per song per launch (#151), so unremovable songs don't retry forever.
 export const MAX_REMOVAL_RETRIES = 3;
-// Launch-wide, like the keep queue: retries run from whichever screen's hook
-// instance triggers them, and must not overlap or reset per screen.
+// Launch-wide: retries from any screen mustn't overlap or reset.
 const removalRetryAttempts = new Map<string, number>();
 // The retry under way, if any. A Restore waits for it, so a retry's remove
 // can't land after the song was restored.
 let removalRetryInFlight: Promise<void> | null = null;
 // Songs a Restore is undoing right now: a retry leaves them alone.
 const restoringIds = new Set<string>();
-// Removals under way, by song. A Restore of the song waits for its removal
-// to finish first: the last card's Remove is still running when Done
-// appears, and a Restore landing before it would be undone by it.
+// Removals under way. Restore waits, or the last card's still-running Remove would undo it.
 const removalsInFlight = new Map<string, Promise<void>>();
-// Restores under way, by song: a second Restore of the same song (Done's
-// button, then the decisions list) joins the first instead of adding the
-// song back twice.
+// Restores under way: a second joins the first, avoiding double adds.
 const restoresInFlight = new Map<string, Promise<boolean>>();
-// Which track load counts (#177). Each load takes the next number and
-// dispatches only while it's still the latest; Cancel moves the number on,
-// so a load that finishes after it changes nothing. Launch-wide, like the
-// rest: a new Loading screen's load supersedes one an earlier one started.
+// Which load counts (#177). Only the latest dispatches; Cancel advances it. Launch-wide: new loads
+// supersede older ones.
 let loadGeneration = 0;
 
 /** Forget the retry bookkeeping, as a fresh launch would. Exported for tests. */
@@ -178,11 +163,7 @@ export function useMusicProvider() {
     }
   }, [providerRef, dispatch]);
 
-  /**
-   * Make sure Sift can reach the music library, asking if it hasn't yet.
-   * When access is refused, say so and offer Settings: iOS asks only once,
-   * so after that Settings is the only way to grant it.
-   */
+  /** Ensure library access, asking if needed. On refusal, offer Settings: iOS asks only once. */
   const ensureAccess = useCallback(
     async (stillWanted: () => boolean = () => true): Promise<boolean> => {
       // Either way access is granted, say so: Settings shows connectionStatus,
@@ -321,8 +302,7 @@ export function useMusicProvider() {
       loadGeneration += 1;
       const generation = loadGeneration;
       loadingInProgressRef.current = generation;
-      // Every dispatch below goes through send: once Cancel (or a newer load)
-      // has moved the generation on, this load changes nothing.
+      // Dispatch via send: after Cancel or a newer load, nothing changes.
       const current = () => generation === loadGeneration;
       // A late answer to a cancelled load, dropped: in the E2E trace, and
       // marked for flow 26 (services/e2eMarks).
@@ -357,9 +337,7 @@ export function useMusicProvider() {
 
         let tracks: Track[];
         let unfilteredCount: number;
-        // How many tracks each independent filter dropped — the zero-track
-        // message below distinguishes "already sifted" from "previously
-        // removed" instead of blaming the ledger filter for both.
+        // Drop counts per filter, so the empty message distinguishes "sifted" from "removed".
         let filteredAsRemoved = 0;
         let filteredAsReviewed = 0;
         if (source.type === 'playlist') {
@@ -379,9 +357,8 @@ export function useMusicProvider() {
           await importSiftedKeeps(providerRef.current, state.provider, source, result);
 
           if (shouldFilter) {
-            // Leave out songs kept in earlier sifts of this playlist, as a
-            // library sift does (#143): a keep leaves the song in the playlist.
-            // By id: the ids the keeps recorded came from this same load.
+            // Leave out songs kept in this playlist's earlier sifts (#143). By id: keeps came from
+            // this same load.
             const reviewedIds = await loadReviewedIds(ledgerKey(state.provider, source));
             ({ tracks, dropped: filteredAsReviewed } = withoutIds(tracks, reviewedIds));
 
@@ -397,10 +374,8 @@ export function useMusicProvider() {
             }
           }
           if (collectsRemovals(state.provider)) {
-            // Skip songs removed in any earlier sift: they wait in "Sift —
-            // Removed" to be deleted from the library (Remove means that,
-            // whatever the sift). Applies with skipFiltering, as for the
-            // library: starting over un-removes nothing.
+            // Skip previously removed songs, waiting in "Sift — Removed". Applies even with
+            // skipFiltering: Start Over un-removes nothing.
             const removedIds = collectedRemovalIds(await loadHistory(), state.provider);
             ({ tracks, dropped: filteredAsRemoved } = withoutIds(tracks, removedIds));
           }
@@ -408,22 +383,14 @@ export function useMusicProvider() {
           tracks = await providerRef.current.loadLibrary();
           unfilteredCount = tracks.length;
           if (collectsRemovals(state.provider)) {
-            // Skip songs removed in an earlier sift (#139). On Apple Music
-            // they never left the library (they sit in "Sift — Removed"), so
-            // without this every library sift offered them again. Applies
-            // with skipFiltering too: a library Start Over starts the decisions
-            // over but un-removes nothing. A provider whose Remove really
-            // deletes the song wouldn't need this: a song back in its library
-            // was re-added on purpose.
+            // Skip earlier removals (#139). Apple Music never removes from the library, so they'd
+            // reappear. Applies with skipFiltering. A truly deleting provider wouldn't need this.
             const removedIds = collectedRemovalIds(await loadHistory(), state.provider);
             ({ tracks, dropped: filteredAsRemoved } = withoutIds(tracks, removedIds));
           }
           if (shouldFilter) {
-            // Leave out songs kept in earlier library sifts (#143), so a big
-            // library gets through over many sittings. By id, like the removal
-            // filter above. Skipped songs were never recorded, so they come
-            // back. Setup's "Include songs I've already sifted" switch passes
-            // skipFiltering to bring them all back.
+            // Leave out songs kept in earlier library sifts (#143), by id. Skips come back.
+            // "Include songs I've already sifted" passes skipFiltering.
             const reviewedIds = await loadReviewedIds(ledgerKey(state.provider, source));
             ({ tracks, dropped: filteredAsReviewed } = withoutIds(tracks, reviewedIds));
           }
@@ -444,11 +411,8 @@ export function useMusicProvider() {
           level: 'info',
         });
 
-        // Never enter the sifting phase with zero tracks — there would be no
-        // card and no way out. Distinguish "everything was filtered out" from
-        // "the source is genuinely empty" — and, within the filtered case,
-        // which filter actually emptied it: blaming the sifted filter for
-        // tracks that were removed (not kept) would be a false claim.
+        // Never sift zero tracks: no card, no way out. Say whether filters emptied it (and which)
+        // or the source is empty.
         if (tracks.length === 0) {
           const error = limitsLeftOut
             ? `No songs ${source.type === 'playlist' ? 'in this playlist ' : ''}match your Plays and Added choices.`
@@ -484,10 +448,7 @@ export function useMusicProvider() {
     [providerRef, dispatch, ensureAccess, state.source, state.sortOrder, state.provider, state.filter],
   );
 
-  /**
-   * Loading's Cancel (#177): back to Setup, and whatever the load under way
-   * finds later is dropped (it no longer holds the latest generation).
-   */
+  /** Loading's Cancel (#177): back to Setup; the running load's result is dropped. */
   const cancelLoad = useCallback(() => {
     loadGeneration += 1;
     loadingInProgressRef.current = null;
@@ -496,10 +457,8 @@ export function useMusicProvider() {
   }, [dispatch, providerRef]);
 
   /**
-   * Retry the removals that failed (#151). Each is checked first: a removal
-   * can fail after taking effect, and repeating a library Remove would put
-   * the song in "Sift — Removed" twice. One that landed (now or before) is
-   * cleared; one that fails again stays failed, up to MAX_REMOVAL_RETRIES.
+   * Retry failed removals (#151). Check each first: one may have landed, and repeating would
+   * duplicate in "Sift — Removed". Failures stay, up to MAX_REMOVAL_RETRIES.
    */
   const retryFailedRemovals = useCallback(async (): Promise<void> => {
     if (removalRetryInFlight) return;
@@ -518,8 +477,7 @@ export function useMusicProvider() {
     // Nothing due: don't hold the in-flight slot, which would turn away
     // another screen's retry that has work.
     if (due.length === 0) return;
-    // Still removed and still failed, read now: a Restore (or another
-    // screen's retry) may have settled it since this retry started.
+    // Still removed and failed, read now: a Restore or other retry may have settled it.
     const stillDue = (id: string) =>
       !restoringIds.has(id) &&
       removalStateRef.current.failedRemovalIds.includes(id) &&
@@ -532,8 +490,7 @@ export function useMusicProvider() {
         try {
           const landed = await service.removalLanded(source, track.id);
           if (!landed) await remove(track.id);
-          // The failed collected removal dropped its history record; now
-          // it has landed, record it again so later sifts leave it out.
+          // The failed removal dropped its record; now landed, record it again.
           if (collecting) {
             await logRemoval({
               track,
@@ -566,9 +523,7 @@ export function useMusicProvider() {
     // failures it shows and retries.
     async (track: Track, source: SiftSource, provider: MusicProvider, report: boolean) => {
       const collecting = collectsRemovals(provider);
-      // A song removed in an earlier sift is already recorded and already in
-      // "Sift — Removed"; removing it again (if a sift offers it anyway)
-      // would add a duplicate there (#139).
+      // Already in "Sift — Removed"; removing again would duplicate it (#139).
       if (collecting && collectedRemovalIds(await loadHistory(), provider).has(track.id)) return;
       // Log the removal before attempting it — the user's intent is what
       // matters, and a playlist's failed removal stays filtered out.
@@ -588,9 +543,7 @@ export function useMusicProvider() {
       } catch (err) {
         Sentry.captureException(err, { tags: { flow: 'remove-track' } });
         if (report) dispatch({ type: 'ADD_REMOVAL_ERROR', error: track.name, failedRemovalId: track.id });
-        // A failed collected removal left the song where it was and out of
-        // "Sift — Removed": drop its record so the next sift offers it
-        // again rather than hiding it for good.
+        // A failed removal left the song in place: drop its record so it's offered again.
         if (collecting) await removeFromHistory(track.id, source);
         return;
       }
@@ -601,9 +554,8 @@ export function useMusicProvider() {
   );
 
   /**
-   * Remove the song from the source being sifted, or from `from`: a saved
-   * session's source and provider, for a session being discarded, whose
-   * failure is reported to Sentry only.
+   * Remove from the sifted source, or `from` (a discarded session's source), whose failure goes to
+   * Sentry only.
    */
   const removeTrack = useCallback(
     (track: Track, from?: { source: SiftSource; provider: MusicProvider }): Promise<void> => {
@@ -622,8 +574,7 @@ export function useMusicProvider() {
   /** Undo a song's removal. Resolves to whether it worked; a failure is shown as a removal error. */
   const restoreNow = useCallback(
     async (track: Track): Promise<boolean> => {
-      // A retry of this song's failed removal (#151) must not land after
-      // the restore: wait out one under way, and keep new ones off it.
+      // A retry (#151) mustn't land after the restore: wait it out, block new ones.
       restoringIds.add(track.id);
       try {
         await removalRetryInFlight;
@@ -631,13 +582,9 @@ export function useMusicProvider() {
         const source = state.source;
         const service = providerRef.current;
         if (collectsRemovals(state.provider)) {
-          // An Apple Music Remove never took the song out of the library or
-          // the playlist: it put it in "Sift — Removed". Restoring means
-          // taking it back out of there (#139). Nothing came out is fine
-          // when it never went in (its removal failed); not when it's still
-          // there (filed under an id the take-out didn't match): then the
-          // Restore failed, and says so rather than forget a song the user
-          // would later delete.
+          // Apple Music Remove only adds to "Sift — Removed"; Restore takes it out (#139). Nothing
+          // coming out is fine if removal failed. If it's still there (unmatched id), Restore fails
+          // and says so.
           const out = await service.restoreRemoved([track.id]);
           if (out === 0 && (await service.removalLanded(source, track.id))) {
             throw new Error(`Couldn\u2019t take it out of "${APPLE_REMOVED_PLAYLIST}". Try again.`);
@@ -645,21 +592,16 @@ export function useMusicProvider() {
           // Removed in any sift, it's restored for every sift.
           await forgetRemovals(track.id, state.provider);
         } else {
-          // A playlist removal that failed may never have taken effect: then
-          // the song is still in the playlist, and adding it back would make
-          // a second copy, so restoring it is only forgetting the removal.
-          // Asked rather than read from failedRemovalIds: one can fail after
-          // taking effect, and a failure that just came in may not be in
-          // this screen's state yet.
+          // A failed playlist removal may not have happened: then re-adding would duplicate, so
+          // only forget. Ask the service: one can fail after taking effect, or not be in state yet.
           if (source.type === 'playlist') {
             const stillThere = !(await service.removalLanded(source, track.id));
             if (!stillThere) await service.addToPlaylist(source.playlist.id, [track.id]);
           } else {
             await service.addToLibrary([track.id]);
           }
-          // Purge the removal-history record so the restored track is no
-          // longer filtered out as removed (a Restore on Done then records
-          // it as kept, which the ledger filter decides).
+          // Purge the history record so the track isn't filtered; Done's Restore then records it
+          // kept.
           await removeFromHistory(track.id, source);
         }
         // Nothing left to retry: the song is back where it was.
@@ -690,19 +632,9 @@ export function useMusicProvider() {
   );
 
   /**
-   * Done's "Save kept songs as a playlist": every song remembered as kept
-   * from the playlist being sifted (the reviewed ledger, so every sift of it
-   * so far, not just this one) and still in it goes into "<name> - Sifted".
-   * It finds that playlist with the provider's lookup (findPlaylists, which
-   * trusts one made this launch before the library lists it), preferring one
-   * an earlier save made. The playlist is made, empty, when there isn't one
-   * by that name, so its id is known before any add; then only the songs not
-   * in it yet are added, KEPT_SAVE_BATCH at a time through the serial write
-   * queue. Before reading anything it waits for earlier writes to finish
-   * (writesSettled), and after KEPT_SAVE_SETTLE_MS says Music is still
-   * finishing. One save runs at a time, launch-wide. A song Music can't add
-   * is counted, not retried forever. Rejects when a write fails or times
-   * out: the songs that landed stay, and saving again adds only the rest.
+   * Done's "Save kept songs as a playlist": ledger-kept songs still in the playlist go into "<name>
+   * - Sifted" (found or created). Adds only missing ones, batched and serialized, after
+   * writesSettled. One save at a time. Retries add the rest.
    */
   const saveKeptPlaylist = useCallback((): Promise<KeptSaveResult> => {
     const source = state.activeSource ?? state.source;
@@ -715,16 +647,14 @@ export function useMusicProvider() {
       const sourceName = source.playlist.name;
       try {
         const service = providerRef.current;
-        // An earlier write that timed out may still be landing: wait for the
-        // library writes to finish rather than read the playlist under them.
+        // An earlier timed-out write may still be landing; wait before reading.
         if (service.writesSettled && !(await settlesWithin(service.writesSettled(), KEPT_SAVE_SETTLE_MS))) {
           throw new Error(STILL_FINISHING);
         }
         // Read after the queue: keeps recorded while an earlier save ran count.
         const remembered = [...(await loadReviewedIds(ledgerKey(provider, source)))];
         if (remembered.length === 0) return { playlistName, sourceName, kept: 0, added: 0, notAdded: 0, leftOut: 0 };
-        // Only songs still in the playlist: the ledger's ids came from its
-        // loads, and a song taken out of it since can't be matched by song.
+        // Only songs still in the playlist: ledger ids from removed songs can't be matched.
         const loadPlaylistTracks = service.loadPlaylistTracks?.bind(service);
         if (!loadPlaylistTracks) throw new Error('This provider does not support playlist loading');
         const sourceTracks = await loadPlaylistTracks(source.playlist.id);
@@ -746,18 +676,13 @@ export function useMusicProvider() {
           createdKeptPlaylists.set(playlistName, playlistId);
           missing = kept.map((t) => t.id);
         } else {
-          // Apple Music files a song under a new id when it lands in a
-          // playlist: compare by song (name, artist, duration).
+          // Apple Music gives new ids in playlists: compare by name, artist, duration.
           const present = new TrackIndex(await loadPlaylistTracks(playlistId));
           missing = kept.filter((t) => !present.has(t)).map((t) => t.id);
         }
-        // Every batch is tried, so a batch that fails doesn't keep the ones
-        // after it out. Songs with nothing to add (unresolved) are counted:
-        // retrying won't find them. Songs the add refused (failed) make the
-        // save fail, so Done offers Retry for them. A batch that timed out
-        // (QueueStallError) may still be adding while later batches go; the
-        // next save waits for it (writesSettled) before reading the playlist,
-        // so nothing it lands is added twice.
+        // Try every batch. Unresolved songs are counted: retrying won't find them. Refused ones
+        // fail the save for Retry. A QueueStallError batch may still add; the next save waits
+        // (writesSettled), avoiding duplicates.
         let added = 0;
         let notAdded = 0;
         let refused = 0;
@@ -789,10 +714,8 @@ export function useMusicProvider() {
   }, [providerRef, state.activeSource, state.source, state.provider]);
 
   /**
-   * Keep a song: it stays where it is, and the reviewed ledger remembers it
-   * for its source, so later sifts of that library or playlist leave it out
-   * (#143). Nothing is written to the music service; Done's "Save kept songs
-   * as a playlist" copies a playlist's keeps when asked.
+   * Keep a song: it stays, and the ledger remembers it per source, excluding it later (#143).
+   * Nothing is written to Music; Done can copy keeps.
    */
   const keepTrack = useCallback(
     (track: Track): Promise<void> =>
@@ -801,10 +724,8 @@ export function useMusicProvider() {
   );
 
   /**
-   * Take back a keep that was sent (its decision changed): out of the
-   * reviewed ledger, so later sifts offer the song again. Resolves to
-   * whether it worked, which it always does: the ledger reports its own
-   * write failures. A song already saved to "<name> - Sifted" stays there.
+   * Undo a sent keep in the ledger. Resolves true, as the ledger reports its own failures. A song
+   * already in "<name> - Sifted" stays.
    */
   const unkeepTrack = useCallback(
     async (track: Track): Promise<boolean> => {
@@ -815,8 +736,7 @@ export function useMusicProvider() {
   );
 
   /**
-   * Setup's count of a playlist's remembered keeps, before a sift loads it:
-   * includes the ones an older build saved to "<name> - Sifted"
+   * Setup's count of a playlist's keeps, including older "<name> - Sifted" ones
    * (services/SiftedImport). Never rejects.
    */
   const rememberSiftedKeeps = useCallback(
@@ -825,9 +745,8 @@ export function useMusicProvider() {
   );
 
   /**
-   * Setup's count of songs Sift collected that the user has since deleted
-   * from their library in Music (#183), until a Setup shows it
-   * (services/DeletedInMusic markDeletedInMusicShown). Never rejects.
+   * Count of collected songs the user since deleted in Music (#183), until Setup shows it. Never
+   * rejects.
    */
   const deletedInMusic = useCallback(
     (): Promise<number> => deletedInMusicCount(providerRef.current, state.provider),
@@ -843,9 +762,8 @@ export function useMusicProvider() {
           if (!granted) return;
         }
         const resolved = await providerRef.current.warmSongCache?.(trackIDs, playlistID);
-        // Observability: the native warm-up tolerates per-id failures, so a
-        // shortfall here is otherwise invisible — those tracks degrade to no
-        // playback/artwork until re-resolved. Breadcrumb only; not an error.
+        // The warm-up tolerates per-id failures, so breadcrumb shortfalls: those lack
+        // playback/artwork until re-resolved.
         if ((resolved ?? trackIDs.length) < trackIDs.length) {
           Sentry.addBreadcrumb({
             category: 'music-provider',

@@ -2,9 +2,7 @@ import type { Decision, MusicProvider, SiftSource, Track } from '../types';
 import { APPLE_REMOVED_PLAYLIST, collectsRemovals } from './libraryRemovals';
 import { loadFailureKind } from './musicKit';
 
-// What Remove and Keep actually do, said the same way everywhere: the Setup
-// footnote, the first-remove note, the discard confirmation and Done. One
-// place, so the screens can't drift apart (#141, #137).
+// What Remove and Keep do, worded once for all screens (#141, #137).
 
 // The playlist name lives with the code that reads the playlist; it's
 // re-exported here for the copy and its tests.
@@ -31,10 +29,8 @@ export function removeExplanation(provider: MusicProvider, source: SiftSource): 
 export const ACCESS_REQUIRED = 'Music library access is required to use Sift.';
 
 /**
- * What Setup says when loading the songs failed outright (#174). The
- * service's own error text ("No tracks found for the given IDs.") means
- * nothing to the user: it says what didn't load and what will help, which
- * is not always trying again (`loadFailureKind`).
+ * Setup's message for failed loads (#174): service errors mean nothing, so say what failed and what
+ * helps (`loadFailureKind`).
  */
 export function loadFailureMessage(source: SiftSource, error: unknown): string {
   const what = source.type === 'playlist' ? `"${source.playlist.name}"` : 'your library';
@@ -57,16 +53,13 @@ export function loadFailureMessage(source: SiftSource, error: unknown): string {
 export const SWIPE_HINT = 'Swipe right to keep, left to remove.';
 
 /**
- * The one-time note on the first Apple Music remove: Apple doesn't let apps
- * delete library songs or edit your playlists, so Remove only collects them.
+ * First-Remove note: Apple won't let apps delete songs or edit playlists, so Remove collects them.
  */
 export const FIRST_REMOVE_NOTE = `Removed songs stay where they are for now. They're collected in "${APPLE_REMOVED_PLAYLIST}" so you can delete them from your library in Music.`;
 
 /**
- * Done's "Finish in Music" card (#173): Sift can only collect removed songs,
- * so the deleting happens in Music. Two steps; the second has one way per
- * device, since Music on a Mac deletes a selection at once and on iPhone
- * it's one song at a time.
+ * Done's "Finish in Music" card (#173): deleting happens in Music. Steps differ: Mac deletes a
+ * selection, iPhone one at a time.
  */
 export const FINISH_IN_MUSIC_TITLE = 'Finish in Music';
 export const FINISH_IN_MUSIC_STEPS: readonly string[] = [
@@ -130,15 +123,8 @@ function plural(n: number, one: string, many = `${one}s`): string {
 }
 
 /**
- * The confirmation before a session with decisions is thrown away (#137).
- * `source` and `provider` are the session's own, not whatever Setup has
- * selected now. `kind` says what discards it:
- * - start-over: starting this source over (for a playlist whose removals
- *   aren't collected, that also clears its removal history);
- * - new-sift: starting another sift, which replaces the only saved session;
- * - done: leaving a finished sift's Done screen (`unfinished`: it was ended
- *   early with Finish, so cards remain), which for such a playlist also
- *   clears its removal history.
+ * Confirmation before discarding a session with decisions (#137), naming its own source. start-
+ * over and done clear a playlist's uncollected removals; new-sift replaces the saved session.
  */
 export function discardConfirmation(
   provider: MusicProvider,
@@ -182,17 +168,14 @@ export function discardConfirmation(
   return {
     title: kind === 'new-sift' ? 'Discard your current sift?' : 'Start Over?',
     message: lines.join(' '),
-    // Never just "Start Over": the screen behind the alert has its own Start
-    // Over button, and the alert's must read as the destructive step it is.
+    // Never just "Start Over": the alert's button must read as destructive.
     confirm: kind === 'new-sift' ? 'Discard' : 'Discard and Start Over',
   };
 }
 
 /**
- * Removed tracks whose removal failed, by id: two songs can share a name,
- * and removalErrors (names, for display) also collects failed restores and
- * keeps a failed removal's entry after a successful restore takes the track
- * off the removed list.
+ * Failed removals by id: names can clash, and removalErrors mixes failed restores and lingers after
+ * restores.
  */
 export function failedRemovalCount(removed: readonly Track[], failedRemovalIds: readonly string[]): number {
   const ids = new Set(failedRemovalIds);
@@ -236,17 +219,13 @@ function sourceName(source: SiftSource): string {
   return source.type === 'playlist' ? `"${source.playlist.name}"` : 'your library';
 }
 
-/**
- * Done's title and subtitle. A sift ended early with Finish says how far it
- * got; a complete one names what was sifted, library or playlist.
- */
+/** Done's title and subtitle: how far an early Finish got, else what was sifted. */
 export function doneHeadline(source: SiftSource, reviewed: number, total: number): { title: string; subtitle: string } {
   const n = (x: number) => x.toLocaleString('en-US');
   if (reviewed < total) {
     return {
       title: 'Finished for now.',
-      // "This sift", not the source: songs filtered out (#139, #143) or a
-      // Review N skipped pass make the sift smaller than the source.
+      // "This sift", not the source: filtering (#139, #143) or skip review shrinks it.
       subtitle: `You reviewed ${n(reviewed)} of the ${plural(total, 'song')} in this sift of ${sourceName(source)}. ${n(total - reviewed)} not reviewed.`,
     };
   }
@@ -295,10 +274,7 @@ export function keptSaveMessage({
   return lines.join(' ');
 }
 
-/**
- * Why a save failed when Music refused some songs (worth another try),
- * after it added others; Done shows it with Retry.
- */
+/** Why a save failed when Music refused some songs after adding others; shown with Retry. */
 export function keptSaveRetryable({
   added,
   refused,

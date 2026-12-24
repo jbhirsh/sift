@@ -26,10 +26,8 @@ import { trace, tracing } from '../services/trace';
 import type { TraceData } from '../utils/trace';
 import E2eMarker from './E2eMarker';
 
-// The E2E trace (services/trace) of what the card's pan saw of a touch, so a
-// swipe that decided nothing says whether the pan began, took over, and how
-// far and fast it ended: flow 19 lost a swipe on a starved runner with no
-// line to say which.
+// E2E trace of the card pan (began, took over, distance, speed). Flow 19 lost a swipe with nothing
+// saying why.
 const tracePan = (phase: string, data: TraceData) => trace(`pan-${phase}`, data);
 
 const CARD_ACTIONS = [
@@ -41,9 +39,8 @@ const CARD_ACTIONS = [
 interface InteractiveCardProps {
   track: Track;
   /**
-   * A decision on this card. For a swipe, the card stays where it was let
-   * go: the caller flies it off (programmaticOffset) and shows the next
-   * card, which, keyed on its track, starts back at the middle.
+   * A decision on this card. A swiped card stays where let go; the caller flies it off and shows
+   * the next, keyed to start centered.
    */
   /** False when the decision was turned away (one already under way): the card springs back. */
   onDecide: (decision: Decision) => boolean;
@@ -67,10 +64,8 @@ export default function InteractiveCard({
   const { colors, isDark } = useTheme();
   const meta = formatTrackMeta(track.playCount, track.dateAdded, { playsKnown });
   const resolvedArtworkURL = useResolvedArtwork(track.id, track.artworkURL, artworkRetryKey);
-  // Whether the cover has loaded, for the E2E marker the screenshots and the
-  // accessibility audit wait on: one mid-fade reads as low contrast behind
-  // the text. A cover that fails to load never sets it, so the flow fails
-  // rather than photographing a blank card.
+  // Cover loaded, for the screenshot and audit marker (mid-fade reads as low contrast). Failed
+  // covers never set it, failing the flow.
   const [artworkLoaded, setArtworkLoaded] = useState(false);
   const dragX = useSharedValue(0);
   const dragY = useSharedValue(0);
@@ -167,10 +162,8 @@ export default function InteractiveCard({
           <View style={styles.artworkContainer}>
             {resolvedArtworkURL ? (
               <Image
-                // An image VoiceOver can reach, not a hidden one: a cover
-                // often carries words ("JUSTICE" across Peaches'), and
-                // Xcode's accessibility audit fails text on screen that no
-                // element covers. The name, artist and album are read below.
+                // Reachable by VoiceOver: covers often carry words, and the audit fails uncovered
+                // text. Name, artist and album are read below.
                 accessible
                 accessibilityRole="image"
                 accessibilityLabel={track.album ? `Album art, ${track.album}` : 'Album art'}
@@ -206,14 +199,9 @@ export default function InteractiveCard({
               <BlurView intensity={60} tint="dark" style={StyleSheet.absoluteFill} />
               <View style={styles.trackInfoContent}>
                 <View style={styles.trackTextGroup}>
-                  {/* Keep, Remove and Skip as VoiceOver actions on the song's
-                      name (swipe up or down to pick one): the card's swipe
-                      isn't available to VoiceOver (#146). On a View: iOS
-                      drops custom actions and hints set on a Text. Around
-                      the name only, not the card: an accessible card would
-                      hide the artist and album texts from XCUITest. This
-                      View reads as the name, so Maestro's id + text match
-                      still holds. */}
+                  {/* Keep, Remove and Skip as VoiceOver actions on the name (#146). A View, as iOS
+                      drops Text actions; only the name, so XCUITest still sees artist and album.
+                      Maestro's id + text still matches. */}
                   <View
                     accessible
                     testID="card-track-name"

@@ -11,21 +11,15 @@ import {
 } from '../utils/chorus';
 import { lrclib, LyricsLookup } from './LrclibClient';
 
-// Where a track's "Start at chorus" playback begins. In order:
+// Where "Start at chorus" begins:
 //
-// 1. lyrics:   LRCLIB synced lyrics, chorus = the block of lines the song
-//              repeats (utils/chorus).
-// 2. preview:  where Apple Music's 30-second preview sits in the full track,
-//              found by ShazamKit on the device. Labels pick the preview to
-//              start at "the good part", so it is a strong hook proxy, and it
-//              works for instrumentals. Without the ShazamKit App Service
-//              (CONTRIBUTING.md, one-time setup) this step finds nothing.
-// 3. estimate: about a fifth of the way in (utils/chorus).
+// 1. lyrics: LRCLIB synced lyrics, the repeated block (utils/chorus).
+// 2. preview: where Apple's preview sits, via ShazamKit (needs its App Service, CONTRIBUTING.md). A
+// hook proxy, instrumentals too.
+// 3. estimate: a fifth in.
 //
-// Results are cached per track id in AsyncStorage, so each track is looked up
-// once. An estimate reached only because a step failed for now (LRCLIB
-// unreachable, the preview match erroring) is kept for this app session only,
-// so it is retried on the next launch rather than remembered forever.
+// Cached per track in AsyncStorage. Estimates from temporary failures last only this session, to be
+// retried.
 
 type ChorusSource = 'lyrics' | 'preview' | 'estimate';
 
@@ -35,11 +29,7 @@ export interface ChorusStart {
   source: ChorusSource;
 }
 
-/**
- * Where ShazamKit places the track's preview, in seconds. Resolves null when
- * there is no answer to find (no preview, no match); rejects when the lookup
- * failed for now and is worth retrying another time.
- */
+/** Preview position in seconds via ShazamKit. Null if none; rejects if temporarily failed. */
 export type PreviewOffsetLookup = (trackID: string) => Promise<number | null>;
 
 type Storage = Pick<typeof AsyncStorage, 'getItem' | 'setItem'>;
@@ -97,10 +87,8 @@ export class ChorusFinder {
   ) {}
 
   /**
-   * Forget the estimates that stood in for a lookup that failed, so the
-   * next find tries again: after a resume, a song asked for before the
-   * native cache had it couldn't be matched, and would keep the estimate
-   * for the rest of the session.
+   * Drop estimates from failed lookups so they retry: songs asked before caching would otherwise
+   * keep them all session.
    */
   forgetFailures(): void {
     this.sessionOnly.clear();

@@ -1,20 +1,11 @@
 /**
- * One decision at a time on the Sift screen.
+ * One decision at a time on Sift.
  *
- * A press is judged by when the finger lifted (the touch's own timestamp),
- * not by when JavaScript got to it: when the JavaScript thread stalls,
- * touches queue up and then run back to back, and judged by the clock at
- * that moment they'd look like a double tap. Flow 21 lost two Skips to a
- * stall that way. A press too soon after the last accepted one (within its
- * hold: the fly-off and settle) is turned away; any other goes now, or, if
- * the decision before it isn't on screen yet, waits for it, so it runs with
- * that decision's state and never decides the same card twice. Only a
- * decision that may land on a card nobody has seen yet waits (a Skip); a
- * Keep or Remove is turned away instead. No timers: a timer is what runs
- * late after a stall. Every way to decide on the Sift screen, and Finish,
- * Undo, Back and the decisions list, asks the guard when pressed, and no
- * button is disabled for it: after a stall, queued taps would run before
- * the button came back.
+ * Presses are judged by finger-lift time. By the clock, touches queued in a stall look like
+ * double taps (flow 21 lost two Skips). Too-soon presses are refused. Before the last
+ * decision shows, only a Skip waits.
+ *
+ * No timers or disabled buttons: both run late. Everything that decides or leaves asks.
  */
 type PressVerdict = { verdict: 'go' } | { verdict: 'wait' } | { verdict: 'busy'; sinceMs: number };
 
