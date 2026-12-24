@@ -60,7 +60,7 @@ export const SWIPE_HINT = 'Swipe right to keep, left to remove.';
  * The one-time note on the first Apple Music remove: Apple doesn't let apps
  * delete library songs or edit your playlists, so Remove only collects them.
  */
-export const FIRST_REMOVE_NOTE = `Removed songs stay where they are for now: they're collected in "${APPLE_REMOVED_PLAYLIST}" so you can delete them from your library in Music.`;
+export const FIRST_REMOVE_NOTE = `Removed songs stay where they are for now. They're collected in "${APPLE_REMOVED_PLAYLIST}" so you can delete them from your library in Music.`;
 
 /**
  * Done's "Finish in Music" card (#173): Sift can only collect removed songs,
@@ -83,7 +83,7 @@ export const FINISH_IN_MUSIC_WAYS: readonly string[] = [
  * playlists.
  */
 export const FINISH_IN_MUSIC_NOTE =
-  'Deleting from your library also takes them out of your playlists when Add & Delete Playlist Songs is on (in Settings, under Music). A song that isn\u2019t in your library has to be removed from its playlist instead.';
+  'Deleting from your library can also take them out of your playlists. That happens when Add & Delete Playlist Songs is on (in Settings, under Music). A song that isn\u2019t in your library has to be removed from its playlist instead.';
 export const OPEN_MUSIC_TITLE = 'Open Music';
 export const OPEN_MUSIC_FAILED = {
   title: 'Couldn\u2019t open Music',
