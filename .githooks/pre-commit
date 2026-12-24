@@ -1,24 +1,19 @@
 #!/bin/sh
-# Fast local sensors before a commit — the static half of CI (lint + Prettier
-# on the staged files + typecheck + dependency-cruiser layering rules + the
-# native bridge check), so failures surface here instead of
-# after a push. The slower coverage suite runs in pre-push; the full matrix
-# runs in CI.
-# Install: git config core.hooksPath .githooks (done automatically by the
-# package.json "prepare" script on `npm install`).
+# Fast checks before a commit, the static half of CI. It runs lint, staged
+# Prettier, typecheck, dependency-cruiser and the native bridge check. Coverage
+# runs in pre-push. Install: `git config core.hooksPath .githooks`
+# (`npm install` does it).
 #
-# No-op in CI: the CI jobs run these checks as explicit steps, and the
-# claude-autofix agent commits from inside a CI job (`npm ci`, then commit) —
-# the hook must not fire on its commits.
+# No-op in CI: CI runs these as steps. claude-autofix commits inside a job,
+# where the hook mustn't fire.
 [ -n "$CI" ] && exit 0
 
 set -e
 echo "▶ pre-commit: lint"
 npm run lint
 echo "▶ pre-commit: format (staged files)"
-# Only what this commit stages; CI checks the whole tree. --ignore-unknown
-# skips files Prettier can't parse (Swift, images), and .prettierignore
-# still applies to the paths named here.
+# Only what this commit stages; CI checks everything. --ignore-unknown skips
+# unparseable files (Swift, images). .prettierignore still applies.
 git diff --cached --name-only --diff-filter=ACMR -z |
   xargs -0 -r npx prettier --check --ignore-unknown
 echo "▶ pre-commit: typecheck"

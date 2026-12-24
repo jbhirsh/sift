@@ -1,19 +1,16 @@
 #!/bin/sh
-# Full pre-flight before code leaves the machine — the half of CI too slow to
-# run on every commit: the Jest suite under the coverage thresholds CI enforces
-# (jest.config.js). sift has no lightweight JS bundle build to add here — the
-# only build is the native iOS build, which runs in its own macOS CI job.
+# The half of CI too slow for every commit: Jest under CI's coverage thresholds (jest.config.js).
+# No build step here: the native iOS build runs in its own CI job.
 #
-# Type coverage (`npm run typecov`, 100%, a CI gate) runs beside the tests, not
-# after them: it only reads the tsconfig project, so it overlaps them rather than adding to them.
+# Type coverage (`npm run typecov`, 100%, a CI gate) runs beside the tests: it only reads the
+# tsconfig project.
 #
-# No-op in CI (see pre-commit), and for a push of only the `screenshots`
-# branch: PR pictures (scripts/pr-gifs.ts), no code to test.
+# No-op in CI (see pre-commit), and for a push of only the `screenshots` branch: PR pictures, no
+# code.
 [ -n "$CI" ] && exit 0
 
-# A push of only claude/local-run-* branches (the owner's live review on her Mac: no PR, no CI)
-# skips the slow checks below: pre-commit already ran lint and the type check, and any other
-# branch keeps the full run, so nothing reaches a PR without it. Same lines in all three apps.
+# Pushing only claude/local-run-* branches (the owner's live review, no PR) skips the slow
+# checks: pre-commit ran lint and types. Other branches run fully. Same in all three apps.
 refs=$(cat)
 slow=
 for ref in $(printf '%s\n' "$refs" | awk '{print $3}'); do
