@@ -101,7 +101,7 @@ The `main` branch rule requires these jobs by name, and each reports on every PR
 | `Mutation Tests (Stryker)`    | `mutation.yml`     | mutation testing of the lines a PR changed                                                                         |
 | `Claude Review`               | `claude-review.yml` | jbhirsh/ci's AI review; this repo's guide is `.github/claude-review.md`                                           |
 | `Description Check`           | `pr-description.yml` | the PR's description in the shared shape (headings, the goal's issue, each change's commit, Revisions naming the head) |
-| `Visual changes`              | `pr-screens.yml`, `visual-review.yml` | a status, not a job. No screen changed, or a changed screen is there for a person to look at and merge            |
+| `Visual changes`              | `pr-screens.yml`, `visual-review.yml` | a status, not a job. A changed screen fails it until the owner ticks "Screens approved". A bot's PR fails only while auto-merge is on |
 | `Gitleaks`, `Semgrep`         | `code-security.yml` | gitleaks and Semgrep's free CLI, also swept weekly (rows `Code Security / Gitleaks` and `Code Security / Semgrep`) |
 
 `Screenshots and GIFs` makes pictures and never gates. The CI tooling is shared with
@@ -161,15 +161,15 @@ first launch.
     starts no workflows, so its required checks would never report;
   - PR GIFs attach (`pr-gif-attach.yml`), and PR GIFs (`pr-gif.yml`) run by hand, to attach GIFs.
     GitHub refuses the Actions token for attachments.
-- **Claude Review and autofix** sign in by workload identity federation. The workflows pass the IDs
-  of a rule in the Anthropic Console (Workload identity). The IDs aren't secret. Review and autofix
-  run on the Agent SDK (`"engine": "sdk"` in `.github/ci.json`), which the Max plan's API credit
-  pays for (jbhirsh/ci#68).
+- **Claude Review and autofix** run on the Agent SDK. They sign in to the API by workload identity
+  federation. The workflows pass the IDs of a rule in the Anthropic Console (Workload identity).
+  The IDs aren't secret. Claude Review uses the API only as a backup, after the subscription token
+  (next bullet).
 - **`CLAUDE_CODE_OAUTH_TOKEN`** is the owner's Claude subscription token, from
   `claude setup-token`. Keep it as an Actions secret and as a Dependabot secret. Dependabot's PRs
   see only Dependabot secrets. Each Claude Review pass signs in with it first. A pass stopped at
-  its limit runs once more on the API. Without it, every pass runs on the API alone
-  (jbhirsh/ci#57).
+  its limit, or whose token is refused, runs once more on the API. Without it, every pass runs on
+  the API alone (jbhirsh/ci#57).
 - **The `main` branch rule:** it requires the checks above, Claude Review included, and resolved
   review threads. A bot PR merges as soon as the rule lets it. So a check missing from the rule
   doesn't gate it.
