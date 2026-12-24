@@ -61,33 +61,22 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
-      // A lint error is fixed, never suppressed: ban every inline
-      // eslint control comment (eslint-disable, disable-next-line,
-      // eslint-enable, …) so suppressions can't hide in the code. The
-      // sanctioned escape hatch is a file-scoped override in this config —
-      // that's configuration, not a comment, so it's unaffected. TypeScript
-      // directive comments (ts-ignore / ts-nocheck) are separately blocked by
-      // @typescript-eslint/ban-ts-comment via tseslint's strict config.
+      // Lint errors are fixed, never suppressed, so inline eslint control comments are banned. The
+      // escape hatch is a file-scoped override here. ts-ignore/ts-nocheck are blocked by
+      // ban-ts-comment.
       '@eslint-community/eslint-comments/no-use': 'error',
     },
   },
   {
-    // type-coverage counts every `any` (npm run typecov, at 100%), and its
-    // ignore comments would hide one where no review sees it. It checks only
-    // .ts and .tsx files (tsconfig.typecov.json) and skips none of them; a
-    // file it had to skip (generated code only) would go in package.json's
-    // typeCoverage.ignoreFiles, with its reason beside it in
-    // "//typeCoverage", as each pin's is in "//pins".
+    // With type-coverage at 100%, its ignore comments would hide `any` unseen. A must-skip
+    // generated file goes in typeCoverage.ignoreFiles, with its reason in "//typeCoverage".
     files: ['**/*.{ts,tsx}'],
     plugins: { local: { rules: { 'no-type-coverage-ignore': noTypeCoverageIgnore } } },
     rules: { 'local/no-type-coverage-ignore': 'error' },
   },
   {
-    // Icons come from expo-symbols (SF Symbols), with @expo/vector-icons as
-    // the one fallback; no other icon package.
-    // Rejects any package import whose name mentions "icon", plus the common
-    // icon libraries whose names don't. Local files (./, ../) are exempt, so
-    // an IconButton component or the app icon asset stays importable.
+    // Icons come from expo-symbols, @expo/vector-icons the only fallback. Rejects package imports
+    // naming "icon" and common icon libraries. Local files are exempt.
     files: ['**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
@@ -115,10 +104,8 @@ export default tseslint.config(
     },
   },
   {
-    // Colors come from the theme (src/theme/index.ts), never literals: a
-    // hard-coded rgba caption was near-invisible in dark mode (#136). Applied
-    // to files already free of color literals, so the whole-tree lint in the
-    // pre-commit hook stays green; add each file here as it is cleaned.
+    // Colors come from the theme, never literals: a hard-coded rgba was near-invisible in dark mode
+    // (#136). Add each file once it's clean.
     files: ['src/screens/SiftScreen.tsx', 'src/screens/SettingsScreen.tsx'],
     rules: {
       'no-restricted-syntax': [
@@ -151,14 +138,9 @@ export default tseslint.config(
     },
   },
   {
-    // `require()` for lazy/conditional native-module loading. These files pull
-    // in the iOS-only MusicKit native module (and the AppleMusicProvider that
-    // wraps it) at call time, inside try/catch, so the app falls back to the
-    // mock provider in Expo Go / on non-iOS platforms where the module isn't
-    // linked. A static ESM import would be hoisted and eager, breaking that
-    // fallback — so the require is deliberate, not a lint workaround. Scoped to
-    // exactly the three files that need it; the same rule is already relaxed
-    // for tests below.
+    // These three files `require()` the iOS-only MusicKit module at call time inside try/catch,
+    // falling back to the mock where unlinked. A static import would be eager and break that.
+    // Deliberate, not a lint workaround.
     files: ['src/hooks/useResolvedArtwork.ts', 'src/services/index.ts', 'src/services/AppleMusicProvider.ts'],
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
@@ -183,12 +165,8 @@ export default tseslint.config(
     },
   },
   {
-    // JSDoc must be right where it exists, not exist everywhere: a @param
-    // naming an argument the function no longer takes, an unknown tag or a
-    // type that TypeScript already states is an error, while code with no
-    // JSDoc (most of it, documented by plain comments) is fine. So the
-    // TypeScript set's checks stay and every rule demanding a comment, a
-    // tag or a description is off.
+    // JSDoc must be right where it exists, not required. Wrong @param names, unknown tags or
+    // redundant types error. Rules demanding comments, tags or descriptions are off.
     ...jsdoc.configs['flat/recommended-typescript-error'],
     files: ['**/*.{ts,tsx,js,mjs}'],
   },

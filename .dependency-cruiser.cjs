@@ -1,30 +1,20 @@
 /**
- * Architecture rules (dependency-cruiser). sift's layering ("utils are pure
- * logic", "services implement MusicProviderInterface", "all state lives in the
- * SiftContext reducer", "design tokens are centralized in the theme") was once
- * only prose the Claude review re-checked per PR, and nothing failed a build on
- * a violation. These rules make the layering computational.
+ * Architecture rules (dependency-cruiser): a layering violation fails the build.
  *
- * The layers, leaf → top, as the code actually imports today:
+ * Layers, leaf to top:
  *
- *   types    → (nothing)                 pure type declarations, the leaf
- *   utils    → types                     pure helpers: formatTime, sorting, …
- *   theme    → types, react/react-native design tokens + ThemeContext
- *   services → types, services           MusicProviderInterface + providers,
- *                                         SessionStore, stores, chorus finder
- *   context  → types, utils, services    the single SiftContext reducer
- *   hooks    → context, services, utils  glue between state and providers
- *   components / screens                  the UI, top of the graph
+ *     types    → (nothing)                 type declarations
+ *     utils    → types                     pure helpers
+ *     theme    → types, react/react-native design tokens + ThemeContext
+ *     services → types, services           providers, stores, chorus finder
+ *     context  → types, utils, services    the single SiftContext reducer
+ *     hooks    → context, services, utils  glue to providers
+ *     components / screens                  the UI
  *
- * The rules below forbid the edges that would break that shape: no cycles, a
- * pure/leaf bottom (types, utils), and lower layers (services, theme, context)
- * that never reach up into the UI or state above them. Rules that don't hold
- * cleanly against the current code are deliberately omitted rather than
- * invented — better a small true ruleset than a fictional one.
+ * Forbidden: cycles, impure types or utils, lower layers reaching up. Rules the code breaks are
+ * omitted.
  *
- * CommonJS (.cjs): dependency-cruiser loads its config via require(), and the
- * project is CommonJS by default. eslint.config.mjs ignores this file (it's
- * config, not app source), the same way it ignores *.config.js.
+ * CommonJS (.cjs) for require(). eslint.config.mjs ignores it.
  */
 module.exports = {
   forbidden: [
