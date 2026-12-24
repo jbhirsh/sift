@@ -65,7 +65,7 @@ describe('removeExplanation', () => {
 describe('finishing a Remove in Music', () => {
   test('the first-remove note says the song stays put until deleted in Music', () => {
     expect(FIRST_REMOVE_NOTE).toBe(
-      `Removed songs stay where they are for now: they're collected in "${APPLE_REMOVED_PLAYLIST}" so you can delete them from your library in Music.`,
+      `Removed songs stay where they are for now. They're collected in "${APPLE_REMOVED_PLAYLIST}" so you can delete them from your library in Music.`,
     );
   });
 
@@ -80,7 +80,7 @@ describe('finishing a Remove in Music', () => {
       'On iPhone, press and hold each song, then choose Delete from Library.',
     ]);
     expect(FINISH_IN_MUSIC_NOTE).toBe(
-      'Deleting from your library also takes them out of your playlists when Add & Delete Playlist Songs is on (in Settings, under Music). ' +
+      'Deleting from your library can also take them out of your playlists. That happens when Add & Delete Playlist Songs is on (in Settings, under Music). ' +
         'A song that isn\u2019t in your library has to be removed from its playlist instead.',
     );
     expect(OPEN_MUSIC_TITLE).toBe('Open Music');
