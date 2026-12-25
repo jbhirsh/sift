@@ -17,14 +17,24 @@ xcrun simctl status_bar booted override --time "9:41" --dataNetwork wifi \
   --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 \
   --batteryState charged --batteryLevel 100 || true
 
+# The job log counts each shot as Maestro takes it (jbhirsh/ci#435).
+total=$((2 * $(grep -c '^- takeScreenshot:' e2e/screenshots/screens.yaml)))
+taken=0
 for mode in light dark; do
   xcrun simctl ui booted appearance "$mode"
   if ! maestro test \
     -e MODE="$mode" \
     --debug-output "$OUT_DIR/debug-$mode" --flatten-debug-output \
-    e2e/screenshots/screens.yaml > "$OUT_DIR/maestro-$mode.log" 2>&1; then
+    e2e/screenshots/screens.yaml 2>&1 | tee "$OUT_DIR/maestro-$mode.log" |
+    while IFS= read -r line; do
+      case "$line" in
+        "Take screenshot "*COMPLETED*) echo "shot $((taken += 1)) of $total" ;;
+      esac
+    done; then
     echo "::warning::The $mode screenshots stopped early. See $OUT_DIR/maestro-$mode.log in the ios-screenshots artifact."
   fi
+  # The loop above ran in a subshell of the pipe, so count its lines again here.
+  taken=$((taken + $(grep -c '^Take screenshot .*COMPLETED' "$OUT_DIR/maestro-$mode.log")))
 done
 xcrun simctl ui booted appearance light
 xcrun simctl status_bar booted clear || true
