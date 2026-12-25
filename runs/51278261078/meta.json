@@ -1,0 +1,14 @@
+{
+  "id": 51278261078,
+  "number": 874,
+  "workflow": "CI",
+  "branch": "claude/project-thread-ouwcad",
+  "sha": "b0035b06d261632892b7d7a68cd667f2954e498b",
+  "created": "2026-12-23T07:40:20Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/51278261078",
+  "jobs": [
+    "accessibility-audit",
+    "e2e-tests-maestro",
+    "screenshots-and-gifs"
+  ]
+}

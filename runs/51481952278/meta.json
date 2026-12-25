@@ -1,0 +1,13 @@
+{
+  "id": 51481952278,
+  "number": 896,
+  "workflow": "CI",
+  "branch": "claude/project-thread-ouwcad-gifs",
+  "sha": "a8b5bbedf0659cd298960009820a97c222113afb",
+  "created": "2026-12-24T01:23:37Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/51481952278",
+  "jobs": [
+    "e2e-tests-maestro",
+    "screenshots-and-gifs"
+  ]
+}

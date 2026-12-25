@@ -1,0 +1,14 @@
+{
+  "id": 47937557300,
+  "number": 832,
+  "workflow": "CI",
+  "branch": "mutation-score-97",
+  "sha": "4d85e364431818e9d9b3f7093c7263ec434a4773",
+  "created": "2026-12-07T22:46:16Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/47937557300",
+  "jobs": [
+    "accessibility-audit",
+    "e2e-tests-maestro",
+    "screenshots-and-gifs"
+  ]
+}

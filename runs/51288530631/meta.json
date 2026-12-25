@@ -1,0 +1,12 @@
+{
+  "id": 51288530631,
+  "number": 877,
+  "workflow": "CI",
+  "branch": "main",
+  "sha": "4af8bf8d281f50ce5eb688370728f82949b4d0a3",
+  "created": "2026-12-23T08:37:57Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/51288530631",
+  "jobs": [
+    "e2e-tests-maestro"
+  ]
+}

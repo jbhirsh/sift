@@ -1,0 +1,13 @@
+{
+  "id": 51448215700,
+  "number": 885,
+  "workflow": "CI",
+  "branch": "claude/project-thread-ouwcad-one-mac",
+  "sha": "f2cdae84d7c0e2a78582488dc6b8af8b534f2ad9",
+  "created": "2026-12-23T22:00:34Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/51448215700",
+  "jobs": [
+    "e2e-tests-maestro",
+    "screenshots-and-gifs"
+  ]
+}

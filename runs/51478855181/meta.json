@@ -1,0 +1,12 @@
+{
+  "id": 51478855181,
+  "number": 893,
+  "workflow": "CI",
+  "branch": "claude/project-thread-2c3kjx",
+  "sha": "c2d864a95ad166cf1e83f4916585c4205997e883",
+  "created": "2026-12-24T01:04:00Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/51478855181",
+  "jobs": [
+    "e2e-tests-maestro"
+  ]
+}

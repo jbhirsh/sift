@@ -1,0 +1,12 @@
+{
+  "id": 50745065348,
+  "number": 866,
+  "workflow": "CI",
+  "branch": "main",
+  "sha": "dc4934c93635f2a25bc690480b6ed65c10b15740",
+  "created": "2026-12-21T06:42:16Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/50745065348",
+  "jobs": [
+    "screenshots-and-gifs"
+  ]
+}
