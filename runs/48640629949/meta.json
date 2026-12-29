@@ -1,0 +1,14 @@
+{
+  "id": 48640629949,
+  "number": 846,
+  "workflow": "CI",
+  "branch": "claude/project-thread-53f0zu",
+  "sha": "0c585ea9838bb713aea086ee756afd33244ad48b",
+  "created": "2026-12-10T20:29:58Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/48640629949",
+  "jobs": [
+    "accessibility-audit",
+    "e2e-tests-maestro",
+    "screenshots-and-gifs"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": 47720098696,
+  "number": 828,
+  "workflow": "CI",
+  "branch": "bot/sync-files",
+  "sha": "485cade5c24a0f3d768460718142150e4ae6a7bc",
+  "created": "2026-12-07T00:05:41Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/47720098696",
+  "jobs": [
+    "accessibility-audit",
+    "e2e-tests-maestro",
+    "screenshots-and-gifs"
+  ]
+}

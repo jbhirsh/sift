@@ -1,0 +1,12 @@
+{
+  "id": 51283070256,
+  "number": 876,
+  "workflow": "CI",
+  "branch": "claude/project-thread-ouwcad-gifs",
+  "sha": "74455f29ec36b5917cddf2f084029749662f5ff2",
+  "created": "2026-12-23T08:08:08Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/51283070256",
+  "jobs": [
+    "accessibility-audit"
+  ]
+}

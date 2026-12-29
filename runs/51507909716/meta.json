@@ -1,0 +1,13 @@
+{
+  "id": 51507909716,
+  "number": 906,
+  "workflow": "CI",
+  "branch": "claude/prose-check",
+  "sha": "bfb5f8c058af11935953ac23db01413bf82b02c3",
+  "created": "2026-12-24T04:18:35Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/51507909716",
+  "jobs": [
+    "e2e-tests-maestro",
+    "screenshots-and-gifs"
+  ]
+}

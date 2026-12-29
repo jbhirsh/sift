@@ -1,0 +1,13 @@
+{
+  "id": 50177586935,
+  "number": 859,
+  "workflow": "CI",
+  "branch": "bot/sync-files",
+  "sha": "291f94d837e500cfa447476e976d0b545ffb3392",
+  "created": "2026-12-17T22:53:56Z",
+  "url": "https://github.com/jbhirsh/sift/actions/runs/50177586935",
+  "jobs": [
+    "accessibility-audit",
+    "screenshots-and-gifs"
+  ]
+}
